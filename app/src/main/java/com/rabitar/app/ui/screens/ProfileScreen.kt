@@ -247,7 +247,13 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(value, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 24.sp)
+            Text(
+                text = value,
+                color = colors.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 24.sp,
+                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum")
+            )
             Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
         Row(

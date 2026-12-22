@@ -29,10 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.annotation.DrawableRes
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.MiniFillingProgressBar
@@ -41,11 +42,11 @@ import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.RabitarTheme
 
-private enum class RabitarTab(val icon: ImageVector, val label: String) {
-    Home(Icons.Outlined.Home, "Home"),
-    Applications(Icons.AutoMirrored.Outlined.Send, "Applications"),
-    Referrals(Icons.Outlined.MailOutline, "Referrals"),
-    Profile(Icons.Outlined.PersonOutline, "Profile")
+private enum class RabitarTab(@DrawableRes val iconRes: Int, val label: String) {
+    Home(R.drawable.ic_nav_home, "Home"),
+    Applications(R.drawable.ic_nav_applications, "Applications"),
+    Referrals(R.drawable.ic_nav_referrals, "Referrals"),
+    Profile(R.drawable.ic_nav_profile, "Profile")
 }
 
 private enum class EntryStage {
@@ -256,12 +257,12 @@ private fun RabitarBottomBar(
                 val showBadge = tab == RabitarTab.Applications && applicationsBadge > 0
                 val pillBg by animateColorAsState(
                     targetValue = if (selected) colors.surfaceVariant else Color.Transparent,
-                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                    animationSpec = tween(160, easing = FastOutSlowInEasing),
                     label = "pillBg"
                 )
                 val contentTint by animateColorAsState(
                     targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                    animationSpec = tween(180),
+                    animationSpec = tween(160),
                     label = "contentTint"
                 )
 
@@ -280,10 +281,10 @@ private fun RabitarBottomBar(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = tab.icon,
+                            painter = painterResource(tab.iconRes),
                             contentDescription = tab.label,
                             tint = contentTint,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                         if (showBadge) {
                             Box(

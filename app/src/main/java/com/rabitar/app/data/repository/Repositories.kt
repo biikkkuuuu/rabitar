@@ -1,69 +1,97 @@
 package com.rabitar.app.data.repository
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.Job
+import com.rabitar.app.data.model.ReferralDraft
+import com.rabitar.app.data.model.UserProfile
 
 object JobRepository {
+    var userProfile by mutableStateOf(UserProfile())
+    var resumeUploaded by mutableStateOf(false)
+    var activeAutoApplyJobId by mutableStateOf<String?>(null)
+
     val jobs = mutableStateListOf(
         Job(
             id = "1",
-            title = "Web Developer",
-            company = "NexUX Tech",
-            level = "Senior",
-            type = "Full-time work",
-            location = "Remote",
-            salary = "₹10L - ₹24L / Yr",
-            source = "LinkedIn",
-            matchScore = 92,
-            isFeatured = true,
-            isSaved = true
-        ),
-        Job(
-            id = "2",
-            title = "Product Designer",
-            company = "StudioCraft",
-            level = "Mid-level",
-            type = "Contract",
-            location = "Bengaluru",
-            salary = "₹8L - ₹15L / Yr",
-            source = "Wellfound",
-            matchScore = 84,
-            isFeatured = false,
-            isSaved = false
-        ),
-        Job(
-            id = "3",
-            title = "Android / Kotlin Intern",
-            company = "Rabitar Labs",
+            title = "iOS App Development Internship",
+            company = "Celer Commerce",
             level = "Fresher",
             type = "Internship",
             location = "Remote",
             salary = "₹15K - ₹25K / Mo",
-            source = "LinkedIn",
-            matchScore = 95,
+            source = "On Internshala",
+            matchReason = "Your Java/Python basics will help you pick up Swift quickly in this internship.",
+            matchScore = 92,
+            isHiddenJob = false,
             isFeatured = true,
-            isSaved = false
+            isSaved = true,
+            totalQuestions = 7
         ),
         Job(
-            id = "4",
-            title = "Frontend Developer",
-            company = "PixelFlow",
-            level = "Junior",
-            type = "Full-time work",
-            location = "Hybrid • Noida",
-            salary = "₹5L - ₹9L / Yr",
-            source = "Indeed",
-            matchScore = 78,
+            id = "2",
+            title = "Full Stack Developer Intern",
+            company = "Jstack",
+            level = "Fresher",
+            type = "Internship",
+            location = "Bhopal, India",
+            salary = "₹12K - ₹20K / Mo",
+            source = "Direct post",
+            matchReason = "Your knowledge of Java, Python and HTML/CSS aligns with the full-stack tasks.",
+            matchScore = 95,
+            isHiddenJob = true,
             isFeatured = false,
-            isSaved = false
+            isSaved = false,
+            totalQuestions = 5
+        ),
+        Job(
+            id = "3",
+            title = "Android / Kotlin Developer",
+            company = "Rabitar Labs",
+            level = "Junior",
+            type = "Full-time",
+            location = "Remote",
+            salary = "₹6L - ₹10L / Yr",
+            source = "On LinkedIn",
+            matchReason = "Strong match with your Jetpack Compose and Firebase experience.",
+            matchScore = 94,
+            isHiddenJob = false,
+            isFeatured = true,
+            isSaved = false,
+            totalQuestions = 6
         )
     )
 
     val applications = mutableStateListOf(
-        ApplicationItem("a1", "Web Developer", "NexUX Tech", "Interview", "20 Aug"),
-        ApplicationItem("a2", "Android / Kotlin Intern", "Rabitar Labs", "Task", "12 Sep")
+        ApplicationItem("a1", "1", "Web Developer", "NexUX Tech", "Interview", "20 Aug", 7, 7),
+        ApplicationItem("a2", "3", "Android / Kotlin Intern", "Rabitar Labs", "Task", "12 Sep", 5, 5)
     )
+
+    val referrals = mutableStateListOf(
+        ReferralDraft(
+            id = "r1",
+            company = "Celer Commerce",
+            role = "iOS App Development Internship",
+            recipientHint = "Software Engineer at Celer Commerce",
+            messagePreview = "Hi! I saw the iOS Internship opening and my Java/Python foundation matches well. Would you be open to referring me?"
+        ),
+        ReferralDraft(
+            id = "r2",
+            company = "Jstack",
+            role = "Full Stack Developer Intern",
+            recipientHint = "Founder at Jstack",
+            messagePreview = "Hello! I loved your direct post for the Full Stack Intern role in Bhopal. Sharing my resume—would love to connect."
+        )
+    )
+
+    val activeFillingApp: ApplicationItem?
+        get() = applications.firstOrNull { it.stage == "Filling" }
+
+    val activeBadgeCount: Int
+        get() = applications.count { it.stage == "Filling" }
 
     fun toggleSave(jobId: String) {
         val index = jobs.indexOfFirst { it.id == jobId }
@@ -73,19 +101,63 @@ object JobRepository {
         }
     }
 
-    fun applyToJob(job: Job) {
-        val alreadyApplied = applications.any { it.jobTitle == job.title && it.company == job.company }
-        if (!alreadyApplied) {
+    fun startAutoApply(job: Job) {
+        activeAutoApplyJobId = job.id
+        val existingIndex = applications.indexOfFirst { it.jobId == job.id }
+        if (existingIndex == -1) {
             applications.add(
                 0,
                 ApplicationItem(
                     id = "a${applications.size + 1}",
+                    jobId = job.id,
+                    jobTitle = job.title,
+                    company = job.company,
+                    stage = "Filling",
+                    date = "Today",
+                    filledCount = 2,
+                    totalQuestions = job.totalQuestions
+                )
+            )
+        }
+    }
+
+    fun updateFillingProgress(jobId: String, filled: Int, total: Int) {
+        val index = applications.indexOfFirst { it.jobId == jobId }
+        if (index != -1) {
+            val current = applications[index]
+            val nextStage = if (filled >= total) "Applied" else "Filling"
+            applications[index] = current.copy(
+                filledCount = filled.coerceAtMost(total),
+                totalQuestions = total,
+                stage = nextStage
+            )
+        }
+    }
+
+    fun applyToJob(job: Job) {
+        val existingIndex = applications.indexOfFirst { it.jobId == job.id }
+        if (existingIndex == -1) {
+            applications.add(
+                0,
+                ApplicationItem(
+                    id = "a${applications.size + 1}",
+                    jobId = job.id,
                     jobTitle = job.title,
                     company = job.company,
                     stage = "Applied",
-                    date = "Today"
+                    date = "Today",
+                    filledCount = job.totalQuestions,
+                    totalQuestions = job.totalQuestions
                 )
             )
+        }
+    }
+
+    fun markReferralSent(referralId: String) {
+        val index = referrals.indexOfFirst { it.id == referralId }
+        if (index != -1) {
+            val current = referrals[index]
+            referrals[index] = current.copy(isSent = true)
         }
     }
 }

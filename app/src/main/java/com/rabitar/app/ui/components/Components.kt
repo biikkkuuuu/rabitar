@@ -12,13 +12,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -32,20 +32,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.Job
-import com.rabitar.app.ui.theme.*
+import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.RabitarLimeSoft
 
 @Composable
 fun RabitarLogoHeader(title: String = "Rabitar") {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 8.dp),
+            .padding(top = 8.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(42.dp)
                 .clip(CircleShape)
                 .background(RabitarDark),
             contentAlignment = Alignment.Center
@@ -54,12 +57,12 @@ fun RabitarLogoHeader(title: String = "Rabitar") {
                 text = "R",
                 color = RabitarLime,
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
+                fontSize = 19.sp
             )
         }
         Text(
             text = title,
-            color = RabitarDark,
+            color = colors.onBackground,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp
         )
@@ -72,8 +75,9 @@ fun ChatBubble(
     isUser: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val bg = if (isUser) RabitarDark else RabitarSurfaceMuted
-    val fg = if (isUser) Color.White else RabitarDark
+    val colors = MaterialTheme.colorScheme
+    val bg = if (isUser) colors.primary else colors.surfaceVariant
+    val fg = if (isUser) colors.onPrimary else colors.onSurface
     val shape = if (isUser) {
         RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
     } else {
@@ -86,7 +90,7 @@ fun ChatBubble(
     ) {
         Box(
             modifier = Modifier
-                .widthIn(max = 300.dp)
+                .widthIn(max = 305.dp)
                 .clip(shape)
                 .background(bg)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -94,8 +98,8 @@ fun ChatBubble(
             Text(
                 text = text,
                 color = fg,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontWeight = if (isUser) FontWeight.Medium else FontWeight.Normal
             )
         }
@@ -106,24 +110,24 @@ fun ChatBubble(
 fun DashedCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 20.dp,
-    borderColor: Color = RabitarTextSecondary.copy(alpha = 0.35f),
-    backgroundColor: Color = RabitarSurface.copy(alpha = 0.65f),
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val borderColor = colors.onSurfaceVariant.copy(alpha = 0.35f)
     val clickMod = if (onClick != null) Modifier.clickable { onClick() } else Modifier
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(cornerRadius))
-            .background(backgroundColor)
+            .background(colors.surface.copy(alpha = 0.72f))
             .then(clickMod)
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             drawRoundRect(
                 color = borderColor,
                 style = Stroke(
-                    width = 1.4.dp.toPx(),
+                    width = 1.3.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
                 ),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(cornerRadius.toPx())
@@ -147,24 +151,24 @@ fun RabitarJobCard(
     onReferral: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = RabitarSurface,
-        border = BorderStroke(1.dp, RabitarSurfaceMuted)
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outline)
     ) {
         Column {
-            // Subtle cover banner matching the video card style
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(86.dp)
+                    .height(82.dp)
                     .background(
                         Brush.horizontalGradient(
                             colors = if (job.isHiddenJob) {
                                 listOf(RabitarDark, Color(0xFF282B22))
                             } else {
-                                listOf(RabitarLimeSoft, RabitarLime.copy(alpha = 0.55f))
+                                listOf(RabitarLimeSoft, RabitarLime.copy(alpha = 0.65f))
                             }
                         )
                     )
@@ -175,7 +179,7 @@ fun RabitarJobCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.92f))
+                            .background(Color.White.copy(alpha = 0.94f))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
@@ -209,7 +213,6 @@ fun RabitarJobCard(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Header row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,12 +222,12 @@ fun RabitarJobCard(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(RabitarSurfaceMuted),
+                            .background(colors.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = job.company.first().toString(),
-                            color = RabitarDark,
+                            color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
@@ -232,7 +235,7 @@ fun RabitarJobCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = job.title,
-                            color = RabitarDark,
+                            color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             maxLines = 2,
@@ -240,29 +243,26 @@ fun RabitarJobCard(
                         )
                         Text(
                             text = "${job.company} · ${job.location}",
-                            color = RabitarTextSecondary,
+                            color = colors.onSurfaceVariant,
                             fontSize = 13.sp
                         )
                     }
                 }
 
-                // Tags
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TagPill(job.type)
                     TagPill(job.source)
                 }
 
-                // Personalized reason
                 if (job.matchReason.isNotBlank()) {
                     Text(
                         text = job.matchReason,
-                        color = RabitarTextSecondary,
+                        color = colors.onSurfaceVariant,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )
                 }
 
-                // 3-button action bar matching the clean video card
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -295,15 +295,16 @@ fun RabitarJobCard(
 
 @Composable
 private fun TagPill(text: String) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(RabitarSurfaceMuted)
+            .background(colors.surfaceVariant)
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Text(
             text = text,
-            color = RabitarDark,
+            color = colors.onSurface,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
@@ -319,7 +320,9 @@ private fun ActionPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bg = if (isPrimary) RabitarLime else RabitarSurfaceMuted
+    val colors = MaterialTheme.colorScheme
+    val bg = if (isPrimary) RabitarLime else colors.surfaceVariant
+    val fg = if (isPrimary) RabitarDark else colors.onSurface
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -333,19 +336,19 @@ private fun ActionPillButton(
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
-                color = RabitarDark
+                color = fg
             )
         } else {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = RabitarDark,
+                tint = fg,
                 modifier = Modifier.size(16.dp)
             )
         }
         Text(
             text = label,
-            color = RabitarDark,
+            color = fg,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
@@ -359,14 +362,15 @@ fun MiniFillingProgressBar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     val progress = if (app.totalQuestions > 0) app.filledCount.toFloat() / app.totalQuestions else 0f
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(RabitarSurface)
-            .border(1.dp, RabitarSurfaceMuted, RoundedCornerShape(24.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -380,20 +384,20 @@ fun MiniFillingProgressBar(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "${app.company} form",
-                color = RabitarDark,
+                color = colors.onSurface,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp
             )
             Text(
                 text = "Filling in · ${app.filledCount} of ${app.totalQuestions}",
-                color = RabitarTextSecondary,
+                color = colors.onSurfaceVariant,
                 fontSize = 12.sp
             )
         }
         Icon(
             imageVector = Icons.Rounded.OpenInFull,
             contentDescription = "Open form",
-            tint = RabitarDark,
+            tint = colors.onSurface,
             modifier = Modifier.size(18.dp)
         )
     }
@@ -405,15 +409,16 @@ fun CircularProgressRing(
     centerText: String,
     size: Dp = 44.dp
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 3.dp.toPx()
             drawCircle(
-                color = RabitarSurfaceMuted,
+                color = colors.surfaceVariant,
                 style = Stroke(width = stroke)
             )
             drawArc(
-                color = RabitarDark,
+                color = colors.primary,
                 startAngle = -90f,
                 sweepAngle = 360f * progress.coerceIn(0f, 1f),
                 useCenter = false,
@@ -422,7 +427,7 @@ fun CircularProgressRing(
         }
         Text(
             text = centerText,
-            color = RabitarDark,
+            color = colors.onSurface,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold
         )

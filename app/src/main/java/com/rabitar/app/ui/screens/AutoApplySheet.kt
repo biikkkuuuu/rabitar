@@ -48,12 +48,15 @@ fun AutoApplySheet(
         statusText = "$total questions. This one takes a few minutes."
     }
 
+    val colors = MaterialTheme.colorScheme
     val progress = if (total > 0) filledCount.toFloat() / total else 0f
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(RabitarBackground)
+            .background(colors.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
         Column(

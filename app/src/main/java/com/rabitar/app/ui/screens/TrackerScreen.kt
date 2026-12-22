@@ -1,141 +1,242 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowOutward
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.HelpOutline
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.ui.theme.*
+import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.RabitarLimeSoft
 
 @Composable
-fun TrackerScreen() {
-    val featuredJob = JobRepository.jobs.firstOrNull()
+fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    var selectedSegment by remember { mutableIntStateOf(1) } // 0=Ready, 1=In progress, 2=Sent
+
+    val apps = JobRepository.applications
+    val readyApps = apps.filter { it.stage == "Ready" }
+    val inProgressApps = apps.filter { it.stage == "Filling" || it.stage == "Interview" || it.stage == "Task" }
+    val sentApps = apps.filter { it.stage == "Applied" || it.stage == "Offer" }
+
+    val visibleApps = when (selectedSegment) {
+        0 -> readyApps
+        1 -> inProgressApps
+        else -> sentApps
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(RabitarBackground)
+            .background(colors.background)
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Header: Applications  Inbox
         item {
-            Text(
-                text = "Applications",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        // Timeline items matching Dribbble reference
-        items(JobRepository.applications) { app ->
-            TimelineRow(
-                icon = if (app.stage == "Interview") Icons.Rounded.ChatBubbleOutline else Icons.Rounded.HelpOutline,
-                title = "${app.stage} • ${app.jobTitle}",
-                date = app.date
-            )
-        }
-
-        // Dark Featured Job Card with Lime "Apply Now" pill
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(RabitarDark)
-                    .padding(20.dp)
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = "Applications",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onBackground
+                )
+                Text(
+                    text = "Inbox",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(bottom = 2.dp)
+                )
+            }
+        }
+
+        // Hero "Needs you" card
+        item {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline)
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(74.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(RabitarLimeSoft.copy(alpha = 0.65f), colors.surfaceVariant)
+                                )
+                            )
+                            .padding(14.dp)
                     ) {
-                        Column {
-                            Text("Web Developer", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("Remote • India", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(RabitarDark)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text("Needs you", color = RabitarLime, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        Icon(Icons.Rounded.Bookmark, contentDescription = "Saved", tint = RabitarLime)
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column {
-                            Text("Web Developer", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("Full time • ₹10L - ₹12L", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "1 question for you",
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp
+                        )
+                        Text(
+                            text = "Answer once and Rabitar sends the application that is waiting on it.",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Celer Commerce",
+                                color = colors.onSurface,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp
+                            )
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(RabitarLime)
-                                    .clickable { featuredJob?.let { JobRepository.applyToJob(it) } }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                                    .background(colors.primary)
+                                    .clickable { onOpenAutoApplyFirst() }
+                                    .padding(horizontal = 20.dp, vertical = 9.dp)
                             ) {
-                                Text("Apply Now", color = RabitarDark, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.ArrowOutward, contentDescription = "Open", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Text(
+                                    text = "Answer",
+                                    color = colors.onPrimary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                )
                             }
                         }
                     }
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun TimelineRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    date: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(RabitarSurfaceMuted),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = title, tint = RabitarDark, modifier = Modifier.size(20.dp))
+        // Segmented tabs
+        item {
+            val segments = listOf(
+                "Ready to send ${readyApps.size}",
+                "In progress ${inProgressApps.size}",
+                "Sent ${sentApps.size}"
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.surfaceVariant)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                segments.forEachIndexed { index, label ->
+                    val selected = selectedSegment == index
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) colors.surface else colors.surfaceVariant)
+                            .clickable { selectedSegment = index }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
         }
-        Column {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = RabitarDark)
-            Text(date, fontSize = 12.sp, color = RabitarTextSecondary)
+
+        if (visibleApps.isEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Nothing ready to send",
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                    Text(
+                        text = "Emails land here when Rabitar finishes preparing them.",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        } else {
+            items(visibleApps, key = { it.id }) { app ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(colors.surface)
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(app.jobTitle, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text("${app.company} · ${app.date}", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (app.stage == "Filling") RabitarLime else colors.surfaceVariant)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = if (app.stage == "Filling") "${app.filledCount}/${app.totalQuestions}" else app.stage,
+                            color = if (app.stage == "Filling") RabitarDark else colors.onSurface,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
     }
 }

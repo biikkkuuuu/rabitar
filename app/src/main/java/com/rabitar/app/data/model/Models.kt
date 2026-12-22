@@ -52,3 +52,9 @@ data class UserProfile(
     val experience: List<String> = emptyList(),
     val education: List<String> = emptyList()
 )
+
+data class ChatMessage(
+    val id: String,
+    val text: String,
+    val isUser: Boolean
+)

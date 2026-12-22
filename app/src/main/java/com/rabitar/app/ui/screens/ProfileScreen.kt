@@ -1,6 +1,8 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -8,124 +10,295 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rabitar.app.ui.theme.*
+import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.RabitarLimeSoft
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    val profile = JobRepository.userProfile
+    val sentCount = JobRepository.applications.count { it.stage == "Applied" || it.stage == "Offer" }
+    val fillingCount = JobRepository.applications.count { it.stage == "Filling" }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(RabitarBackground)
+            .background(colors.background)
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Settings icon top right
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(RabitarSurfaceMuted),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = RabitarDark)
-                }
-            }
+            Text(
+                text = "Profile",
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onBackground
+            )
         }
 
-        // User Header
+        // Membership ID Card Banner
         item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(RabitarDark),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .height(145.dp)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(RabitarLimeSoft.copy(alpha = 0.7f), colors.surfaceVariant)
+                            )
+                        )
+                        .padding(18.dp)
                 ) {
-                    Text("VR", color = RabitarLime, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                }
-                Column {
-                    Text("Vikash Rana", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Android Developer", fontSize = 13.sp, color = RabitarTextSecondary)
+                    Row(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(RabitarDark),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("R", color = RabitarLime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                        Text("rabitar", color = RabitarDark, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Text(
+                            text = profile.name.substringBefore(" "),
+                            color = RabitarDark,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp
+                        )
+                        Text(
+                            text = profile.field.ifBlank { profile.role },
+                            color = RabitarDark.copy(alpha = 0.75f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
         }
 
-        // Contact rows
+        // Your stats 2x2 Grid
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ProfileInfoRow(Icons.Rounded.Phone, "Add Phone Number")
-                ProfileInfoRow(Icons.Rounded.LocationOn, "Add Location")
-                ProfileInfoRow(Icons.Rounded.Email, "vikash@rabitar.app")
-            }
-        }
-
-        // My Resume Card
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(RabitarSurface)
-                    .padding(18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("My Resume", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = RabitarDark)
-                    Text("Here is my PDF", fontSize = 12.sp, color = RabitarTextSecondary)
+                Text(
+                    text = "Your stats",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onBackground
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard(sentCount.toString(), "Applications sent\nby you", Icons.Rounded.Send, Modifier.weight(1f))
+                    StatCard(fillingCount.toString(), "Sent by\nAuto apply", Icons.Rounded.AutoAwesome, Modifier.weight(1f))
                 }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Open", tint = RabitarDark)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard("0.0", "Applications a day\n(last 30 days)", Icons.Rounded.CalendarToday, Modifier.weight(1f))
+                    StatCard("1", "Active days\nthis month", Icons.Rounded.Bolt, Modifier.weight(1f))
+                }
             }
         }
 
-        // Skills, Work experience, Education
-        item { ProfileSectionCard("Skills", "Add skills") }
-        item { ProfileSectionCard("Work experience", "Add work experience") }
-        item { ProfileSectionCard("Education", "Add education") }
+        // LOOK -> Appearance Light | Dark
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "LOOK",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Appearance", color = colors.onSurface, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.surfaceVariant)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val isDark = JobRepository.isDarkMode
+                        AppearancePill("Light", !isDark) { JobRepository.isDarkMode = false }
+                        AppearancePill("Dark", isDark) { JobRepository.isDarkMode = true }
+                    }
+                }
+            }
+        }
+
+        // PREFERENCES
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "PREFERENCES",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(colors.surface)
+                ) {
+                    PreferenceRow(Icons.Rounded.PersonOutline, "Profile & Preferences", "Basic info, resume, job preferences") {}
+                    HorizontalDivider(color = colors.outline)
+                    PreferenceRow(Icons.Rounded.Visibility, "Recruiter Visibility", "Control who can find you") {}
+                    HorizontalDivider(color = colors.outline)
+                    PreferenceRow(
+                        Icons.Rounded.MailOutline,
+                        "Auto apply",
+                        if (JobRepository.isGmailConnected) "Resume, Gmail connected" else "Resume, connect Gmail",
+                        onClick = onOpenConnectGmail
+                    )
+                    HorizontalDivider(color = colors.outline)
+                    PreferenceRow(Icons.Rounded.ChatBubbleOutline, "WhatsApp", "Not connected") {}
+                    HorizontalDivider(color = colors.outline)
+                    PreferenceRow(Icons.Rounded.NotificationsNone, "Notifications", if (JobRepository.notifyNewJobs) "On" else "Off") {}
+                }
+            }
+        }
+
+        // MORE
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "MORE",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(colors.surface)
+                ) {
+                    PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help, bug report, feedback, contact") {}
+                    HorizontalDivider(color = colors.outline)
+                    PreferenceRow(Icons.Rounded.Security, "Account", "Privacy, data & legal") {}
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun ProfileInfoRow(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(icon, contentDescription = text, tint = RabitarTextSecondary, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = 13.sp, color = RabitarTextSecondary)
-    }
-}
-
-@Composable
-private fun ProfileSectionCard(title: String, placeholder: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = RabitarDark)
+private fun StatCard(value: String, label: String, icon: ImageVector, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.surface)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(RabitarSurfaceMuted)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(placeholder, fontSize = 13.sp, color = RabitarTextSecondary)
-            Icon(Icons.Rounded.Add, contentDescription = "Add", tint = RabitarDark, modifier = Modifier.size(18.dp))
+            Text(value, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+            Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
+        Text(label, color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun AppearancePill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(13.dp))
+            .background(if (selected) colors.surface else colors.surfaceVariant)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun PreferenceRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(colors.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = title, tint = colors.onSurface, modifier = Modifier.size(19.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(subtitle, color = colors.onSurfaceVariant, fontSize = 12.sp)
+        }
+        Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant
+        )
     }
 }

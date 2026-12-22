@@ -1,5 +1,6 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,132 +12,223 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.ui.theme.*
+import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.RabitarLimeSoft
 
 @Composable
 fun ReferralsScreen() {
+    val colors = MaterialTheme.colorScheme
+    var selectedSegment by remember { mutableIntStateOf(0) } // 0=Ready, 1=In progress, 2=Sent
+
+    val ready = JobRepository.referrals.filter { !it.isSent }
+    val sent = JobRepository.referrals.filter { it.isSent }
+    val visible = when (selectedSegment) {
+        0 -> ready
+        1 -> emptyList()
+        else -> sent
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(RabitarBackground)
+            .background(colors.background)
             .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 20.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Referrals",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Ready-to-send drafts matched to your resume",
-                    color = RabitarTextSecondary,
-                    fontSize = 13.sp
-                )
+            Text(
+                text = "Referrals",
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onBackground
+            )
+        }
+
+        // Hero "All caught up" card
+        item {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline)
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(74.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(colors.surfaceVariant, RabitarLimeSoft.copy(alpha = 0.55f))
+                                )
+                            )
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.surface)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF1B8E3E), modifier = Modifier.size(13.dp))
+                            Text("All caught up", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = if (ready.isEmpty()) "Nothing is waiting on you" else "${ready.size} referral drafts ready",
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp
+                        )
+                        Text(
+                            text = "Rabitar will ask here if a referral needs your Gmail or resume.",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp
+                        )
+                    }
+                }
             }
         }
 
-        items(JobRepository.referrals, key = { it.id }) { draft ->
-            Column(
+        // Segmented tabs
+        item {
+            val segments = listOf(
+                "Ready to send ${ready.size}",
+                "In progress 0",
+                "Sent ${sent.size}"
+            )
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(RabitarSurface)
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.surfaceVariant)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = draft.company,
-                            color = RabitarDark,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                        Text(
-                            text = draft.role,
-                            color = RabitarTextSecondary,
-                            fontSize = 13.sp
-                        )
-                    }
+                segments.forEachIndexed { index, label ->
+                    val selected = selectedSegment == index
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (draft.isSent) RabitarLimeSoft else RabitarSurfaceMuted)
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (selected) colors.surface else colors.surfaceVariant)
+                            .clickable { selectedSegment = index }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = if (draft.isSent) "Sent" else "Draft",
-                            color = RabitarDark,
+                            text = label,
+                            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                         )
                     }
                 }
+            }
+        }
 
-                Text(
-                    text = "To: ${draft.recipientHint}",
-                    color = RabitarTextSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-
-                Box(
+        if (visible.isEmpty()) {
+            item {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(RabitarBackground)
-                        .padding(12.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    Text("Nothing ready to send", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("Asks land here when Rabitar finishes drafting them.", color = colors.onSurfaceVariant, fontSize = 13.sp)
+                }
+            }
+        } else {
+            items(visible, key = { it.id }) { draft ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(draft.company, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(draft.role, color = colors.onSurfaceVariant, fontSize = 12.sp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (draft.isSent) RabitarLimeSoft else colors.surfaceVariant)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = if (draft.isSent) "Sent" else "Draft",
+                                color = RabitarDark,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                     Text(
                         text = draft.messagePreview,
-                        color = RabitarDark,
+                        color = colors.onSurfaceVariant,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(if (draft.isSent) RabitarSurfaceMuted else RabitarDark)
-                        .clickable(enabled = !draft.isSent) {
-                            JobRepository.markReferralSent(draft.id)
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = if (draft.isSent) Icons.Rounded.Check else Icons.Rounded.Send,
-                        contentDescription = null,
-                        tint = if (draft.isSent) RabitarDark else Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (draft.isSent) "Referral sent" else "Send referral request",
-                        color = if (draft.isSent) RabitarDark else Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(21.dp))
+                            .background(if (draft.isSent) colors.surfaceVariant else RabitarLime)
+                            .clickable(enabled = !draft.isSent) {
+                                JobRepository.markReferralSent(draft.id)
+                            },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (draft.isSent) Icons.Rounded.Check else Icons.Rounded.Send,
+                            contentDescription = null,
+                            tint = RabitarDark,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (draft.isSent) "Referral sent" else "Send referral request",
+                            color = RabitarDark,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
                 }
             }
         }

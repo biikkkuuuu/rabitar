@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rabitar.app.data.model.ApplicationItem
+import com.rabitar.app.data.model.ChatMessage
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.model.ReferralDraft
 import com.rabitar.app.data.model.UserProfile
@@ -12,7 +13,29 @@ import com.rabitar.app.data.model.UserProfile
 object JobRepository {
     var userProfile by mutableStateOf(UserProfile())
     var resumeUploaded by mutableStateOf(false)
+    var isDarkMode by mutableStateOf(false)
+    var isGmailConnected by mutableStateOf(false)
+    var notifyNewJobs by mutableStateOf(true)
+    var notifyUpdates by mutableStateOf(true)
     var activeAutoApplyJobId by mutableStateOf<String?>(null)
+
+    val chatMessages = mutableStateListOf<ChatMessage>()
+
+    fun sendUserChat(prompt: String) {
+        val clean = prompt.trim()
+        if (clean.isEmpty()) return
+        chatMessages.add(ChatMessage("u_${chatMessages.size}", clean, isUser = true))
+
+        val lower = clean.lowercase()
+        val reply = when {
+            "hidden" in lower -> "Found 1 hidden direct-post role at Jstack (Bhopal) matching your Java/Python skills. Tap Auto apply on the card above!"
+            "remote" in lower || "intern" in lower -> "I found ${jobs.count { it.location.contains("Remote", true) }} remote roles matching your ${userProfile.skills.take(3).joinToString(", ")} stack. Tap '10 jobs for you' to batch-apply."
+            "resume" in lower || "skill" in lower -> "Your resume (${userProfile.resumeName}) highlights ${userProfile.skills.joinToString(", ")}. Match score is 92%+ on Android & Full-Stack internships."
+            "referral" in lower -> "You have ${referrals.size} referral drafts ready in the Referrals tab. Want me to customize one?"
+            else -> "Got it! I'm scanning LinkedIn, Internshala, and direct founder posts for \"$clean\". I'll ping you as soon as a 90%+ match drops."
+        }
+        chatMessages.add(ChatMessage("a_${chatMessages.size}", reply, isUser = false))
+    }
 
     val jobs = mutableStateListOf(
         Job(

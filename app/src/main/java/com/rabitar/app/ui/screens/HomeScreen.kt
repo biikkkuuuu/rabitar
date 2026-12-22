@@ -1,18 +1,25 @@
 package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,128 +28,384 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
 import com.rabitar.app.ui.components.RabitarJobCard
-import com.rabitar.app.ui.components.RabitarLogoHeader
-import com.rabitar.app.ui.theme.*
+import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarLime
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     onOpenAutoApply: (Job) -> Unit,
-    onOpenReferrals: () -> Unit
+    onOpenReferrals: () -> Unit,
+    onOpenBatchJobs: () -> Unit,
+    onOpenConnectGmail: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val jobs = JobRepository.jobs
     val activeFilling = JobRepository.activeFillingApp
+    val chatMessages = JobRepository.chatMessages
+    var inputText by remember { mutableStateOf("") }
+    var showChatSettings by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
 
-    LazyColumn(
+    LaunchedEffect(chatMessages.size) {
+        if (chatMessages.isNotEmpty()) {
+            val last = listState.layoutInfo.totalItemsCount - 1
+            if (last >= 0) listState.animateScrollToItem(last)
+        }
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(RabitarBackground)
-            .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 6.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .background(colors.background)
     ) {
-        item {
-            RabitarLogoHeader("Rabitar")
-        }
-
-        // Resume summary card
-        item {
-            Box(
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Top Header (Search | Logo | Sliders)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(RabitarSurface)
-                    .padding(14.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant)
+                        .clickable { onOpenBatchJobs() },
+                    contentAlignment = Alignment.Center
                 ) {
+                    Icon(Icons.Rounded.Search, contentDescription = "All jobs", tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(RabitarDark),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("R", color = RabitarLime, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant)
+                        .clickable { showChatSettings = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Tune, contentDescription = "Chat settings", tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                }
+            }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Resume summary card
+                item {
                     Box(
                         modifier = Modifier
-                            .size(26.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(RabitarLime),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(colors.surface)
+                            .padding(14.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = "Parsed",
-                            tint = RabitarDark,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(RabitarLime),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Parsed",
+                                    tint = RabitarDark,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = JobRepository.userProfile.resumeName,
+                                    color = colors.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    text = "Read it. Here's what stood out:",
+                                    color = colors.onSurfaceVariant,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
                     }
-                    Column {
-                        Text(
-                            text = JobRepository.userProfile.resumeName,
-                            color = RabitarDark,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
-                        Text(
-                            text = "Read it. Here's what stood out:",
-                            color = RabitarTextSecondary,
-                            fontSize = 12.sp
+                }
+
+                // Skills dashed box
+                item {
+                    DashedCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "What stood out on your resume",
+                                color = colors.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                JobRepository.userProfile.skills.forEach { skill ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(colors.surfaceVariant)
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = skill,
+                                            color = colors.onSurface,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    ChatBubble("Let's start with jobs that fit your resume.")
+                }
+
+                // Job cards
+                items(jobs, key = { it.id }) { job ->
+                    val isFilling = activeFilling?.jobId == job.id
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (job.isHiddenJob) {
+                            ChatBubble("Meanwhile, here's a hidden job.\n${job.company} posted this directly — it isn't on any job board.")
+                        }
+                        RabitarJobCard(
+                            job = job,
+                            isFilling = isFilling,
+                            onAutoApply = { onOpenAutoApply(job) },
+                            onShowLink = { onOpenBatchJobs() },
+                            onReferral = onOpenReferrals
                         )
                     }
                 }
-            }
-        }
 
-        // Skills dashed box
-        item {
-            DashedCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "What stood out on your resume",
-                        color = RabitarTextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                // Quick batch CTA
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        JobRepository.userProfile.skills.forEach { skill ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                                .clip(RoundedCornerShape(23.dp))
+                                .background(colors.primary)
+                                .clickable { onOpenBatchJobs() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "See all ${jobs.size} jobs for you",
+                                color = colors.onPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
+                        }
+                        if (!JobRepository.isGmailConnected) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(RabitarSurfaceMuted)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .height(46.dp)
+                                    .clip(RoundedCornerShape(23.dp))
+                                    .background(colors.surfaceVariant)
+                                    .clickable { onOpenConnectGmail() }
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = skill,
-                                    color = RabitarDark,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
+                                    text = "Connect Gmail",
+                                    color = colors.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
                                 )
                             }
+                        }
+                    }
+                }
+
+                // Live AI Chat Messages
+                items(chatMessages, key = { it.id }) { msg ->
+                    ChatBubble(text = msg.text, isUser = msg.isUser)
+                }
+            }
+
+            // Bottom "Message Rabitar" AI Chat Composer
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant)
+                        .clickable { onOpenBatchJobs() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = "More", tint = colors.onSurface)
+                }
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(23.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(23.dp))
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (inputText.isEmpty()) {
+                            Text(
+                                text = "Message Rabitar",
+                                color = colors.onSurfaceVariant,
+                                fontSize = 14.sp
+                            )
+                        }
+                        BasicTextField(
+                            value = inputText,
+                            onValueChange = { inputText = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = colors.onSurface,
+                                fontSize = 14.sp
+                            ),
+                            cursorBrush = SolidColor(colors.primary),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (inputText.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(RabitarLime)
+                                .clickable {
+                                    JobRepository.sendUserChat(inputText)
+                                    inputText = ""
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.Send,
+                                contentDescription = "Send",
+                                tint = RabitarDark,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
             }
         }
 
-        // Intro bubble
-        item {
-            ChatBubble("Let's start with jobs that fit your resume.")
-        }
-
-        // Job cards (including Hidden job)
-        items(jobs, key = { it.id }) { job ->
-            val isFilling = activeFilling?.jobId == job.id
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (job.isHiddenJob) {
-                    ChatBubble("Meanwhile, here's a hidden job.\n${job.company} posted this directly — it isn't on any job board.")
+        // Rabitar chat settings modal
+        if (showChatSettings) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(RabitarDark.copy(alpha = 0.55f))
+                    .clickable { showChatSettings = false },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(colors.surface)
+                        .clickable(enabled = false) {}
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Rabitar chat",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface
+                    )
+                    Text(
+                        text = "Choose what Rabitar notifies you about. Everything still shows in this chat.",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+                    ChatSettingToggleRow(
+                        title = "New jobs",
+                        subtitle = "When new roles match you, also on WhatsApp",
+                        checked = JobRepository.notifyNewJobs,
+                        onCheckedChange = { JobRepository.notifyNewJobs = it }
+                    )
+                    ChatSettingToggleRow(
+                        title = "Application updates",
+                        subtitle = "Referral email ready, application sent",
+                        checked = JobRepository.notifyUpdates,
+                        onCheckedChange = { JobRepository.notifyUpdates = it }
+                    )
                 }
-                RabitarJobCard(
-                    job = job,
-                    isFilling = isFilling,
-                    onAutoApply = { onOpenAutoApply(job) },
-                    onShowLink = { /* Opens external link once backend is connected */ },
-                    onReferral = onOpenReferrals
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun ChatSettingToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceVariant)
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.onSurface)
+            Text(subtitle, fontSize = 12.sp, color = colors.onSurfaceVariant)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = RabitarDark,
+                checkedTrackColor = RabitarLime
+            )
+        )
     }
 }

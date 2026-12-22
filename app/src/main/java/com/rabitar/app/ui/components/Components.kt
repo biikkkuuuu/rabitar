@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -278,7 +277,7 @@ fun RabitarJobCard(
                     )
                     ActionPillButton(
                         label = "Show link",
-                        icon = Icons.AutoMirrored.Rounded.ArrowOutward,
+                        icon = Icons.Rounded.ArrowOutward,
                         onClick = onShowLink,
                         modifier = Modifier.weight(1f)
                     )

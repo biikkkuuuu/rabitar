@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowOutward
+import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.HelpOutline
@@ -103,7 +103,7 @@ fun TrackerScreen() {
                                     .background(Color.White.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowOutward, contentDescription = "Open", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.ArrowOutward, contentDescription = "Open", tint = Color.White, modifier = Modifier.size(16.dp))
                             }
                         }
                     }

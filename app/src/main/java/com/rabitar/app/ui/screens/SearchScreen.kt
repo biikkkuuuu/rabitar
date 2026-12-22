@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowOutward
+import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -132,7 +132,7 @@ fun SearchScreen() {
                             .background(RabitarDark),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowOutward, contentDescription = "Open", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.ArrowOutward, contentDescription = "Open", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
             }

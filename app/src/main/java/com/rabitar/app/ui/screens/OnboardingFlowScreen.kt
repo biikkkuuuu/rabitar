@@ -1,6 +1,7 @@
 package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,12 +12,12 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,7 +25,7 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
 import com.rabitar.app.ui.components.RabitarLogoHeader
-import com.rabitar.app.ui.theme.*
+import com.rabitar.app.ui.theme.RabitarGreen
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -32,7 +33,7 @@ import kotlinx.coroutines.delay
 fun OnboardingFlowScreen(
     onFinished: () -> Unit
 ) {
-    // 0 = Work type, 1 = Field, 2 = Location, 3 = Stage, 4 = Resume upload
+    val colors = MaterialTheme.colorScheme
     var step by remember { mutableIntStateOf(0) }
     var workType by remember { mutableStateOf("") }
     var field by remember { mutableStateOf("") }
@@ -63,7 +64,7 @@ fun OnboardingFlowScreen(
             )
             statuses.forEach { msg ->
                 parseStatus = msg
-                delay(750)
+                delay(700)
             }
             isParsing = false
             isParsed = true
@@ -80,7 +81,7 @@ fun OnboardingFlowScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(RabitarBackground)
+            .background(colors.background)
     ) {
         RabitarLogoHeader("Rabitar")
 
@@ -185,7 +186,7 @@ fun OnboardingFlowScreen(
                 }
             }
 
-            // Step 4: Resume Upload (Exact clean style from video)
+            // Step 4: Resume Upload
             if (step >= 4) {
                 item {
                     ChatBubble("Welcome! Now let's add your resume.")
@@ -206,19 +207,19 @@ fun OnboardingFlowScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.UploadFile,
                                             contentDescription = "Upload",
-                                            tint = RabitarDark,
+                                            tint = colors.onSurface,
                                             modifier = Modifier.size(26.dp)
                                         )
                                         Column {
                                             Text(
                                                 text = "Add your resume",
-                                                color = RabitarDark,
+                                                color = colors.onSurface,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 15.sp
                                             )
                                             Text(
                                                 text = "PDF, DOCX or a photo of it",
-                                                color = RabitarTextSecondary,
+                                                color = colors.onSurfaceVariant,
                                                 fontSize = 13.sp
                                             )
                                         }
@@ -226,7 +227,7 @@ fun OnboardingFlowScreen(
                                 }
                                 Text(
                                     text = "Not on this phone? Remind me on WhatsApp",
-                                    color = RabitarTextSecondary,
+                                    color = colors.onSurfaceVariant,
                                     fontSize = 13.sp
                                 )
                             }
@@ -237,7 +238,8 @@ fun OnboardingFlowScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(RabitarSurface)
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
                                     .padding(18.dp)
                             ) {
                                 Row(
@@ -245,20 +247,20 @@ fun OnboardingFlowScreen(
                                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier.size(26.dp),
+                                        modifier = Modifier.size(24.dp),
                                         strokeWidth = 2.5.dp,
-                                        color = RabitarDark
+                                        color = colors.primary
                                     )
                                     Column {
                                         Text(
                                             text = JobRepository.userProfile.resumeName,
-                                            color = RabitarDark,
+                                            color = colors.onSurface,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 14.sp
                                         )
                                         Text(
                                             text = parseStatus,
-                                            color = RabitarTextSecondary,
+                                            color = colors.onSurfaceVariant,
                                             fontSize = 13.sp
                                         )
                                     }
@@ -272,7 +274,8 @@ fun OnboardingFlowScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(20.dp))
-                                        .background(RabitarSurface)
+                                        .background(colors.surface)
+                                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
                                         .padding(16.dp)
                                 ) {
                                     Row(
@@ -283,26 +286,26 @@ fun OnboardingFlowScreen(
                                             modifier = Modifier
                                                 .size(28.dp)
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .background(RabitarLime),
+                                                .background(RabitarGreen.copy(alpha = 0.2f)),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Check,
                                                 contentDescription = "Done",
-                                                tint = RabitarDark,
+                                                tint = RabitarGreen,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
                                         Column {
                                             Text(
                                                 text = JobRepository.userProfile.resumeName,
-                                                color = RabitarDark,
+                                                color = colors.onSurface,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 14.sp
                                             )
                                             Text(
                                                 text = "Read it. Here's what stood out:",
-                                                color = RabitarTextSecondary,
+                                                color = colors.onSurfaceVariant,
                                                 fontSize = 12.sp
                                             )
                                         }
@@ -313,7 +316,7 @@ fun OnboardingFlowScreen(
                                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         Text(
                                             text = "What stood out on your resume",
-                                            color = RabitarTextSecondary,
+                                            color = colors.onSurfaceVariant,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium
                                         )
@@ -325,12 +328,12 @@ fun OnboardingFlowScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(10.dp))
-                                                        .background(RabitarSurfaceMuted)
+                                                        .background(colors.surfaceVariant)
                                                         .padding(horizontal = 12.dp, vertical = 6.dp)
                                                 ) {
                                                     Text(
                                                         text = skill,
-                                                        color = RabitarDark,
+                                                        color = colors.onSurface,
                                                         fontSize = 13.sp,
                                                         fontWeight = FontWeight.Medium
                                                     )
@@ -347,13 +350,13 @@ fun OnboardingFlowScreen(
                                         .fillMaxWidth()
                                         .height(52.dp)
                                         .clip(RoundedCornerShape(26.dp))
-                                        .background(RabitarDark)
+                                        .background(colors.primary)
                                         .clickable { onFinished() },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "See matching jobs",
-                                        color = Color.White,
+                                        color = colors.onPrimary,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -373,6 +376,7 @@ private fun OptionChipGrid(
     options: List<String>,
     onSelect: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -381,13 +385,14 @@ private fun OptionChipGrid(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
-                    .background(RabitarSurface)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
                     .clickable { onSelect(option) }
                     .padding(horizontal = 16.dp, vertical = 11.dp)
             ) {
                 Text(
                     text = option,
-                    color = RabitarDark,
+                    color = colors.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )

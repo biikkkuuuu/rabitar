@@ -13,7 +13,7 @@ import com.rabitar.app.data.model.UserProfile
 object JobRepository {
     var userProfile by mutableStateOf(UserProfile())
     var resumeUploaded by mutableStateOf(false)
-    var isDarkMode by mutableStateOf(false)
+    var isDarkMode by mutableStateOf(true)
     var isGmailConnected by mutableStateOf(false)
     var notifyNewJobs by mutableStateOf(true)
     var notifyUpdates by mutableStateOf(true)

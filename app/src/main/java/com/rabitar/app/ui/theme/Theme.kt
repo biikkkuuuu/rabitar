@@ -23,9 +23,9 @@ val RabitarTextPrimary = Color(0xFF141413)
 val RabitarTextSecondary = Color(0xFF737570)
 
 // Dark Mode Tokens (matches reference video)
-val RabitarDarkBg = Color(0xFF121211)
-val RabitarDarkSurface = Color(0xFF1C1C1A)
-val RabitarDarkSurfaceMuted = Color(0xFF282825)
+val RabitarDarkBg = Color(0xFF111210)
+val RabitarDarkSurface = Color(0xFF1B1C1A)
+val RabitarDarkSurfaceMuted = Color(0xFF262724)
 val RabitarDarkTextPrimary = Color(0xFFF2F2EE)
 val RabitarDarkTextSecondary = Color(0xFF969892)
 

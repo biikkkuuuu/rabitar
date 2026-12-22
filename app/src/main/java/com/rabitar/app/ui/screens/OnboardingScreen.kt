@@ -1,6 +1,7 @@
 package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -16,42 +17,50 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rabitar.app.ui.theme.RabitarBackground
-import com.rabitar.app.ui.theme.RabitarDark
-import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.theme.RabitarLimeSoft
 
 @Composable
 fun OnboardingScreen(onGetStarted: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val isDark = JobRepository.isDarkMode
+
+    val bgBrush = if (isDark) {
+        Brush.verticalGradient(
+            colors = listOf(colors.background, colors.surface, colors.surfaceVariant)
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(colors.background, RabitarLimeSoft, colors.secondary)
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(RabitarBackground, RabitarLimeSoft, RabitarLime)
-                )
-            )
+            .background(bgBrush)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 40.dp)
     ) {
-        // Center hero icon placeholder for clean visual balance
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 80.dp)
-                .size(180.dp)
+                .size(164.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.55f)),
+                .background(colors.surface.copy(alpha = if (isDark) 0.8f else 0.6f))
+                .border(1.dp, colors.outline, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.WorkOutline,
                 contentDescription = "Rabitar",
-                tint = RabitarDark,
-                modifier = Modifier.size(72.dp)
+                tint = colors.onSurface,
+                modifier = Modifier.size(64.dp)
             )
         }
 
@@ -63,22 +72,21 @@ fun OnboardingScreen(onGetStarted: () -> Unit) {
             Text(
                 text = "Your Job\nSearch Starts\nHere",
                 style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = 38.sp,
-                    lineHeight = 44.sp,
+                    fontSize = 36.sp,
+                    lineHeight = 42.sp,
                     fontWeight = FontWeight.Bold
                 ),
-                color = RabitarDark
+                color = colors.onBackground
             )
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // Black pill "Get Start >>> ->" button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(RabitarDark)
+                    .height(58.dp)
+                    .clip(RoundedCornerShape(29.dp))
+                    .background(colors.primary)
                     .clickable { onGetStarted() }
                     .padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -86,26 +94,26 @@ fun OnboardingScreen(onGetStarted: () -> Unit) {
             ) {
                 Text(
                     text = "Get Start",
-                    color = Color.White,
+                    color = colors.onPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = ">>>",
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = colors.onPrimary.copy(alpha = 0.55f),
                     fontSize = 14.sp
                 )
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.14f)),
+                        .background(colors.onPrimary.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = "Start",
-                        tint = Color.White
+                        tint = colors.onPrimary
                     )
                 }
             }

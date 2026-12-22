@@ -1,6 +1,7 @@
 package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -13,14 +14,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.CircularProgressRing
-import com.rabitar.app.ui.theme.*
+import com.rabitar.app.ui.theme.RabitarGreen
 import kotlinx.coroutines.delay
 
 @Composable
@@ -28,6 +28,7 @@ fun AutoApplySheet(
     job: Job,
     onDismiss: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val profile = JobRepository.userProfile
     val total = job.totalQuestions
     var filledCount by remember(job.id) { mutableIntStateOf(0) }
@@ -48,7 +49,6 @@ fun AutoApplySheet(
         statusText = "$total questions. This one takes a few minutes."
     }
 
-    val colors = MaterialTheme.colorScheme
     val progress = if (total > 0) filledCount.toFloat() / total else 0f
 
     Box(
@@ -63,7 +63,6 @@ fun AutoApplySheet(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Top bar with circular progress ring + title + close button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -77,13 +76,13 @@ fun AutoApplySheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = job.company,
-                        color = RabitarDark,
-                        fontWeight = FontWeight.Bold,
+                        color = colors.onBackground,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 18.sp
                     )
                     Text(
                         text = "${job.title} · Company form",
-                        color = RabitarTextSecondary,
+                        color = colors.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }
@@ -91,17 +90,16 @@ fun AutoApplySheet(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(RabitarSurfaceMuted)
+                        .background(colors.surfaceVariant)
                         .clickable { onDismiss() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Minimize", tint = RabitarDark)
+                    Icon(Icons.Rounded.Close, contentDescription = "Minimize", tint = colors.onSurface)
                 }
             }
 
-            HorizontalDivider(color = RabitarSurfaceMuted)
+            HorizontalDivider(color = colors.outline)
 
-            // Live status line
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -110,25 +108,24 @@ fun AutoApplySheet(
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = RabitarDark
+                        color = colors.primary
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
-                        tint = Color(0xFF2E7D32),
+                        tint = RabitarGreen,
                         modifier = Modifier.size(20.dp)
                     )
                 }
                 Text(
                     text = statusText,
-                    color = RabitarDark,
+                    color = colors.onBackground,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
 
-            // Auto-filled fields from resume
             if (filledCount >= 1) {
                 AutoFilledFieldCard(label = "Full name", value = profile.name)
             }
@@ -149,7 +146,7 @@ fun AutoApplySheet(
                     } else {
                         "Filling it in from your resume. Nothing is sent yet."
                     },
-                    color = RabitarTextSecondary,
+                    color = colors.onSurfaceVariant,
                     fontSize = 13.sp
                 )
                 Box(
@@ -157,13 +154,13 @@ fun AutoApplySheet(
                         .fillMaxWidth()
                         .height(50.dp)
                         .clip(RoundedCornerShape(25.dp))
-                        .background(RabitarDark)
+                        .background(colors.primary)
                         .clickable { onDismiss() },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Continue in background",
-                        color = Color.White,
+                        color = colors.onPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     )
@@ -175,11 +172,13 @@ fun AutoApplySheet(
 
 @Composable
 private fun AutoFilledFieldCard(label: String, value: String) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(RabitarSurface)
+            .background(colors.surface)
+            .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
@@ -187,25 +186,25 @@ private fun AutoFilledFieldCard(label: String, value: String) {
         Icon(
             imageVector = Icons.Rounded.CheckCircle,
             contentDescription = "Filled",
-            tint = RabitarDark,
+            tint = RabitarGreen,
             modifier = Modifier
                 .padding(top = 2.dp)
                 .size(18.dp)
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, fontSize = 12.sp, color = RabitarTextSecondary)
-            Text(value, fontSize = 15.sp, color = RabitarDark, fontWeight = FontWeight.Medium)
+            Text(label, fontSize = 12.sp, color = colors.onSurfaceVariant)
+            Text(value, fontSize = 15.sp, color = colors.onSurface, fontWeight = FontWeight.Medium)
             Box(
                 modifier = Modifier
                     .padding(top = 2.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(RabitarLimeSoft)
+                    .background(colors.surfaceVariant)
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = "From your resume",
                     fontSize = 11.sp,
-                    color = RabitarDark,
+                    color = colors.onSurfaceVariant,
                     fontWeight = FontWeight.Medium
                 )
             }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -128,11 +129,11 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                     color = colors.onBackground
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard(sentCount.toString(), "Applications sent\nby you", Icons.Rounded.Send, Modifier.weight(1f))
+                    StatCard(sentCount.toString(), "Applications\nsent by you", Icons.AutoMirrored.Rounded.Send, Modifier.weight(1f))
                     StatCard(fillingCount.toString(), "Sent by\nAuto apply", Icons.Rounded.AutoAwesome, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard("0.0", "Applications a day\n(last 30 days)", Icons.Rounded.CalendarToday, Modifier.weight(1f))
+                    StatCard("0.0", "Applications/day\n(last 30 days)", Icons.Rounded.CalendarToday, Modifier.weight(1f))
                     StatCard("1", "Active days\nthis month", Icons.Rounded.Bolt, Modifier.weight(1f))
                 }
             }
@@ -237,7 +238,7 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
-            .height(126.dp)
+            .height(128.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
             .padding(16.dp),

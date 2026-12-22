@@ -70,8 +70,11 @@ fun ReferralsScreen() {
                             .fillMaxWidth()
                             .height(74.dp)
                             .background(
-                                Brush.horizontalGradient(
-                                    listOf(colors.surfaceVariant, RabitarLimeSoft.copy(alpha = 0.55f))
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color(0xFF474942),
+                                        Color(0xFF2B2C28)
+                                    )
                                 )
                             )
                             .padding(14.dp)
@@ -80,13 +83,13 @@ fun ReferralsScreen() {
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(colors.surface)
+                                .background(Color.Black.copy(alpha = 0.5f))
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF1B8E3E), modifier = Modifier.size(13.dp))
-                            Text("All caught up", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF34C759), modifier = Modifier.size(13.dp))
+                            Text("All caught up", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                         }
                     }
 
@@ -208,7 +211,7 @@ fun ReferralsScreen() {
                             .fillMaxWidth()
                             .height(42.dp)
                             .clip(RoundedCornerShape(21.dp))
-                            .background(if (draft.isSent) colors.surfaceVariant else RabitarLime)
+                            .background(if (draft.isSent) colors.surfaceVariant else colors.primary)
                             .clickable(enabled = !draft.isSent) {
                                 JobRepository.markReferralSent(draft.id)
                             },
@@ -218,14 +221,14 @@ fun ReferralsScreen() {
                         Icon(
                             imageVector = if (draft.isSent) Icons.Rounded.Check else Icons.Rounded.Send,
                             contentDescription = null,
-                            tint = RabitarDark,
+                            tint = if (draft.isSent) colors.onSurface else colors.onPrimary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (draft.isSent) "Referral sent" else "Send referral request",
-                            color = RabitarDark,
-                            fontWeight = FontWeight.Bold,
+                            color = if (draft.isSent) colors.onSurface else colors.onPrimary,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
                     }

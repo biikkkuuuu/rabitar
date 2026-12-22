@@ -196,16 +196,16 @@ fun BatchJobsSheet(
                     .fillMaxWidth()
                     .height(50.dp)
                     .clip(RoundedCornerShape(25.dp))
-                    .background(RabitarLime)
+                    .background(colors.primary)
                     .clickable { onAutoApplyAll() },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = RabitarDark, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Auto apply to all ${jobs.size}",
-                    color = RabitarDark,
+                    color = colors.onPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )

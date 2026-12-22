@@ -44,28 +44,35 @@ fun RabitarLogoHeader(title: String = "Rabitar") {
             .fillMaxWidth()
             .padding(top = 8.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(RabitarDark),
+                .background(colors.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "R",
-                color = RabitarLime,
+                color = colors.onSurface,
                 fontWeight = FontWeight.Bold,
-                fontSize = 19.sp
+                fontSize = 18.sp
             )
         }
-        Text(
-            text = title,
-            color = colors.onBackground,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp
-        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surfaceVariant)
+                .padding(horizontal = 10.dp, vertical = 3.dp)
+        ) {
+            Text(
+                text = "$title ›",
+                color = colors.onSurface,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
+            )
+        }
     }
 }
 
@@ -162,14 +169,13 @@ fun RabitarJobCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(82.dp)
+                    .height(84.dp)
                     .background(
-                        Brush.horizontalGradient(
-                            colors = if (job.isHiddenJob) {
-                                listOf(RabitarDark, Color(0xFF282B22))
-                            } else {
-                                listOf(RabitarLimeSoft, RabitarLime.copy(alpha = 0.65f))
-                            }
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0xFF474942),
+                                Color(0xFF2B2C28)
+                            )
                         )
                     )
                     .padding(12.dp)
@@ -179,14 +185,14 @@ fun RabitarJobCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.94f))
+                            .background(Color.Black.copy(alpha = 0.55f))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "Hidden job",
-                            color = RabitarDark,
+                            color = Color.White,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 } else {
@@ -194,14 +200,14 @@ fun RabitarJobCard(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(RabitarDark)
+                            .background(Color.Black.copy(alpha = 0.55f))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "${job.matchScore}% match",
-                            color = RabitarLime,
+                            color = Color.White,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
@@ -321,8 +327,8 @@ private fun ActionPillButton(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val bg = if (isPrimary) RabitarLime else colors.surfaceVariant
-    val fg = if (isPrimary) RabitarDark else colors.onSurface
+    val bg = if (isPrimary) colors.primary else colors.surfaceVariant
+    val fg = if (isPrimary) colors.onPrimary else colors.onSurface
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))

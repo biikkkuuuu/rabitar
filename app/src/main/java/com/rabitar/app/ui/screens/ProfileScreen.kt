@@ -52,59 +52,66 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
             )
         }
 
-        // Membership ID Card Banner
+        // Membership ID Card Banner (Sleek Frosted Architectural Style)
         item {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = colors.surface,
                 border = BorderStroke(1.dp, colors.outline)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(145.dp)
+                        .height(152.dp)
                         .background(
-                            Brush.linearGradient(
-                                listOf(RabitarLimeSoft.copy(alpha = 0.7f), colors.surfaceVariant)
+                            Brush.verticalGradient(
+                                listOf(
+                                    androidx.compose.ui.graphics.Color(0xFF5A5B54),
+                                    androidx.compose.ui.graphics.Color(0xFF343531),
+                                    androidx.compose.ui.graphics.Color(0xFF232421)
+                                )
                             )
                         )
-                        .padding(18.dp)
                 ) {
                     Row(
-                        modifier = Modifier.align(Alignment.TopEnd),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(22.dp)
                                 .clip(CircleShape)
-                                .background(RabitarDark),
+                                .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("R", color = RabitarLime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("R", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
-                        Text("rabitar", color = RabitarDark, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("rabitar", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     }
 
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f))
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
                         Text(
                             text = profile.name.substringBefore(" "),
-                            color = RabitarDark,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
+                            color = androidx.compose.ui.graphics.Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 20.sp
                         )
                         Text(
                             text = profile.field.ifBlank { profile.role },
-                            color = RabitarDark.copy(alpha = 0.75f),
+                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f),
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Normal
                         )
                     }
                 }
@@ -240,10 +247,36 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(value, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+            Text(value, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 24.sp)
             Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
-        Text(label, color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(
+                text = label,
+                color = colors.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
     }
 }
 

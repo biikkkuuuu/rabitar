@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -83,14 +85,27 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Search, contentDescription = "All jobs", tint = colors.onSurface, modifier = Modifier.size(20.dp))
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(RabitarDark),
-                    contentAlignment = Alignment.Center
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("R", color = RabitarLime, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("R", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surfaceVariant)
+                            .padding(horizontal = 10.dp, vertical = 2.dp)
+                    ) {
+                        Text("Rabitar ›", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
 
                 Box(
@@ -195,44 +210,48 @@ fun HomeScreen(
                     ChatBubble("Let's start with jobs that fit your resume.")
                 }
 
-                // Job cards
-                items(jobs, key = { it.id }) { job ->
-                    val isFilling = activeFilling?.jobId == job.id
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (job.isHiddenJob) {
-                            ChatBubble("Meanwhile, here's a hidden job.\n${job.company} posted this directly — it isn't on any job board.")
-                        }
-                        RabitarJobCard(
-                            job = job,
-                            isFilling = isFilling,
-                            onAutoApply = { onOpenAutoApply(job) },
-                            onShowLink = { onOpenBatchJobs() },
-                            onReferral = onOpenReferrals
-                        )
-                    }
-                }
-
-                // Batch summary row matching reference video
+                // Swipeable Job Deck + Batch row matching Hopin
                 item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "1 of ${jobs.size} · ${jobs.size - 1} more in this batch",
-                            color = colors.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            text = "See all ${jobs.size} >",
-                            color = colors.onSurface,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { onOpenBatchJobs() }
-                        )
+                    val pagerState = rememberPagerState(pageCount = { jobs.size })
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HorizontalPager(
+                            state = pagerState,
+                            contentPadding = PaddingValues(end = 24.dp),
+                            pageSpacing = 12.dp
+                        ) { page ->
+                            val job = jobs[page]
+                            val isFilling = activeFilling?.jobId == job.id
+                            RabitarJobCard(
+                                job = job,
+                                isFilling = isFilling,
+                                onAutoApply = { onOpenAutoApply(job) },
+                                onShowLink = { onOpenBatchJobs() },
+                                onReferral = onOpenReferrals
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val current = pagerState.currentPage + 1
+                            val remaining = (jobs.size - current).coerceAtLeast(0)
+                            Text(
+                                text = "$current of ${jobs.size} · $remaining more in this batch",
+                                color = colors.onSurfaceVariant,
+                                fontSize = 12.sp
+                            )
+                            Text(
+                                text = "See all ${jobs.size} >",
+                                color = colors.onSurface,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clickable { onOpenBatchJobs() }
+                            )
+                        }
                     }
                 }
 

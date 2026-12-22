@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MailOutline
-import androidx.compose.material.icons.rounded.PersonOutline
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,10 +42,10 @@ import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.RabitarTheme
 
 private enum class RabitarTab(val icon: ImageVector, val label: String) {
-    Home(Icons.Rounded.Home, "Home"),
-    Applications(Icons.AutoMirrored.Rounded.Send, "Applications"),
-    Referrals(Icons.Rounded.MailOutline, "Referrals"),
-    Profile(Icons.Rounded.PersonOutline, "Profile")
+    Home(Icons.Outlined.Home, "Home"),
+    Applications(Icons.AutoMirrored.Outlined.Send, "Applications"),
+    Referrals(Icons.Outlined.MailOutline, "Referrals"),
+    Profile(Icons.Outlined.PersonOutline, "Profile")
 }
 
 private enum class EntryStage {

@@ -81,8 +81,11 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                             .fillMaxWidth()
                             .height(74.dp)
                             .background(
-                                Brush.horizontalGradient(
-                                    listOf(RabitarLimeSoft.copy(alpha = 0.65f), colors.surfaceVariant)
+                                Brush.verticalGradient(
+                                    listOf(
+                                        androidx.compose.ui.graphics.Color(0xFF474942),
+                                        androidx.compose.ui.graphics.Color(0xFF2B2C28)
+                                    )
                                 )
                             )
                             .padding(14.dp)
@@ -91,10 +94,10 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(RabitarDark)
+                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("Needs you", color = RabitarLime, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Needs you", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                         }
                     }
 

@@ -1,8 +1,10 @@
 package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,10 +23,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.theme.*
 
 @Composable
 fun TrackerScreen() {
+    val featuredJob = JobRepository.jobs.firstOrNull()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -42,11 +47,12 @@ fun TrackerScreen() {
         }
 
         // Timeline items matching Dribbble reference
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                TimelineRow(icon = Icons.Rounded.ChatBubbleOutline, title = "Interview", date = "20 Aug")
-                TimelineRow(icon = Icons.Rounded.HelpOutline, title = "Task", date = "12 Sep")
-            }
+        items(JobRepository.applications) { app ->
+            TimelineRow(
+                icon = if (app.stage == "Interview") Icons.Rounded.ChatBubbleOutline else Icons.Rounded.HelpOutline,
+                title = "${app.stage} • ${app.jobTitle}",
+                date = app.date
+            )
         }
 
         // Dark Featured Job Card with Lime "Apply Now" pill
@@ -85,6 +91,7 @@ fun TrackerScreen() {
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(RabitarLime)
+                                    .clickable { featuredJob?.let { JobRepository.applyToJob(it) } }
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                             ) {
                                 Text("Apply Now", color = RabitarDark, fontWeight = FontWeight.Bold, fontSize = 12.sp)

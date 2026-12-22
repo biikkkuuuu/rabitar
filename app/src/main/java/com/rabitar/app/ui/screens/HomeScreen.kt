@@ -20,26 +20,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabitar.app.data.model.Job
+import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.theme.*
-
-data class JobItem(
-    val title: String,
-    val level: String,
-    val type: String,
-    val salary: String,
-    val isFeatured: Boolean = false
-)
 
 @Composable
 fun HomeScreen() {
-    val filters = listOf("All", "Web Developer", "Software Engineer", "UI/UX", "Remote")
+    val filters = listOf("All", "Web Developer", "Internship", "Remote")
     var selectedFilter by remember { mutableStateOf("All") }
     var searchQuery by remember { mutableStateOf("") }
 
-    val popularJobs = listOf(
-        JobItem("Web Developer", "Senior", "Full-time work", "₹10L - ₹24L / Yr", isFeatured = true),
-        JobItem("Product Designer", "Mid-level", "Contract", "₹8L - ₹15L / Yr", isFeatured = false)
-    )
+    val popularJobs = JobRepository.jobs.filter { job ->
+        selectedFilter == "All" ||
+            job.title.contains(selectedFilter, ignoreCase = true) ||
+            job.type.contains(selectedFilter, ignoreCase = true) ||
+            job.location.contains(selectedFilter, ignoreCase = true)
+    }
 
     val categories = listOf(
         Triple("Software Engineer", "Remote work • Full-time", "105 Jobs"),
@@ -200,9 +196,10 @@ fun HomeScreen() {
                                         Text(job.level, fontSize = 12.sp, color = RabitarTextSecondary)
                                     }
                                     Icon(
-                                        imageVector = if (job.isFeatured) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                        imageVector = if (job.isSaved) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                         contentDescription = "Save",
-                                        tint = RabitarDark
+                                        tint = RabitarDark,
+                                        modifier = Modifier.clickable { JobRepository.toggleSave(job.id) }
                                     )
                                 }
                                 Row(

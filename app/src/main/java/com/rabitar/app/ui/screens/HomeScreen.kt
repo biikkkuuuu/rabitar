@@ -308,29 +308,30 @@ fun HomeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(colors.surfaceVariant)
+                        .border(1.dp, colors.outline, CircleShape)
                         .clickable { onOpenBatchJobs() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "More", tint = colors.onSurface)
+                    Icon(Icons.Rounded.Add, contentDescription = "More", tint = colors.onSurface, modifier = Modifier.size(22.dp))
                 }
 
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp)
-                        .clip(RoundedCornerShape(23.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(23.dp))
-                        .padding(horizontal = 16.dp),
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.72f))
+                        .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
+                        .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
@@ -338,7 +339,7 @@ fun HomeScreen(
                             Text(
                                 text = "Message Rabitar",
                                 color = colors.onSurfaceVariant,
-                                fontSize = 14.sp
+                                fontSize = 15.sp
                             )
                         }
                         BasicTextField(

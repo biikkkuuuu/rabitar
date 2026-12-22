@@ -6,9 +6,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -139,8 +143,19 @@ class MainActivity : ComponentActivity() {
                                         targetState = currentTab,
                                         modifier = Modifier.padding(innerPadding),
                                         transitionSpec = {
-                                            fadeIn(tween(220, easing = FastOutSlowInEasing))
-                                                .togetherWith(fadeOut(tween(160)))
+                                            val forward = targetState.ordinal > initialState.ordinal
+                                            val enterOffset = { fullWidth: Int -> if (forward) fullWidth / 4 else -fullWidth / 4 }
+                                            val exitOffset = { fullWidth: Int -> if (forward) -fullWidth / 5 else fullWidth / 5 }
+                                            (slideInHorizontally(
+                                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                                initialOffsetX = enterOffset
+                                            ) + fadeIn(tween(220)))
+                                                .togetherWith(
+                                                    slideOutHorizontally(
+                                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                        targetOffsetX = exitOffset
+                                                    ) + fadeOut(tween(160))
+                                                )
                                         },
                                         label = "tabContent"
                                     ) { tab ->
@@ -236,82 +251,110 @@ private fun RabitarBottomBar(
     onSelectTab: (RabitarTab) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val isDark = JobRepository.isDarkMode
+    val barBg = if (isDark) Color(0xFF1D1E1C) else colors.surface
+    val barBorder = if (isDark) Color(0xFF2E302C) else colors.outline
+    val pillBg = if (isDark) Color(0xFF333531) else colors.surfaceVariant
+    val pillBorder = if (isDark) Color(0xFF454742) else colors.outline
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = colors.surface,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, colors.outline)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(34.dp),
+        color = barBg,
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, barBorder)
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(5.dp)
         ) {
-            RabitarTab.entries.forEach { tab ->
-                val selected = tab == currentTab
-                val showBadge = tab == RabitarTab.Applications && applicationsBadge > 0
-                val pillBg by animateColorAsState(
-                    targetValue = if (selected) colors.surfaceVariant else Color.Transparent,
-                    animationSpec = tween(160, easing = FastOutSlowInEasing),
-                    label = "pillBg"
-                )
-                val contentTint by animateColorAsState(
-                    targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                    animationSpec = tween(160),
-                    label = "contentTint"
-                )
+            val tabCount = RabitarTab.entries.size
+            val slotWidth = maxWidth / tabCount
+            val indicatorOffset by animateDpAsState(
+                targetValue = slotWidth * currentTab.ordinal,
+                animationSpec = spring(
+                    dampingRatio = 0.85f,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "navPillSlide"
+            )
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(pillBg)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onSelectTab(tab) }
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(tab.iconRes),
-                            contentDescription = tab.label,
-                            tint = contentTint,
-                            modifier = Modifier.size(21.dp)
-                        )
-                        if (showBadge) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 8.dp, y = (-4).dp)
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.primary),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = applicationsBadge.toString(),
-                                    color = colors.onPrimary,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+            // Smooth sliding glass active pill
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(29.dp))
+                    .background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(29.dp))
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RabitarTab.entries.forEach { tab ->
+                    val selected = tab == currentTab
+                    val showBadge = tab == RabitarTab.Applications && applicationsBadge > 0
+                    val contentTint by animateColorAsState(
+                        targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                        animationSpec = tween(160),
+                        label = "contentTint"
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(29.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelectTab(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(tab.iconRes),
+                                contentDescription = tab.label,
+                                tint = contentTint,
+                                modifier = Modifier.size(21.dp)
+                            )
+                            if (showBadge) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 8.dp, y = (-5).dp)
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isDark) Color(0xFF6B6D68) else colors.primary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = applicationsBadge.toString(),
+                                        color = if (isDark) Color.White else colors.onPrimary,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = tab.label,
+                            fontSize = 10.sp,
+                            color = contentTint,
+                            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                            maxLines = 1
+                        )
                     }
-                    Text(
-                        text = tab.label,
-                        fontSize = 10.sp,
-                        color = contentTint,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1
-                    )
                 }
             }
         }

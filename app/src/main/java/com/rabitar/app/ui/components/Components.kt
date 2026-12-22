@@ -160,7 +160,9 @@ fun RabitarJobCard(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(344.dp),
         shape = RoundedCornerShape(24.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outline)
@@ -216,6 +218,7 @@ fun RabitarJobCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -244,13 +247,16 @@ fun RabitarJobCard(
                             color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
+                            minLines = 2,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${job.company} · ${job.location}",
                             color = colors.onSurfaceVariant,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -260,14 +266,17 @@ fun RabitarJobCard(
                     TagPill(job.source)
                 }
 
-                if (job.matchReason.isNotBlank()) {
-                    Text(
-                        text = job.matchReason,
-                        color = colors.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
-                    )
-                }
+                Text(
+                    text = job.matchReason,
+                    color = colors.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

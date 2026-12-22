@@ -87,6 +87,7 @@ fun BatchJobsSheet(
             ) {
                 items(jobs, key = { it.id }) { job ->
                     Surface(
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
                         color = colors.surface,
                         border = BorderStroke(1.dp, colors.outline)

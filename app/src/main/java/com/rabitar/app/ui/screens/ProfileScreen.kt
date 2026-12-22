@@ -237,10 +237,11 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
+            .height(126.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -266,6 +267,8 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
                 color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             Box(

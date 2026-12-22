@@ -1,6 +1,7 @@
 package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -104,6 +105,7 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
                 .background(colors.surface)
+                .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

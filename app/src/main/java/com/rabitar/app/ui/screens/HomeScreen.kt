@@ -135,6 +135,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
                             .background(colors.surface)
+                            .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
                             .padding(14.dp)
                     ) {
                         Row(
@@ -393,6 +394,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(26.dp))
                         .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(26.dp))
                         .clickable(enabled = false) {}
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)

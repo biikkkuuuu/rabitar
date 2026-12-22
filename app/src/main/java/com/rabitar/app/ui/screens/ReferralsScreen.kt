@@ -2,6 +2,7 @@ package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -123,11 +124,15 @@ fun ReferralsScreen() {
                 "In progress 0",
                 "Sent ${sent.size}"
             )
+            val isDark = JobRepository.isDarkMode
+            val trackBg = if (isDark) colors.surface else colors.surfaceVariant
+            val activePillBg = if (isDark) Color(0xFF333531) else colors.surface
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(colors.surfaceVariant)
+                    .background(trackBg)
+                    .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -137,7 +142,7 @@ fun ReferralsScreen() {
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (selected) colors.surface else colors.surfaceVariant)
+                            .background(if (selected) activePillBg else Color.Transparent)
                             .clickable { selectedSegment = index }
                             .padding(vertical = 9.dp),
                         contentAlignment = Alignment.Center
@@ -160,6 +165,7 @@ fun ReferralsScreen() {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -174,6 +180,7 @@ fun ReferralsScreen() {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {

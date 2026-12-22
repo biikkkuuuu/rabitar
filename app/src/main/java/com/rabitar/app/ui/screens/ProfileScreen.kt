@@ -2,6 +2,7 @@ package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -154,6 +155,7 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -162,7 +164,8 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceVariant)
+                            .background(if (JobRepository.isDarkMode) androidx.compose.ui.graphics.Color(0xFF151513) else colors.surfaceVariant)
+                            .border(1.dp, colors.outline, RoundedCornerShape(16.dp))
                             .padding(3.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -189,6 +192,7 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
                         .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
                 ) {
                     PreferenceRow(Icons.Rounded.PersonOutline, "Profile & Preferences", "Basic info, resume, job preferences") {}
                     HorizontalDivider(color = colors.outline)
@@ -223,6 +227,7 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
                         .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
                 ) {
                     PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help, bug report, feedback, contact") {}
                     HorizontalDivider(color = colors.outline)
@@ -241,6 +246,7 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
             .height(128.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface)
+            .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -293,10 +299,11 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
 @Composable
 private fun AppearancePill(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val activeBg = if (JobRepository.isDarkMode) androidx.compose.ui.graphics.Color(0xFF333531) else colors.surface
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(13.dp))
-            .background(if (selected) colors.surface else colors.surfaceVariant)
+            .background(if (selected) activeBg else androidx.compose.ui.graphics.Color.Transparent)
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {

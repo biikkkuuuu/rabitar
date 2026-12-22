@@ -1,5 +1,8 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +32,7 @@ import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
 import com.rabitar.app.ui.components.RabitarJobCard
 import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -204,6 +208,30 @@ fun HomeScreen(
                             onAutoApply = { onOpenAutoApply(job) },
                             onShowLink = { onOpenBatchJobs() },
                             onReferral = onOpenReferrals
+                        )
+                    }
+                }
+
+                // Batch summary row matching reference video
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "1 of ${jobs.size} · ${jobs.size - 1} more in this batch",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            text = "See all ${jobs.size} >",
+                            color = colors.onSurface,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable { onOpenBatchJobs() }
                         )
                     }
                 }
@@ -399,13 +427,44 @@ private fun ChatSettingToggleRow(
             Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.onSurface)
             Text(subtitle, fontSize = 12.sp, color = colors.onSurfaceVariant)
         }
-        Switch(
+        SleekToggle(
             checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = RabitarDark,
-                checkedTrackColor = RabitarLime
-            )
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
+
+@Composable
+private fun SleekToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) RabitarGreen else colors.outline,
+        animationSpec = tween(180),
+        label = "track"
+    )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 20.dp else 2.dp,
+        animationSpec = tween(180),
+        label = "thumb"
+    )
+    Box(
+        modifier = Modifier
+            .width(46.dp)
+            .height(26.dp)
+            .clip(CircleShape)
+            .background(trackColor)
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Color.White)
         )
     }
 }

@@ -238,72 +238,67 @@ private fun RabitarBottomBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        shape = RoundedCornerShape(30.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(28.dp),
         color = colors.surface,
-        shadowElevation = 6.dp,
+        shadowElevation = 2.dp,
         border = BorderStroke(1.dp, colors.outline)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             RabitarTab.entries.forEach { tab ->
                 val selected = tab == currentTab
                 val showBadge = tab == RabitarTab.Applications && applicationsBadge > 0
                 val pillBg by animateColorAsState(
-                    targetValue = if (selected) RabitarLime else Color.Transparent,
-                    animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    targetValue = if (selected) colors.surfaceVariant else Color.Transparent,
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
                     label = "pillBg"
                 )
-                val iconTint by animateColorAsState(
-                    targetValue = if (selected) RabitarDark else colors.onSurfaceVariant,
-                    animationSpec = tween(200),
-                    label = "iconTint"
+                val contentTint by animateColorAsState(
+                    targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                    animationSpec = tween(180),
+                    label = "contentTint"
                 )
 
                 Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
+                        .weight(1f)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(pillBg)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onSelectTab(tab) }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Box {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 48.dp, height = 34.dp)
-                                .clip(RoundedCornerShape(17.dp))
-                                .background(pillBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = tab.label,
-                                tint = iconTint,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.label,
+                            tint = contentTint,
+                            modifier = Modifier.size(20.dp)
+                        )
                         if (showBadge) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .size(17.dp)
+                                    .offset(x = 8.dp, y = (-4).dp)
+                                    .size(16.dp)
                                     .clip(CircleShape)
-                                    .background(RabitarDark),
+                                    .background(colors.primary),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = applicationsBadge.toString(),
-                                    color = RabitarLime,
-                                    fontSize = 10.sp,
+                                    color = colors.onPrimary,
+                                    fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -312,8 +307,9 @@ private fun RabitarBottomBar(
                     Text(
                         text = tab.label,
                         fontSize = 10.sp,
-                        color = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        color = contentTint,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1
                     )
                 }
             }

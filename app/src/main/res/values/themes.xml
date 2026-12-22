@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Rabitar" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/rabitar_background</item>
+        <item name="android:navigationBarColor">@color/rabitar_surface</item>
+    </style>
+</resources>

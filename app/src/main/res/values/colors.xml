@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rabitar_lime">#D4F637</color>
+    <color name="rabitar_dark">#121310</color>
+    <color name="rabitar_background">#F3F4F0</color>
+    <color name="rabitar_surface">#FFFFFF</color>
+</resources>

@@ -28,24 +28,43 @@ Rabitar is a mobile-first Android application (Android 7.0+ / API 24+) built wit
 
 ## Project Structure
 ```text
-app/src/main/java/com/rabitar/app/
-├── MainActivity.kt                  # Entry point, 4-tab nav & auto-apply overlay
-├── data/
-│   ├── model/Models.kt              # Job, ApplicationItem, ReferralDraft, UserProfile
-│   └── repository/Repositories.kt   # Interactive job, application & referral state
-├── navigation/Routes.kt             # Route definitions
-└── ui/
-    ├── components/Components.kt     # Chat bubbles, dashed cards, job cards, mini progress bar
-    ├── theme/Theme.kt               # Color palette & typography
-    └── screens/
-        ├── OnboardingScreen.kt      # Welcome ("Get Start >>>") screen
-        ├── OnboardingFlowScreen.kt  # Questions + Resume upload + parsing + skills
-        ├── HomeScreen.kt            # Chat-style job & hidden job feed
-        ├── AutoApplySheet.kt        # Live form-filling sheet
-        ├── TrackerScreen.kt         # Applications timeline & featured card
-        ├── ReferralsScreen.kt       # Referral message drafts
-        ├── SearchScreen.kt          # Profile match & platform discovery
-        └── ProfileScreen.kt         # Resume PDF, skills, experience & education
+app/src/
+├── main/
+│   ├── AndroidManifest.xml
+│   ├── java/com/rabitar/app/
+│   │   ├── RabitarApp.kt                # Application class
+│   │   ├── MainActivity.kt              # Entry point, 4-tab nav & auto-apply overlay
+│   │   ├── core/
+│   │   │   ├── common/UiState.kt        # Sealed UiState<T>
+│   │   │   ├── network/NetworkConfig.kt # Firestore & Storage constants
+│   │   │   └── util/Formatters.kt       # Match & progress formatters
+│   │   ├── data/
+│   │   │   ├── local/SessionManager.kt  # SharedPreferences session helper
+│   │   │   ├── model/Models.kt          # Job, ApplicationItem, ReferralDraft, UserProfile
+│   │   │   ├── remote/FirebaseService.kt# Firebase integration contract
+│   │   │   └── repository/Repositories.kt
+│   │   ├── domain/usecase/MatchJobUseCase.kt
+│   │   ├── navigation/Routes.kt
+│   │   ├── service/RabitarMessagingService.kt # FCM push notifications
+│   │   └── ui/
+│   │       ├── components/Components.kt # Chat bubbles, dashed cards, job cards, mini bar
+│   │       ├── theme/Theme.kt           # Color palette & typography
+│   │       ├── viewmodel/MainViewModel.kt
+│   │       └── screens/
+│   │           ├── OnboardingScreen.kt      # Welcome ("Get Start >>>")
+│   │           ├── OnboardingFlowScreen.kt  # Questions + Resume upload + parsing + skills
+│   │           ├── HomeScreen.kt            # Chat-style job & hidden job feed
+│   │           ├── AutoApplySheet.kt        # Live form-filling sheet
+│   │           ├── TrackerScreen.kt         # Applications timeline & featured card
+│   │           ├── ReferralsScreen.kt       # Referral message drafts
+│   │           ├── SearchScreen.kt          # Profile match & platform discovery
+│   │           └── ProfileScreen.kt         # Resume PDF, skills, experience & education
+│   └── res/
+│       ├── drawable/                    # Adaptive launcher icon vector assets
+│       ├── mipmap-anydpi-v26/           # Adaptive launcher icons
+│       ├── values/                      # colors.xml, strings.xml, themes.xml
+│       └── xml/                         # Play Store backup & data extraction rules
+└── test/java/com/rabitar/app/           # Unit tests
 ```
 
 ---

@@ -16,6 +16,11 @@
 - [x] Added `UiLoadState` & `DataStateView` (Loading, Empty, Error, Offline) on data screens
 - [x] Verified by `gsd-verifier` (`7/7` must-haves passed)
 
+## Phase 1.6: Smooth Tinder Swipe & Final UI Polish — COMPLETED
+- [x] Upgraded `SwipeableJobDeck` in `Components.kt` to 1:1 `Animatable` + `VelocityTracker` physics (zero finger lag during drag, spring snap-back, velocity fly-off, `MATCH · APPLY` AA contrast fix)
+- [x] Wired `Show link` on `HomeScreen` to `JobDetailScreen` and added `Recruiter Visibility` & `Account` sheets in `ProfileScreen`
+- [x] Verified by `gsd-verifier` (`7/7` must-haves passed)
+
 ## Phase 2: Firebase Auth, Storage & Security — PENDING
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage
 

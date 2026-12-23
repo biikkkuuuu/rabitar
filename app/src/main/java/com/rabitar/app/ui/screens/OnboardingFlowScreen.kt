@@ -96,7 +96,7 @@ fun OnboardingFlowScreen(
         ) {
             // Q1: Work Type
             item {
-                ChatBubble("Hey! Let's personalize Rabitar in 30 seconds.\nWhat kind of role are you looking for?")
+                ChatBubble("What role?")
             }
             item {
                 if (workType.isEmpty()) {
@@ -115,7 +115,7 @@ fun OnboardingFlowScreen(
             // Q2: Field
             if (step >= 1) {
                 item {
-                    ChatBubble("Which field fits you best?")
+                    ChatBubble("Which field?")
                 }
                 item {
                     if (field.isEmpty()) {
@@ -142,7 +142,7 @@ fun OnboardingFlowScreen(
             // Q3: Location
             if (step >= 2) {
                 item {
-                    ChatBubble("Where would you prefer to work?")
+                    ChatBubble("Preferred location?")
                 }
                 item {
                     if (location.isEmpty()) {
@@ -169,7 +169,7 @@ fun OnboardingFlowScreen(
             // Q4: Current Stage
             if (step >= 3) {
                 item {
-                    ChatBubble("And what's your current stage?")
+                    ChatBubble("Current stage?")
                 }
                 item {
                     if (stage.isEmpty()) {
@@ -189,47 +189,37 @@ fun OnboardingFlowScreen(
             // Step 4: Resume Upload
             if (step >= 4) {
                 item {
-                    ChatBubble("Welcome! Now let's add your resume.")
+                    ChatBubble("Add your resume.")
                 }
 
                 item {
                     when {
                         !isParsing && !isParsed -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                DashedCard(onClick = { isParsing = true }) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.UploadFile,
-                                            contentDescription = "Upload",
-                                            tint = colors.onSurface,
-                                            modifier = Modifier.size(26.dp)
+                            DashedCard(onClick = { isParsing = true }) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.UploadFile,
+                                        contentDescription = "Upload",
+                                        tint = colors.onSurface,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "Add your resume",
+                                            color = colors.onSurface,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 15.sp
                                         )
-                                        Column {
-                                            Text(
-                                                text = "Add your resume",
-                                                color = colors.onSurface,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 15.sp
-                                            )
-                                            Text(
-                                                text = "PDF, DOCX or a photo of it",
-                                                color = colors.onSurfaceVariant,
-                                                fontSize = 13.sp
-                                            )
-                                        }
+                                        Text(
+                                            text = "PDF or DOCX",
+                                            color = colors.onSurfaceVariant,
+                                            fontSize = 13.sp
+                                        )
                                     }
                                 }
-                                Text(
-                                    text = "Not on this phone? Remind me on WhatsApp",
-                                    color = colors.onSurfaceVariant,
-                                    fontSize = 13.sp
-                                )
                             }
                         }
 
@@ -343,8 +333,6 @@ fun OnboardingFlowScreen(
                                     }
                                 }
 
-                                ChatBubble("Now let me show you how I apply.")
-
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -355,7 +343,7 @@ fun OnboardingFlowScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "See matching jobs",
+                                        text = "Continue",
                                         color = colors.onPrimary,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.SemiBold

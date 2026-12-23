@@ -171,7 +171,7 @@ fun RabitarJobCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(344.dp),
+            .height(292.dp),
         shape = RoundedCornerShape(24.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outline)
@@ -272,18 +272,8 @@ fun RabitarJobCard(
                     } else {
                         TagPill(job.regionTag)
                     }
-                    TagPill(job.source)
+                    TagPill(job.salary)
                 }
-
-                Text(
-                    text = job.matchReason,
-                    color = colors.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
 
                 Spacer(modifier = Modifier.weight(1f))
 
@@ -481,8 +471,7 @@ fun SwipeableJobDeck(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("You've reviewed all matches", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Text("Reset the deck anytime or ask Rabitar AI for more roles.", color = colors.onSurfaceVariant, fontSize = 13.sp)
+            Text("All caught up", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Box(
                 modifier = Modifier
                     .height(48.dp)
@@ -601,40 +590,6 @@ fun SwipeableJobDeck(
             }
         }
 
-        // Accessible button alternatives (per pro-rules.md)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(colors.surface)
-                    .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
-                    .clickable { onSwipeSkip(topJob) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Skip job", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Skip", color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(colors.primary)
-                    .clickable { onSwipeMatch(topJob) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = "Match and apply", tint = colors.onPrimary, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Match & Apply", color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
+        // Clean deck only; swipe right/left or use card actions directly
     }
 }

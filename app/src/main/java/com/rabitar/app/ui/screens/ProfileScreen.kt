@@ -201,15 +201,15 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                     PreferenceRow(
                         Icons.Rounded.PersonOutline,
                         "Profile & Preferences",
-                        "Basic info, ${profile.preferredCvFormat} CV, ${JobRepository.resumeVersions.size} versions"
+                        "${profile.preferredCvFormat} CV · ${JobRepository.resumeVersions.size} versions"
                     ) { showResumeVersionsSheet = true }
                     HorizontalDivider(color = colors.outline)
-                    PreferenceRow(Icons.Rounded.Visibility, "Recruiter Visibility", "Control who can find you") {}
+                    PreferenceRow(Icons.Rounded.Visibility, "Recruiter Visibility", "Public") {}
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
                         Icons.Rounded.MailOutline,
                         "Auto apply",
-                        if (JobRepository.isGmailConnected) "Resume, Gmail connected" else "Resume, Gmail, review before sending",
+                        if (JobRepository.isGmailConnected) "Gmail connected" else "Gmail not connected",
                         onClick = onOpenConnectGmail
                     )
                     HorizontalDivider(color = colors.outline)
@@ -239,9 +239,9 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         .background(colors.surface)
                         .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
                 ) {
-                    PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help, bug report, feedback, contact") {}
+                    PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help & feedback") {}
                     HorizontalDivider(color = colors.outline)
-                    PreferenceRow(Icons.Rounded.Security, "Account", "Privacy, data & legal") {}
+                    PreferenceRow(Icons.Rounded.Security, "Account", "Privacy & legal") {}
                 }
             }
         }

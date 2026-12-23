@@ -95,16 +95,10 @@ fun ReferralsScreen() {
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = if (ready.isEmpty()) "Nothing is waiting on you" else "${ready.size} referral drafts ready",
+                            text = if (ready.isEmpty()) "0 pending" else "${ready.size} drafts ready",
                             color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
-                        )
-                        Text(
-                            text = "Rabitar will ask here if a referral needs your Gmail or resume.",
-                            color = colors.onSurfaceVariant,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
                         )
                     }
                 }
@@ -164,7 +158,6 @@ fun ReferralsScreen() {
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text("Nothing ready to send", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("Asks land here when Rabitar finishes drafting them.", color = colors.onSurfaceVariant, fontSize = 13.sp)
                 }
             }
         } else {

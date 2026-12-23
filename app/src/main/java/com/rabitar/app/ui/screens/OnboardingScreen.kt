@@ -89,12 +89,6 @@ fun OnboardingScreen(onGetStarted: () -> Unit) {
                 color = colors.onBackground
             )
 
-            Text(
-                text = stringResource(R.string.onboarding_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant
-            )
-
             PrimaryButton(
                 text = stringResource(R.string.action_get_started),
                 onClick = onGetStarted

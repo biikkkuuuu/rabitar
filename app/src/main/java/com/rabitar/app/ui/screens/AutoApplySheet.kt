@@ -76,10 +76,9 @@ fun AutoApplySheet(
         }
 
         Text(
-            text = "Two things and Rabitar can apply to ${job.company} for you. It writes the email, you read it, and it goes from your Gmail with your resume.",
+            text = "Review before sending from your Gmail.",
             color = colors.onSurfaceVariant,
-            fontSize = 14.sp,
-            lineHeight = 20.sp
+            fontSize = 14.sp
         )
 
         // Checklist Card (Your resume + Your Gmail)

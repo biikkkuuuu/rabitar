@@ -216,87 +216,9 @@ fun HomeScreen(
                 contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Resume summary card
+                // Short intro
                 item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
-                            .padding(14.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(RabitarLime),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = "Parsed",
-                                    tint = RabitarDark,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = JobRepository.userProfile.resumeName,
-                                    color = colors.onSurface,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
-                                )
-                                Text(
-                                    text = "Read it. Here's what stood out:",
-                                    color = colors.onSurfaceVariant,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Skills dashed box
-                item {
-                    DashedCard {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "What stood out on your resume",
-                                color = colors.onSurfaceVariant,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                JobRepository.userProfile.skills.forEach { skill ->
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(colors.surfaceVariant)
-                                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                                    ) {
-                                        Text(
-                                            text = skill,
-                                            color = colors.onSurface,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    ChatBubble("Swipe right on any you'd take. I'll tailor your CV, apply after preview, and find someone there to refer you.")
+                    ChatBubble("Swipe right to apply, left to skip.")
                 }
 
                 // India + Global / Visa / Fellowship filter pills
@@ -344,7 +266,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${jobs.size} left in deck · ${JobRepository.jobs.size} total",
+                                text = "${jobs.size} left · ${JobRepository.jobs.size} total",
                                 color = colors.onSurfaceVariant,
                                 fontSize = 12.sp
                             )
@@ -355,50 +277,6 @@ fun HomeScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.clickable { onOpenBatchJobs() }
                             )
-                        }
-                    }
-                }
-
-                // Quick batch CTA (>=48dp touch targets)
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(colors.primary)
-                                .clickable { onOpenBatchJobs() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "See all ${jobs.size} jobs for you",
-                                color = colors.onPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp
-                            )
-                        }
-                        if (!JobRepository.isGmailConnected) {
-                            Box(
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(24.dp))
-                                    .background(colors.surfaceVariant)
-                                    .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
-                                    .clickable { onOpenConnectGmail() }
-                                    .padding(horizontal = 16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Connect Gmail",
-                                    color = colors.onSurface,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                )
-                            }
                         }
                     }
                 }

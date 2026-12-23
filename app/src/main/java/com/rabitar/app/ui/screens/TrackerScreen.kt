@@ -105,16 +105,10 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "1 question for you",
+                            text = "1 question",
                             color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
-                        )
-                        Text(
-                            text = "Answer once and Rabitar sends the application that is waiting on it.",
-                            color = colors.onSurfaceVariant,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -122,9 +116,8 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Celer Commerce",
-                                color = colors.onSurface,
-                                fontWeight = FontWeight.Medium,
+                                text = "Celer Commerce · Mobile number",
+                                color = colors.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                             Box(
@@ -204,11 +197,6 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                         color = colors.onSurface,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
-                    )
-                    Text(
-                        text = "Emails land here when Rabitar finishes preparing them.",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 13.sp
                     )
                 }
             }

@@ -35,6 +35,7 @@ object JobRepository {
 
     val chatMessages = mutableStateListOf<ChatMessage>()
     val skippedJobIds = mutableStateListOf<String>()
+    val matchedJobIds = mutableStateListOf<String>()
 
     val jobs = mutableStateListOf(
         Job(
@@ -154,7 +155,7 @@ object JobRepository {
     )
 
     val activeDeckJobs: List<Job>
-        get() = jobs.filter { it.id !in skippedJobIds }
+        get() = jobs.filter { it.id !in skippedJobIds && it.id !in matchedJobIds }
 
     val activeFillingApp: ApplicationItem?
         get() = applications.firstOrNull { it.stage == "Filling" || it.stage == "Ready" }
@@ -222,6 +223,7 @@ object JobRepository {
 
     fun resetDeck() {
         skippedJobIds.clear()
+        matchedJobIds.clear()
     }
 
     fun toggleSave(jobId: String) {
@@ -234,6 +236,9 @@ object JobRepository {
 
     fun startAutoApply(job: Job) {
         activeAutoApplyJobId = job.id
+        if (job.id !in matchedJobIds) {
+            matchedJobIds.add(job.id)
+        }
         val versionTag = "v1.${resumeVersions.size + 1} · ${job.countryFormat}"
         if (resumeVersions.none { it.company == job.company && it.targetRole == job.title }) {
             resumeVersions.add(

@@ -550,6 +550,8 @@ fun SwipeableJobDeck(
                                         targetOffsetX = 950f
                                         scope.launch {
                                             delay(170)
+                                            targetOffsetX = 0f
+                                            isExiting = false
                                             onSwipeMatch(topJob)
                                         }
                                     }
@@ -558,6 +560,8 @@ fun SwipeableJobDeck(
                                         targetOffsetX = -950f
                                         scope.launch {
                                             delay(170)
+                                            targetOffsetX = 0f
+                                            isExiting = false
                                             onSwipeSkip(topJob)
                                         }
                                     }

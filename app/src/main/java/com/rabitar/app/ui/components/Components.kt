@@ -1,7 +1,10 @@
 package com.rabitar.app.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -171,7 +174,7 @@ fun RabitarJobCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(292.dp),
+            .height(322.dp),
         shape = RoundedCornerShape(24.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outline)
@@ -267,11 +270,12 @@ fun RabitarJobCard(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TagPill(job.type)
-                    if (job.globalPerk.isNotBlank()) {
-                        TagPill(job.globalPerk)
+                    val secondTag = if (job.globalPerk.isNotBlank() && !job.globalPerk.equals(job.type, ignoreCase = true)) {
+                        job.globalPerk
                     } else {
-                        TagPill(job.regionTag)
+                        job.regionTag
                     }
+                    TagPill(secondTag)
                     TagPill(job.salary)
                 }
 
@@ -320,7 +324,9 @@ private fun TagPill(text: String) {
             text = text,
             color = colors.onSurface,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -489,25 +495,32 @@ fun SwipeableJobDeck(
 
     val topJob = jobs.first()
     val nextJob = jobs.getOrNull(1)
-    var dragOffsetX by remember(topJob.id) { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    var targetOffsetX by remember(topJob.id) { mutableFloatStateOf(0f) }
+    var isExiting by remember(topJob.id) { mutableStateOf(false) }
     val animatedOffsetX by animateFloatAsState(
-        targetValue = dragOffsetX,
-        animationSpec = tween(140),
+        targetValue = targetOffsetX,
+        animationSpec = tween(durationMillis = if (isExiting) 180 else 140, easing = FastOutSlowInEasing),
         label = "swipeX"
     )
     val rotationDeg = (animatedOffsetX / 26f).coerceIn(-12f, 12f)
     val matchAlpha = (animatedOffsetX / 180f).coerceIn(0f, 1f)
     val skipAlpha = (-animatedOffsetX / 180f).coerceIn(0f, 1f)
+    val backScale = (0.95f + (abs(animatedOffsetX) / 450f) * 0.05f).coerceIn(0.95f, 1f)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Stacked next card peek behind
+            // Stacked next card peek behind with smooth scale-up
             if (nextJob != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp, start = 10.dp, end = 10.dp)
-                        .alpha(0.55f)
+                        .padding(top = 10.dp, start = 8.dp, end = 8.dp)
+                        .graphicsLayer {
+                            scaleX = backScale
+                            scaleY = backScale
+                        }
+                        .alpha(0.6f + (abs(animatedOffsetX) / 500f).coerceIn(0f, 0.4f))
                 ) {
                     RabitarJobCard(
                         job = nextJob,
@@ -519,7 +532,7 @@ fun SwipeableJobDeck(
                 }
             }
 
-            // Draggable top card
+            // Draggable top card with smooth fly-off exit
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -530,21 +543,30 @@ fun SwipeableJobDeck(
                     .pointerInput(topJob.id) {
                         detectHorizontalDragGestures(
                             onDragEnd = {
+                                if (isExiting) return@detectHorizontalDragGestures
                                 when {
-                                    dragOffsetX > 210f -> {
-                                        dragOffsetX = 0f
-                                        onSwipeMatch(topJob)
+                                    targetOffsetX > 180f -> {
+                                        isExiting = true
+                                        targetOffsetX = 950f
+                                        scope.launch {
+                                            delay(170)
+                                            onSwipeMatch(topJob)
+                                        }
                                     }
-                                    dragOffsetX < -210f -> {
-                                        dragOffsetX = 0f
-                                        onSwipeSkip(topJob)
+                                    targetOffsetX < -180f -> {
+                                        isExiting = true
+                                        targetOffsetX = -950f
+                                        scope.launch {
+                                            delay(170)
+                                            onSwipeSkip(topJob)
+                                        }
                                     }
-                                    else -> dragOffsetX = 0f
+                                    else -> targetOffsetX = 0f
                                 }
                             },
-                            onDragCancel = { dragOffsetX = 0f },
+                            onDragCancel = { if (!isExiting) targetOffsetX = 0f },
                             onHorizontalDrag = { _, dragAmount ->
-                                dragOffsetX += dragAmount
+                                if (!isExiting) targetOffsetX += dragAmount
                             }
                         )
                     }

@@ -5,21 +5,21 @@ Use this file to keep architecture, UI, and product decisions consistent across 
 ## Identity
 - **App Name:** Rabitar
 - **Package Name:** `com.rabitar.app`
-- **Target Platform:** Android (Play Store)
-- **Language / UI:** Kotlin + Jetpack Compose (Material 3)
+- **Target Platforms:** Android (Play Store, Min SDK 24 / Android 7.0+), Web App, Telegram Bot
+- **Android Stack:** Kotlin + Jetpack Compose (Material 3)
 
-## Strict Design Rules
-- **No extra bloat:** Keep the UI minimal, clean, and true to the approved Dribbble reference (`Job search mobile app`). Do not add unrequested widgets, banners, or cluttered menus.
-- **Color Palette (`Theme.kt`):**
-  - Primary Accent (Lime): `#D4F637`
-  - Soft Lime Gradient: `#E7F98B`
-  - Dark Accent / Buttons / Featured Cards: `#121310`
-  - Background: `#F3F4F0`
-  - Card Surface: `#FFFFFF`
-  - Muted Surface / Chips: `#E9EBE6`
-  - Text Primary: `#121310`
-  - Text Secondary: `#6E706B`
+## Core Product Pillars (Locked)
+1. **Job Discovery:** India + International opportunities.
+2. **Global Opportunities:** Visa sponsorship, relocation, fellowships, and remote jobs.
+3. **Resume Intelligence & Country-Specific CV:** One master resume generates customized CVs formatted per country/employer (India, US, UK, EU).
+4. **Personalized Outreach:** Distinct templates/tones for Recruiter, HR, Hiring Manager, and Referral.
+5. **Approval-First Auto-Apply:** Always show preview and require explicit user approval before submission.
+6. **Communication:** Android app + Web app + Telegram bot.
+7. **Security:** Private storage, encryption, strict access control.
+8. **Hybrid AI Routing:** Traditional matching algorithms + hosted free models (e.g., Gemini Flash) + selective paid APIs.
+9. **Full Tracking:** Applications, referrals, and resume version history.
 
-## Architecture Notes
-- Backend is **Firebase** (Auth, Firestore, Storage, FCM).
-- `app/google-services.json` is intentionally not committed; add it locally before enabling the `google-services` plugin in `app/build.gradle.kts`.
+## Strict UI & Design Rules
+- **Clean, Native Craft:** Follow `ui-ux-pro-max` (`pro-rules.md`) and `ui-skills` (`baseline-ui`) — `>=48dp` touch targets, `>=4.5:1` contrast, `tabular-nums`, no unnecessary gradients, custom thin-stroke bottom nav icons.
+- **Unified Light & Dark Modes:** Every screen uses `MaterialTheme.colorScheme` tokens (`Theme.kt`) with crisp `1dp` outline borders in Dark Mode (`#151513` bg, `#1E1F1D` surface, `#2E302C` outline).
+- **Current Phase:** Finalize Android UI & client-side AI chat before building backend services.

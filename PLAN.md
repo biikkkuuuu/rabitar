@@ -1,34 +1,49 @@
 # Rabitar — Product & Engineering Plan
 
-## Phase 1: Core UI, Interactive Flow & Build (Completed)
+## Master Feature Matrix
+| Feature | Rabitar Implementation |
+| :--- | :--- |
+| **Job discovery** | India + international opportunities |
+| **Global opportunities** | Visa sponsorship, relocation, fellowships, remote jobs |
+| **Resume intelligence** | Ek master resume se har job ka customized CV |
+| **Country-specific CV** | Employer aur country ke according formatting (US, EU/Europass, UK, India) |
+| **Personalized outreach** | Recruiter, HR, hiring manager aur referral ke liye alag messages |
+| **Auto-apply** | Preview aur user approval ke baad submission |
+| **Communication** | Telegram bot + web app (plus Android app) |
+| **Security** | Private storage, encryption, access control |
+| **AI routing** | Traditional algorithms + hosted free models + selective paid APIs |
+| **Tracking** | Applications, referrals aur resume version history |
+
+---
+
+## Phase 1: Core UI & Interactive Experience (Current `v0.1.0`)
 - [x] Kotlin + Jetpack Compose project setup (`com.rabitar.app`, Min SDK 24 / Android 7.0+, Target SDK 35)
-- [x] Gradle wrapper (`8.11.1`) and Play Store release build configuration (R8/ProGuard)
-- [x] Exact Dribbble theme palette (`#D4F637` Lime, `#121310` Dark, `#F3F4F0` Background)
-- [x] Welcome screen (`OnboardingScreen`) with `Get Start >>>` pill CTA
-- [x] Chat-style Onboarding Questions (Role, Field, Location, Current Stage) + Dashed Resume Upload + Live Parsing Animation + Extracted Skills Box (`OnboardingFlowScreen`)
-- [x] Chat-style Home Feed with Resume Summary, Matched Job Cards, Hidden Job Cards, and 3-action bar (`Auto apply`, `Show link`, `Referral`)
-- [x] Live Auto-Apply Form Filling Sheet (`0 of 7` progress ring, `From your resume` auto-filled fields) + Background Mini Progress Bar
-- [x] 4-Tab Bottom Navigation (`Home`, `Applications` with live badge count, `Referrals`, `Profile`)
-- [x] Interactive domain state (`JobRepository`, `Models.kt`) & verified Debug APK build (`assembleDebug` passing)
+- [x] Gradle wrapper (`8.11.1`), Play Store R8/ProGuard config, adaptive launcher icon
+- [x] Light & Dark theme system (`Theme.kt`, `Appearance: Light | Dark` persisted in `SessionManager`)
+- [x] Welcome screen (`OnboardingScreen`) + Chat-style Onboarding Questions & Resume Upload/Parsing (`OnboardingFlowScreen`)
+- [x] Home chat feed (`HomeScreen`) with swipeable job deck, `BatchJobsSheet`, `ConnectGmailSheet`, and live `Gemini 2.5 Flash` AI chat (`AiChatService`)
+- [x] Live Auto-Apply form-filling sheet (`AutoApplySheet`) + background mini progress bar
+- [x] 4-tab bottom navigation (`Home`, `Applications`, `Referrals`, `Profile`) with custom icons & directional slide transitions
+- [ ] **UI Polish for Master Features:**
+  - [ ] Global opportunity badges & filters (`India`, `Global`, `Visa Sponsored`, `Relocation`, `Fellowship`, `Remote`)
+  - [ ] Auto-Apply **Preview & User Approval** screen before submission
+  - [ ] Country-specific CV formatter & **Resume Version History** view
+  - [ ] Outreach persona selector (`Recruiter`, `HR`, `Hiring Manager`, `Referral`)
 
-## Phase 2: Firebase Integration (Next)
-- [ ] Add `google-services.json` and enable `google-services` plugin
-- [ ] Firebase Auth (Google Sign-In & Email/Phone)
-- [ ] Firestore collections: `users`, `jobs`, `applications`, `referrals`
-- [ ] Firebase Storage for real PDF/DOCX resume uploads
+## Phase 2: Backend, Security & Storage
+- [ ] Firebase Auth + Access Control + Firestore Security Rules
+- [ ] Private encrypted storage for Master Resume & tailored CV versions
+- [ ] Telegram Bot + Web App companion sync
 
-## Phase 3: Job Feed & AI Matching
-- [ ] Live job feed from Firestore with category & search filters
-- [ ] Real resume parsing & profile-to-job match score calculation
-- [ ] Live link opening & status sync (`Filling`, `Applied`, `Interview`, `Task`, `Offer`)
+## Phase 3: AI Routing & Job Aggregation Engine
+- [ ] Hybrid AI Router: Traditional keyword/BM25 scoring → Hosted free models (Gemini Flash / Groq) → Selective paid APIs for complex tailoring
+- [ ] India + International scraper (LinkedIn, Internshala, Wellfound, YC, Visa/Fellowship boards)
 
-## Phase 4: Alerts & Automation
-- [ ] Firebase Cloud Messaging (FCM) push notifications for new matching jobs
-- [ ] WhatsApp alert & reminder integration (opt-in)
-- [ ] AI resume tailoring & cold-email referral sending
+## Phase 4: Outreach, Auto-Apply & Alerts
+- [ ] Gmail OAuth submission strictly after user preview & approval
+- [ ] Telegram Bot instant alerts & conversational commands
+- [ ] Resume version tracking per submitted application
 
 ## Phase 5: Play Store Launch
-- [ ] App icon, splash screen, and adaptive icon assets
-- [ ] Privacy Policy & Terms links in Profile/Settings
-- [ ] Internal testing track on Google Play Console
+- [ ] Privacy Policy, Data Safety form & Play Console internal testing
 - [ ] Production `.aab` release

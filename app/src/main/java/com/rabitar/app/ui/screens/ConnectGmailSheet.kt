@@ -24,8 +24,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun ConnectGmailSheet(onDismiss: () -> Unit) {
@@ -38,16 +42,11 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceVariant)
-                    .clickable { onDismiss() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = colors.onSurface)
-            }
+            AppIconTile(
+                icon = Icons.Rounded.Close,
+                contentDescription = "Close",
+                onClick = onDismiss
+            )
         }
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -103,11 +102,11 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(CardShape)
                 .background(colors.surface)
-                .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .border(1.dp, colors.outline, CardShape)
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 Icon(
@@ -164,25 +163,13 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
 
         Spacer(modifier = Modifier.weight(1f))
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .clip(RoundedCornerShape(27.dp))
-                .background(colors.primary)
-                .clickable {
-                    JobRepository.isGmailConnected = true
-                    onDismiss()
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (JobRepository.isGmailConnected) "Gmail Connected" else "Connect Gmail",
-                color = colors.onPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-        }
+        PrimaryButton(
+            text = if (JobRepository.isGmailConnected) "Gmail Connected" else "Connect Gmail",
+            onClick = {
+                JobRepository.isGmailConnected = true
+                onDismiss()
+            }
+        )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = "You only do this once, or connect it later.",

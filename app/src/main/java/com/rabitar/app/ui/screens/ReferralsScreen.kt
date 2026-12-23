@@ -26,9 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.OutreachPersona
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.components.RabitarFilterChip
+import com.rabitar.app.ui.components.SegmentedPillBar
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
-import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.RabitarLimeSoft
+import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun ReferralsScreen() {
@@ -59,10 +64,10 @@ fun ReferralsScreen() {
             )
         }
 
-        // Hero "All caught up" card
+        // Hero "All caught up" card (CardShape 28dp + PillShape)
         item {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = CardShape,
                 color = colors.surface,
                 border = BorderStroke(1.dp, colors.outline)
             ) {
@@ -71,79 +76,52 @@ fun ReferralsScreen() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(72.dp)
-                            .background(if (JobRepository.isDarkMode) Color(0xFF262724) else Color(0xFFE6E7E2))
-                            .padding(14.dp)
+                            .background(colors.surfaceVariant)
+                            .padding(Spacing.md)
                     ) {
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(PillShape)
                                 .background(colors.surface)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                .border(1.dp, colors.outline, PillShape)
+                                .padding(horizontal = Spacing.md, vertical = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF22A048), modifier = Modifier.size(13.dp))
-                            Text("All caught up", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF22A048), modifier = Modifier.size(14.dp))
+                            Text("All caught up", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
                         }
                     }
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Text(
                             text = if (ready.isEmpty()) "0 pending" else "${ready.size} drafts ready",
-                            color = colors.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
                         )
                     }
                 }
             }
         }
 
-        // Segmented tabs
+        // Segmented tabs (Design System SegmentedPillBar)
         item {
             val segments = listOf(
-                "Ready to send ${ready.size}",
+                "Ready ${ready.size}",
                 "In progress 0",
                 "Sent ${sent.size}"
             )
-            val isDark = JobRepository.isDarkMode
-            val trackBg = if (isDark) colors.surface else colors.surfaceVariant
-            val activePillBg = if (isDark) Color(0xFF333531) else colors.surface
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(trackBg)
-                    .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                segments.forEachIndexed { index, label ->
-                    val selected = selectedSegment == index
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (selected) activePillBg else Color.Transparent)
-                            .clickable { selectedSegment = index }
-                            .padding(vertical = 9.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                        )
-                    }
-                }
-            }
+            SegmentedPillBar(
+                labels = segments,
+                selectedIndex = selectedSegment,
+                onSelect = { selectedSegment = it }
+            )
         }
 
         if (visible.isEmpty()) {
@@ -151,13 +129,13 @@ fun ReferralsScreen() {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .border(1.dp, colors.outline, CardShape)
+                        .padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
-                    Text("Nothing ready to send", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("Nothing ready to send", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                 }
             }
         } else {
@@ -169,11 +147,11 @@ fun ReferralsScreen() {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .border(1.dp, colors.outline, CardShape)
+                        .padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -181,77 +159,45 @@ fun ReferralsScreen() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(draft.company, color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text(draft.role, color = colors.onSurfaceVariant, fontSize = 12.sp)
+                            Text(draft.company, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                            Text(draft.role, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                         }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(PillShape)
                                 .background(if (draft.isSent) RabitarLimeSoft else colors.surfaceVariant)
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
                             Text(
                                 text = if (draft.isSent) "Sent" else "Draft",
-                                color = RabitarDark,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold
+                                style = MaterialTheme.typography.labelMedium,
+                                color = RabitarDark
                             )
                         }
                     }
 
-                    // Outreach Persona Tabs (Recruiter | HR | Hiring Manager | Referral)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Outreach Persona Tabs (Design System RabitarFilterChip)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         items(OutreachPersona.entries) { persona ->
-                            val isSelected = selectedPersona == persona
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isSelected) colors.primary else colors.surfaceVariant)
-                                    .clickable { selectedPersona = persona }
-                                    .padding(horizontal = 11.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = persona.label,
-                                    color = if (isSelected) colors.onPrimary else colors.onSurface,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                            RabitarFilterChip(
+                                label = persona.label,
+                                selected = selectedPersona == persona,
+                                onClick = { selectedPersona = persona }
+                            )
                         }
                     }
 
                     Text(
                         text = activeMessage,
-                        color = colors.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(if (draft.isSent) colors.surfaceVariant else colors.primary)
-                            .clickable(enabled = !draft.isSent) {
-                                JobRepository.markReferralSent(draft.id)
-                            },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = if (draft.isSent) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send,
-                            contentDescription = null,
-                            tint = if (draft.isSent) colors.onSurface else colors.onPrimary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (draft.isSent) "Outreach sent" else "Send to ${selectedPersona.label}",
-                            color = if (draft.isSent) colors.onSurface else colors.onPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
-                    }
+
+                    PrimaryButton(
+                        text = if (draft.isSent) "Outreach sent" else "Send to ${selectedPersona.label}",
+                        enabled = !draft.isSent,
+                        onClick = { JobRepository.markReferralSent(draft.id) }
+                    )
                 }
             }
         }

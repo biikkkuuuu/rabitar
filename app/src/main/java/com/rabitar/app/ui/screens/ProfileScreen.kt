@@ -29,9 +29,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.SegmentedPillBar
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
-import com.rabitar.app.ui.theme.RabitarLimeSoft
+import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
@@ -58,10 +62,10 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
             )
         }
 
-        // Membership ID Card Banner (Sleek Frosted Architectural Style)
+        // Membership ID Card Banner (Unified CardShape 28dp)
         item {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = CardShape,
                 color = colors.surface,
                 border = BorderStroke(1.dp, colors.outline)
             ) {
@@ -157,25 +161,20 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .border(1.dp, colors.outline, CardShape)
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Appearance", color = colors.onSurface, fontWeight = FontWeight.Medium, fontSize = 15.sp)
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (JobRepository.isDarkMode) androidx.compose.ui.graphics.Color(0xFF151513) else colors.surfaceVariant)
-                            .border(1.dp, colors.outline, RoundedCornerShape(16.dp))
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val isDark = JobRepository.isDarkMode
-                        AppearancePill("Light", !isDark) { JobRepository.updateDarkMode(false) }
-                        AppearancePill("Dark", isDark) { JobRepository.updateDarkMode(true) }
+                    Text("Appearance", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                    Box(modifier = Modifier.width(148.dp)) {
+                        SegmentedPillBar(
+                            labels = listOf("Light", "Dark"),
+                            selectedIndex = if (JobRepository.isDarkMode) 1 else 0,
+                            onSelect = { JobRepository.updateDarkMode(it == 1) }
+                        )
                     }
                 }
             }
@@ -194,9 +193,9 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
+                        .border(1.dp, colors.outline, CardShape)
                 ) {
                     PreferenceRow(
                         Icons.Rounded.PersonOutline,
@@ -235,9 +234,9 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
+                        .border(1.dp, colors.outline, CardShape)
                 ) {
                     PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help & feedback") {}
                     HorizontalDivider(color = colors.outline)
@@ -380,10 +379,10 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
     Column(
         modifier = modifier
             .height(128.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CardShape)
             .background(colors.surface)
-            .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-            .padding(16.dp),
+            .border(1.dp, colors.outline, CardShape)
+            .padding(Spacing.lg),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
@@ -468,18 +467,10 @@ private fun PreferenceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(colors.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = title, tint = colors.onSurface, modifier = Modifier.size(19.dp))
-        }
+        AppIconTile(icon = icon, contentDescription = title)
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(subtitle, color = colors.onSurfaceVariant, fontSize = 12.sp)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
         Icon(
             Icons.AutoMirrored.Rounded.KeyboardArrowRight,

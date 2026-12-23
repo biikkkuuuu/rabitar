@@ -22,8 +22,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.components.SegmentedPillBar
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
@@ -72,10 +77,10 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
             }
         }
 
-        // Hero "Needs you" card
+        // Hero "Needs you" card (CardShape 28dp + PillShape tags)
         item {
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = CardShape,
                 color = colors.surface,
                 border = BorderStroke(1.dp, colors.outline)
             ) {
@@ -84,31 +89,31 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(72.dp)
-                            .background(if (JobRepository.isDarkMode) androidx.compose.ui.graphics.Color(0xFF262724) else androidx.compose.ui.graphics.Color(0xFFE6E7E2))
-                            .padding(14.dp)
+                            .background(colors.surfaceVariant)
+                            .padding(Spacing.md)
                     ) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(PillShape)
                                 .background(colors.surface)
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .border(1.dp, colors.outline, PillShape)
+                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
-                            Text("Needs you", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Needs you", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
                         }
                     }
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
                         Text(
                             text = "1 question",
-                            color = colors.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -117,21 +122,23 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                         ) {
                             Text(
                                 text = "Celer Commerce · Mobile number",
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceVariant,
-                                fontSize = 13.sp
+                                modifier = Modifier.weight(1f).padding(end = Spacing.sm)
                             )
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(PillShape)
                                     .background(colors.primary)
                                     .clickable { showQuickQuestion = true }
-                                    .padding(horizontal = 20.dp, vertical = 9.dp)
+                                    .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = "Answer",
-                                    color = colors.onPrimary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.onPrimary
                                 )
                             }
                         }
@@ -140,45 +147,18 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
             }
         }
 
-        // Segmented tabs
+        // Segmented tabs (Design System SegmentedPillBar)
         item {
             val segments = listOf(
-                "Ready to send ${readyApps.size}",
+                "Ready ${readyApps.size}",
                 "In progress ${inProgressApps.size}",
                 "Sent ${sentApps.size}"
             )
-            val isDark = JobRepository.isDarkMode
-            val trackBg = if (isDark) colors.surface else colors.surfaceVariant
-            val activePillBg = if (isDark) androidx.compose.ui.graphics.Color(0xFF333531) else colors.surface
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(trackBg)
-                    .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                segments.forEachIndexed { index, label ->
-                    val selected = selectedSegment == index
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (selected) activePillBg else androidx.compose.ui.graphics.Color.Transparent)
-                            .clickable { selectedSegment = index }
-                            .padding(vertical = 9.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                        )
-                    }
-                }
-            }
+            SegmentedPillBar(
+                labels = segments,
+                selectedIndex = selectedSegment,
+                onSelect = { selectedSegment = it }
+            )
         }
 
         if (visibleApps.isEmpty()) {
@@ -186,17 +166,16 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .border(1.dp, colors.outline, CardShape)
+                        .padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     Text(
                         text = "Nothing ready to send",
-                        color = colors.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface
                     )
                 }
             }
@@ -205,28 +184,27 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
-                        .padding(16.dp),
+                        .border(1.dp, colors.outline, CardShape)
+                        .padding(Spacing.lg),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(app.jobTitle, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text("${app.company} · ${app.date} · ${app.cvVersionTag}", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        Text(app.jobTitle, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        Text("${app.company} · ${app.date} · ${app.cvVersionTag}", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(PillShape)
                             .background(if (app.stage == "Filling") RabitarLime else colors.surfaceVariant)
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                     ) {
                         Text(
                             text = if (app.stage == "Filling") "${app.filledCount}/${app.totalQuestions}" else app.stage,
-                            color = if (app.stage == "Filling") RabitarDark else colors.onSurface,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (app.stage == "Filling") RabitarDark else colors.onSurface
                         )
                     }
                 }

@@ -27,8 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.ui.theme.RabitarDark
-import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.components.SecondaryButton
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
+import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun BatchJobsSheet(
@@ -66,16 +70,11 @@ fun BatchJobsSheet(
                         fontSize = 13.sp
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant)
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = colors.onSurface)
-                }
+                AppIconTile(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = "Close",
+                    onClick = onDismiss
+                )
             }
 
             LazyColumn(
@@ -88,32 +87,31 @@ fun BatchJobsSheet(
                 items(jobs, key = { it.id }) { job ->
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = CardShape,
                         color = colors.surface,
                         border = BorderStroke(1.dp, colors.outline)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .size(48.dp)
+                                        .clip(CircleShape)
                                         .background(colors.surfaceVariant),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = job.company.first().toString(),
-                                        color = colors.onSurface,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.onSurface
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
@@ -142,8 +140,8 @@ fun BatchJobsSheet(
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(38.dp)
-                                        .clip(RoundedCornerShape(19.dp))
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(PillShape)
                                         .background(colors.surfaceVariant)
                                         .clickable { onAutoApplyJob(job) },
                                     horizontalArrangement = Arrangement.Center,
@@ -153,16 +151,16 @@ fun BatchJobsSheet(
                                         Icons.Rounded.AutoAwesome,
                                         contentDescription = null,
                                         tint = colors.onSurface,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Auto apply", color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Spacer(modifier = Modifier.width(Spacing.xs))
+                                    Text("Auto apply", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
                                 }
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(38.dp)
-                                        .clip(RoundedCornerShape(19.dp))
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(PillShape)
                                         .background(colors.surfaceVariant),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
@@ -171,10 +169,10 @@ fun BatchJobsSheet(
                                         Icons.Rounded.ArrowOutward,
                                         contentDescription = null,
                                         tint = colors.onSurface,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Show link", color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Spacer(modifier = Modifier.width(Spacing.xs))
+                                    Text("Show link", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
                                 }
                             }
                         }
@@ -183,53 +181,23 @@ fun BatchJobsSheet(
             }
         }
 
-        // Bottom sticky dual CTA bar
+        // Bottom sticky dual CTA bar (Design System PrimaryButton + SecondaryButton)
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .background(colors.background.copy(alpha = 0.96f))
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(colors.primary)
-                    .clickable { onAutoApplyAll() },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Auto apply to all ${jobs.size}",
-                    color = colors.onPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(colors.surfaceVariant)
-                    .clickable { onGetReferrals() },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.GroupAdd, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Get referrals at all ${JobRepository.referrals.size}",
-                    color = colors.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                )
-            }
+            PrimaryButton(
+                text = "Auto apply to all ${jobs.size}",
+                onClick = onAutoApplyAll
+            )
+            SecondaryButton(
+                text = "Get referrals at all ${JobRepository.referrals.size}",
+                onClick = onGetReferrals
+            )
         }
     }
 }

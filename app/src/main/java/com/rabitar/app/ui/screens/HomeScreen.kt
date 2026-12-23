@@ -36,12 +36,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.ChatBubble
-import com.rabitar.app.ui.components.DashedCard
+import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SwipeableJobDeck
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -155,56 +159,45 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, CircleShape)
-                            .clickable { isSearchingChat = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search this chat", tint = colors.onSurface, modifier = Modifier.size(20.dp))
-                    }
+                    AppIconTile(
+                        icon = Icons.Rounded.Search,
+                        contentDescription = "Search this chat",
+                        onClick = { isSearchingChat = true }
+                    )
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(colors.surfaceVariant),
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.outline, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("R", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text("R", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                         }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(PillShape)
                                 .background(colors.surfaceVariant)
-                                .padding(horizontal = 10.dp, vertical = 2.dp)
+                                .padding(horizontal = Spacing.md, vertical = 2.dp)
                         ) {
-                            Text("Rabitar ›", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text("Rabitar ›", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, CircleShape)
-                            .clickable { showChatSettings = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Tune, contentDescription = "Chat notification settings", tint = colors.onSurface, modifier = Modifier.size(20.dp))
-                    }
+                    AppIconTile(
+                        icon = Icons.Rounded.Tune,
+                        contentDescription = "Chat notification settings",
+                        onClick = { showChatSettings = true }
+                    )
                 }
             }
 
@@ -221,26 +214,15 @@ fun HomeScreen(
                     ChatBubble("Swipe right to apply, left to skip.")
                 }
 
-                // India + Global / Visa / Fellowship filter pills
+                // India + Global / Visa / Fellowship filter pills (Design System RabitarFilterChip)
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         items(regionFilters) { filter ->
-                            val selected = selectedRegion == filter
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(if (selected) colors.primary else colors.surface)
-                                    .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
-                                    .clickable { selectedRegion = filter }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = filter,
-                                    color = if (selected) colors.onPrimary else colors.onSurface,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                            RabitarFilterChip(
+                                label = filter,
+                                selected = selectedRegion == filter,
+                                onClick = { selectedRegion = filter }
+                            )
                         }
                     }
                 }

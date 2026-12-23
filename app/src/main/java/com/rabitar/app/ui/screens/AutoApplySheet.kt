@@ -25,7 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarGreen
+import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun AutoApplySheet(
@@ -52,22 +57,13 @@ fun AutoApplySheet(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceVariant)
-                    .clickable { onDismiss() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    tint = colors.onSurface
-                )
-            }
+            AppIconTile(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                onClick = onDismiss
+            )
             Text(
                 text = "Set up Auto apply",
                 style = MaterialTheme.typography.headlineSmall,
@@ -81,9 +77,9 @@ fun AutoApplySheet(
             fontSize = 14.sp
         )
 
-        // Checklist Card (Your resume + Your Gmail)
+        // Checklist Card (CardShape 28dp + AppIconTile)
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = CardShape,
             color = colors.surface,
             border = BorderStroke(1.dp, colors.outline)
         ) {
@@ -163,38 +159,24 @@ fun AutoApplySheet(
             lineHeight = 18.sp
         )
 
-        // Primary Submit CTA
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .background(if (gmailConnected) colors.primary else colors.surfaceVariant)
-                .clickable {
-                    JobRepository.approveAndSubmit(job)
-                    onDismiss()
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (gmailConnected) "Approve & Submit" else "Done, auto apply",
-                color = if (gmailConnected) colors.onPrimary else colors.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp
-            )
-        }
+        // Primary Submit CTA (Design System PrimaryButton)
+        PrimaryButton(
+            text = if (gmailConnected) "Approve & Submit" else "Done, auto apply",
+            onClick = {
+                JobRepository.approveAndSubmit(job)
+                onDismiss()
+            }
+        )
 
         // WHAT RECRUITERS GET preview card
         Text(
             text = "WHAT RECRUITERS GET",
-            color = colors.onSurfaceVariant,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant
         )
 
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = CardShape,
             color = colors.surface,
             border = BorderStroke(1.dp, colors.outline)
         ) {

@@ -42,9 +42,12 @@ import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.Spacing
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -174,8 +177,8 @@ fun RabitarJobCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(322.dp),
-        shape = RoundedCornerShape(24.dp),
+            .height(324.dp),
+        shape = CardShape,
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outline)
     ) {
@@ -183,42 +186,24 @@ fun RabitarJobCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
-                    .background(if (JobRepository.isDarkMode) Color(0xFF262724) else Color(0xFFE6E7E2))
-                    .padding(12.dp)
+                    .height(76.dp)
+                    .background(colors.surfaceVariant)
+                    .padding(Spacing.md)
             ) {
-                if (job.isHiddenJob) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "Hidden job",
-                            color = colors.onSurface,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "${job.matchScore}% match",
-                            color = colors.onSurface,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                val badgeText = if (job.isHiddenJob) "Hidden job" else "${job.matchScore}% match"
+                Box(
+                    modifier = Modifier
+                        .align(if (job.isHiddenJob) Alignment.TopStart else Alignment.TopEnd)
+                        .clip(PillShape)
+                        .background(colors.surface)
+                        .border(1.dp, colors.outline, PillShape)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                ) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurface
+                    )
                 }
             }
 
@@ -226,42 +211,41 @@ fun RabitarJobCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surfaceVariant),
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.outline, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = job.company.first().toString(),
-                            color = colors.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = job.title,
+                            style = MaterialTheme.typography.titleMedium,
                             color = colors.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
                             minLines = 2,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${job.company} · ${job.location}",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
-                            fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -316,15 +300,14 @@ private fun TagPill(text: String) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(PillShape)
             .background(colors.surfaceVariant)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
     ) {
         Text(
             text = text,
+            style = MaterialTheme.typography.labelMedium,
             color = colors.onSurface,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -343,15 +326,15 @@ private fun ActionPillButton(
     val colors = MaterialTheme.colorScheme
     val bg = if (isPrimary) colors.primary else colors.surfaceVariant
     val fg = if (isPrimary) colors.onPrimary else colors.onSurface
-    Column(
+    Row(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(PillShape)
             .background(bg)
             .clickable { onClick() }
-            .padding(vertical = 10.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -367,12 +350,13 @@ private fun ActionPillButton(
                 modifier = Modifier.size(16.dp)
             )
         }
+        Spacer(modifier = Modifier.width(Spacing.xs))
         Text(
             text = label,
+            style = MaterialTheme.typography.labelMedium,
             color = fg,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

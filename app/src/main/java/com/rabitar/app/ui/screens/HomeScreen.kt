@@ -1,8 +1,11 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +42,7 @@ import com.rabitar.app.ui.components.SwipeableJobDeck
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -65,9 +69,25 @@ fun HomeScreen(
     val isAiTyping = JobRepository.isAiTyping
     val scope = rememberCoroutineScope()
     var inputText by remember { mutableStateOf("") }
+    var isSearchingChat by remember { mutableStateOf(false) }
+    var chatSearchQuery by remember { mutableStateOf("") }
     var showChatSettings by remember { mutableStateOf(false) }
+    var showNotificationsScreen by remember { mutableStateOf(false) }
+    var showSavedToast by remember { mutableStateOf(false) }
     var apiKeyDraft by remember(JobRepository.geminiApiKey) { mutableStateOf(JobRepository.geminiApiKey) }
     val listState = rememberLazyListState()
+    val showScrollDown by remember {
+        derivedStateOf {
+            listState.canScrollForward
+        }
+    }
+
+    LaunchedEffect(showSavedToast) {
+        if (showSavedToast) {
+            kotlinx.coroutines.delay(1600)
+            showSavedToast = false
+        }
+    }
 
     LaunchedEffect(chatMessages.size, isAiTyping) {
         if (chatMessages.isNotEmpty() || isAiTyping) {
@@ -82,59 +102,109 @@ fun HomeScreen(
             .background(colors.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Header (Search | Logo | Sliders) - >=48dp touch targets
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
+            // Top Header (Search | Logo | Sliders OR inline Search this chat)
+            if (isSearchingChat) {
+                Row(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant)
-                        .border(1.dp, colors.outline, CircleShape)
-                        .clickable { onOpenBatchJobs() },
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = "Search all jobs", tint = colors.onSurface, modifier = Modifier.size(20.dp))
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(colors.surface)
+                            .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (chatSearchQuery.isEmpty()) {
+                                Text("Search this chat", color = colors.onSurfaceVariant, fontSize = 14.sp)
+                            }
+                            BasicTextField(
+                                value = chatSearchQuery,
+                                onValueChange = { chatSearchQuery = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp),
+                                cursorBrush = SolidColor(colors.primary),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
-                            .background(colors.surfaceVariant),
+                            .background(colors.surfaceVariant)
+                            .clickable {
+                                isSearchingChat = false
+                                chatSearchQuery = ""
+                            },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("R", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surfaceVariant)
-                            .padding(horizontal = 10.dp, vertical = 2.dp)
-                    ) {
-                        Text("Rabitar ›", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Icon(Icons.Rounded.Close, contentDescription = "Close search", tint = colors.onSurface)
                     }
                 }
-
-                Box(
+            } else {
+                Row(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant)
-                        .border(1.dp, colors.outline, CircleShape)
-                        .clickable { showChatSettings = true },
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = "Chat notification settings", tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.outline, CircleShape)
+                            .clickable { isSearchingChat = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Search, contentDescription = "Search this chat", tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(colors.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("R", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.surfaceVariant)
+                                .padding(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text("Rabitar ›", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.outline, CircleShape)
+                            .clickable { showChatSettings = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Tune, contentDescription = "Chat notification settings", tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
 
@@ -333,14 +403,36 @@ fun HomeScreen(
                     }
                 }
 
-                // Live AI Chat Messages
-                items(chatMessages, key = { it.id }) { msg ->
+                // Live AI Chat Messages with "Today" divider
+                if (chatMessages.isNotEmpty() || isAiTyping) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Today",
+                                color = colors.onSurfaceVariant,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                val filteredMessages = if (chatSearchQuery.isBlank()) {
+                    chatMessages
+                } else {
+                    chatMessages.filter { it.text.contains(chatSearchQuery, ignoreCase = true) }
+                }
+
+                items(filteredMessages, key = { it.id }) { msg ->
                     ChatBubble(text = msg.text, isUser = msg.isUser)
                 }
 
                 if (isAiTyping) {
                     item {
-                        ChatBubble(text = "Thinking...", isUser = false)
+                        ChatBubble(text = "• • •", isUser = false)
                     }
                 }
             }
@@ -463,14 +555,36 @@ fun HomeScreen(
                         title = "New jobs",
                         subtitle = "When new roles match you, also on WhatsApp",
                         checked = JobRepository.notifyNewJobs,
-                        onCheckedChange = { JobRepository.notifyNewJobs = it }
+                        onCheckedChange = {
+                            JobRepository.notifyNewJobs = it
+                            showSavedToast = true
+                        }
                     )
                     ChatSettingToggleRow(
                         title = "Application updates",
                         subtitle = "Referral email ready, application sent",
                         checked = JobRepository.notifyUpdates,
-                        onCheckedChange = { JobRepository.notifyUpdates = it }
+                        onCheckedChange = {
+                            JobRepository.notifyUpdates = it
+                            showSavedToast = true
+                        }
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.surfaceVariant)
+                            .clickable {
+                                showChatSettings = false
+                                showNotificationsScreen = true
+                            }
+                            .padding(horizontal = 16.dp, vertical = 13.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("More settings", color = colors.onSurface, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.onSurfaceVariant)
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -501,6 +615,7 @@ fun HomeScreen(
                                 .background(colors.primary)
                                 .clickable {
                                     JobRepository.saveGeminiApiKey(apiKeyDraft)
+                                    showSavedToast = true
                                     showChatSettings = false
                                 },
                             contentAlignment = Alignment.Center
@@ -513,6 +628,122 @@ fun HomeScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Scroll-to-bottom floating chevron button (from video 00:01, 00:35)
+        AnimatedVisibility(
+            visible = showScrollDown && !showChatSettings && !showNotificationsScreen,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(150)),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 18.dp, bottom = 68.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outline, CircleShape)
+                    .clickable {
+                        val last = listState.layoutInfo.totalItemsCount - 1
+                        if (last >= 0) {
+                            scope.launch { listState.animateScrollToItem(last) }
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Scroll to bottom", tint = colors.onSurface)
+            }
+        }
+
+        // Top "✓ Saved" pill toast (from video 00:28)
+        AnimatedVisibility(
+            visible = showSavedToast,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(180)),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 10.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = RabitarGreen, modifier = Modifier.size(16.dp))
+                Text("Saved", color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+
+        // Dedicated Notifications screen (from video 00:32)
+        if (showNotificationsScreen) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background)
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceVariant)
+                            .clickable { showNotificationsScreen = false },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Back", tint = colors.onSurface)
+                    }
+                    Text("Notifications", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("Notifications are on", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Rabitar can reach you on this phone.", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                }
+
+                Text("NOTIFY ME ABOUT", color = colors.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ChatSettingToggleRow(
+                        title = "New jobs",
+                        subtitle = "When new roles match you, in the app and on WhatsApp",
+                        checked = JobRepository.notifyNewJobs,
+                        onCheckedChange = { JobRepository.notifyNewJobs = it }
+                    )
+                    ChatSettingToggleRow(
+                        title = "Application updates",
+                        subtitle = "When a referral email is ready, or an application is sent",
+                        checked = JobRepository.notifyUpdates,
+                        onCheckedChange = { JobRepository.notifyUpdates = it }
+                    )
                 }
             }
         }

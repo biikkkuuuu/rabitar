@@ -11,11 +11,11 @@ val RabitarLime = Color(0xFFD4F637)
 val RabitarLimeSoft = Color(0xFFE7F98B)
 val RabitarGreen = Color(0xFF34C759)
 val RabitarDark = Color(0xFF141413)
-val RabitarBackground = Color(0xFFF7F7F5)
+val RabitarBackground = Color(0xFFF5F4F0)
 val RabitarSurface = Color(0xFFFFFFFF)
-val RabitarSurfaceMuted = Color(0xFFEBEBE8)
+val RabitarSurfaceMuted = Color(0xFFECEBE6)
 val RabitarTextPrimary = Color(0xFF141413)
-val RabitarTextSecondary = Color(0xFF5D5F5A)
+val RabitarTextSecondary = Color(0xFF6B6A65)
 
 val RabitarDarkBg = Color(0xFF151513)
 val RabitarDarkSurface = Color(0xFF1E1F1D)
@@ -35,7 +35,7 @@ private val RabitarLightColors = lightColorScheme(
     onSurface = RabitarTextPrimary,
     surfaceVariant = RabitarSurfaceMuted,
     onSurfaceVariant = RabitarTextSecondary,
-    outline = Color(0xFFE2E2DE)
+    outline = Color(0xFFE5E4DF)
 )
 
 private val RabitarDarkColors = darkColorScheme(

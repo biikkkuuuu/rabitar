@@ -7,27 +7,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
-import com.rabitar.app.ui.theme.RabitarLimeSoft
 
 @Composable
 fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     var selectedSegment by remember { mutableIntStateOf(1) } // 0=Ready, 1=In progress, 2=Sent
+    var showQuickQuestion by remember { mutableStateOf(false) }
+    var mobileInput by remember { mutableStateOf(JobRepository.userProfile.phone) }
 
     val apps = JobRepository.applications
     val readyApps = apps.filter { it.stage == "Ready" }
@@ -128,7 +131,7 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(colors.primary)
-                                    .clickable { onOpenAutoApplyFirst() }
+                                    .clickable { showQuickQuestion = true }
                                     .padding(horizontal = 20.dp, vertical = 9.dp)
                             ) {
                                 Text(
@@ -239,6 +242,85 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    // 1-of-1 Quick Question form sheet (from video 00:20)
+    if (showQuickQuestion) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .padding(horizontal = 20.dp, vertical = 18.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Celer Commerce's form", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("1 of 1", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                        Text(
+                            text = "Close",
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            modifier = Modifier.clickable { showQuickQuestion = false }
+                        )
+                    }
+                }
+                LinearProgressIndicator(
+                    progress = { 1f },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.primary,
+                    trackColor = colors.surfaceVariant
+                )
+                Text(
+                    text = "Your mobile number",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onBackground
+                )
+                OutlinedTextField(
+                    value = mobileInput,
+                    onValueChange = { mobileInput = it },
+                    singleLine = true,
+                    placeholder = { Text("For example 98765 43210") },
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(if (mobileInput.isNotBlank()) colors.primary else colors.surfaceVariant)
+                        .clickable(enabled = mobileInput.isNotBlank()) {
+                            JobRepository.userProfile = JobRepository.userProfile.copy(phone = mobileInput.trim())
+                            showQuickQuestion = false
+                            onOpenAutoApplyFirst()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Done",
+                        color = if (mobileInput.isNotBlank()) colors.onPrimary else colors.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = "Saved for your next applications.",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
         }
     }

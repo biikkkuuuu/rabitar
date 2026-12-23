@@ -95,244 +95,223 @@ class MainActivity : ComponentActivity() {
                 var detailJobId by remember { mutableStateOf<String?>(null) }
                 val detailJob = detailJobId?.let { id -> JobRepository.jobs.firstOrNull { it.id == id } }
 
-                AnimatedContent(
-                    targetState = entryStage,
-                    transitionSpec = {
-                        (fadeIn(tween(280, easing = FastOutSlowInEasing)) +
-                            slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it / 8 })
-                            .togetherWith(
-                                fadeOut(tween(200))
-                            )
-                    },
-                    label = "entryStage"
-                ) { stage ->
-                    when (stage) {
-                        EntryStage.Welcome -> {
-                            OnboardingScreen(
-                                onGetStarted = { entryStage = EntryStage.SignUp }
-                            )
-                        }
-
-                        EntryStage.SignUp -> {
-                            BackHandler { entryStage = EntryStage.Welcome }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.background)
-                                    .statusBarsPadding()
-                                    .navigationBarsPadding()
-                            ) {
-                                SignUpScreen(
-                                    onBack = { entryStage = EntryStage.Welcome },
-                                    onSignUpSuccess = { fullName, email, phone ->
-                                        JobRepository.userProfile = JobRepository.userProfile.copy(
-                                            name = fullName,
-                                            email = email,
-                                            phone = phone
-                                        )
-                                        entryStage = EntryStage.QuestionsAndResume
-                                    },
-                                    onSkip = { entryStage = EntryStage.QuestionsAndResume }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    AnimatedContent(
+                        targetState = entryStage,
+                        transitionSpec = {
+                            fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                        },
+                        label = "entryStage"
+                    ) { stage ->
+                        when (stage) {
+                            EntryStage.Welcome -> {
+                                OnboardingScreen(
+                                    onGetStarted = { entryStage = EntryStage.SignUp }
                                 )
                             }
-                        }
 
-                        EntryStage.QuestionsAndResume -> {
-                            Box(modifier = Modifier.statusBarsPadding().navigationBarsPadding()) {
-                                OnboardingFlowScreen(
-                                    onFinished = { entryStage = EntryStage.Main }
-                                )
-                            }
-                        }
-
-                        EntryStage.Main -> {
-                            val colors = MaterialTheme.colorScheme
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(colors.background)
-                            ) {
-                                Scaffold(
-                                    containerColor = colors.background,
-                                    bottomBar = {
-                                        Column(
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                                            modifier = Modifier.navigationBarsPadding()
-                                        ) {
-                                            val fillingApp = JobRepository.activeFillingApp
-                                            AnimatedVisibility(
-                                                visible = fillingApp != null && activeSheetJob == null,
-                                                enter = fadeIn(tween(220)) + slideInVertically { it / 2 },
-                                                exit = fadeOut(tween(180)) + slideOutVertically { it / 2 }
-                                            ) {
-                                                fillingApp?.let { app ->
-                                                    MiniFillingProgressBar(
-                                                        app = app,
-                                                        onClick = {
-                                                            val target = JobRepository.jobs.firstOrNull {
-                                                                it.id == app.jobId
-                                                            }
-                                                            if (target != null) {
-                                                                activeSheetJob = target
-                                                            }
-                                                        }
-                                                    )
-                                                }
-                                            }
-                                            RabitarBottomBar(
-                                                currentTab = currentTab,
-                                                applicationsBadge = JobRepository.activeBadgeCount,
-                                                onSelectTab = { currentTab = it }
+                            EntryStage.SignUp -> {
+                                BackHandler { entryStage = EntryStage.Welcome }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .statusBarsPadding()
+                                        .navigationBarsPadding()
+                                ) {
+                                    SignUpScreen(
+                                        onBack = { entryStage = EntryStage.Welcome },
+                                        onSignUpSuccess = { fullName, email, phone ->
+                                            JobRepository.userProfile = JobRepository.userProfile.copy(
+                                                name = fullName,
+                                                email = email,
+                                                phone = phone
                                             )
+                                            entryStage = EntryStage.QuestionsAndResume
+                                        },
+                                        onSkip = { entryStage = EntryStage.QuestionsAndResume }
+                                    )
+                                }
+                            }
+
+                            EntryStage.QuestionsAndResume -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.background)
+                                        .statusBarsPadding()
+                                        .navigationBarsPadding()
+                                ) {
+                                    OnboardingFlowScreen(
+                                        onFinished = { entryStage = EntryStage.Main }
+                                    )
+                                }
+                            }
+
+                            EntryStage.Main -> {
+                                val colors = MaterialTheme.colorScheme
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(colors.background)
+                                ) {
+                                    Scaffold(
+                                        containerColor = colors.background,
+                                        bottomBar = {
+                                            Column(
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier.navigationBarsPadding()
+                                            ) {
+                                                val fillingApp = JobRepository.activeFillingApp
+                                                AnimatedVisibility(
+                                                    visible = fillingApp != null && activeSheetJob == null,
+                                                    enter = fadeIn(tween(220)) + slideInVertically { it / 2 },
+                                                    exit = fadeOut(tween(180)) + slideOutVertically { it / 2 }
+                                                ) {
+                                                    fillingApp?.let { app ->
+                                                        MiniFillingProgressBar(
+                                                            app = app,
+                                                            onClick = {
+                                                                val target = JobRepository.jobs.firstOrNull {
+                                                                    it.id == app.jobId
+                                                                }
+                                                                if (target != null) {
+                                                                    activeSheetJob = target
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                                RabitarBottomBar(
+                                                    currentTab = currentTab,
+                                                    applicationsBadge = JobRepository.activeBadgeCount,
+                                                    onSelectTab = { currentTab = it }
+                                                )
+                                            }
+                                        }
+                                    ) { innerPadding ->
+                                        AnimatedContent(
+                                            targetState = currentTab,
+                                            modifier = Modifier.padding(innerPadding),
+                                            transitionSpec = {
+                                                val forward = targetState.ordinal > initialState.ordinal
+                                                val enterOffset = { fullWidth: Int -> if (forward) fullWidth / 4 else -fullWidth / 4 }
+                                                val exitOffset = { fullWidth: Int -> if (forward) -fullWidth / 5 else fullWidth / 5 }
+                                                (slideInHorizontally(
+                                                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                                    initialOffsetX = enterOffset
+                                                ) + fadeIn(tween(220)))
+                                                    .togetherWith(
+                                                        slideOutHorizontally(
+                                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                            targetOffsetX = exitOffset
+                                                        ) + fadeOut(tween(160))
+                                                    )
+                                            },
+                                            label = "tabContent"
+                                        ) { tab ->
+                                            when (tab) {
+                                                RabitarTab.Home -> HomeScreen(
+                                                    onOpenAutoApply = { job ->
+                                                        JobRepository.startAutoApply(job)
+                                                        activeSheetJob = job
+                                                    },
+                                                    onOpenReferrals = { currentTab = RabitarTab.Referrals },
+                                                    onOpenBatchJobs = { showBatchSheet = true },
+                                                    onOpenJobDetail = { job -> detailJobId = job.id },
+                                                    onOpenConnectGmail = { showConnectGmail = true },
+                                                    filters = jobFilters,
+                                                    onFiltersChange = { jobFilters = it },
+                                                    onOpenFilters = { showFiltersSheet = true }
+                                                )
+                                                RabitarTab.Applications -> TrackerScreen(
+                                                    onOpenAutoApplyFirst = {
+                                                        val first = JobRepository.jobs.firstOrNull()
+                                                        if (first != null) {
+                                                            JobRepository.startAutoApply(first)
+                                                            activeSheetJob = first
+                                                        }
+                                                    }
+                                                )
+                                                RabitarTab.Referrals -> ReferralsScreen()
+                                                RabitarTab.Profile -> ProfileScreen(
+                                                    onOpenConnectGmail = { showConnectGmail = true }
+                                                )
+                                            }
                                         }
                                     }
-                                ) { innerPadding ->
-                                    AnimatedContent(
-                                        targetState = currentTab,
-                                        modifier = Modifier.padding(innerPadding),
-                                        transitionSpec = {
-                                            val forward = targetState.ordinal > initialState.ordinal
-                                            val enterOffset = { fullWidth: Int -> if (forward) fullWidth / 4 else -fullWidth / 4 }
-                                            val exitOffset = { fullWidth: Int -> if (forward) -fullWidth / 5 else fullWidth / 5 }
-                                            (slideInHorizontally(
-                                                animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                                initialOffsetX = enterOffset
-                                            ) + fadeIn(tween(220)))
-                                                .togetherWith(
-                                                    slideOutHorizontally(
-                                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                                        targetOffsetX = exitOffset
-                                                    ) + fadeOut(tween(160))
-                                                )
-                                        },
-                                        label = "tabContent"
-                                    ) { tab ->
-                                        when (tab) {
-                                            RabitarTab.Home -> HomeScreen(
-                                                onOpenAutoApply = { job ->
+
+                                    // Smooth slide-up overlays
+                                    AnimatedVisibility(
+                                        visible = showBatchSheet,
+                                        enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
+                                        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
+                                    ) {
+                                        Box(modifier = Modifier.statusBarsPadding().navigationBarsPadding()) {
+                                            BatchJobsSheet(
+                                                onAutoApplyJob = { job ->
+                                                    showBatchSheet = false
                                                     JobRepository.startAutoApply(job)
                                                     activeSheetJob = job
                                                 },
-                                                onOpenReferrals = { currentTab = RabitarTab.Referrals },
-                                                onOpenBatchJobs = { showBatchSheet = true },
-                                                onOpenJobDetail = { job -> detailJobId = job.id },
-                                                onOpenConnectGmail = { showConnectGmail = true },
-                                                filters = jobFilters,
-                                                onFiltersChange = { jobFilters = it },
-                                                onOpenFilters = { showFiltersSheet = true }
+                                                onAutoApplyAll = {
+                                                    JobRepository.jobs.forEach { JobRepository.applyToJob(it) }
+                                                    showBatchSheet = false
+                                                    currentTab = RabitarTab.Applications
+                                                },
+                                                onGetReferrals = {
+                                                    showBatchSheet = false
+                                                    currentTab = RabitarTab.Referrals
+                                                },
+                                                onDismiss = { showBatchSheet = false },
+                                                onOpenJobDetail = { job -> detailJobId = job.id }
                                             )
-                                            RabitarTab.Applications -> TrackerScreen(
-                                                onOpenAutoApplyFirst = {
-                                                    val first = JobRepository.jobs.firstOrNull()
-                                                    if (first != null) {
-                                                        JobRepository.startAutoApply(first)
-                                                        activeSheetJob = first
-                                                    }
-                                                }
-                                            )
-                                            RabitarTab.Referrals -> ReferralsScreen()
-                                            RabitarTab.Profile -> ProfileScreen(
-                                                onOpenConnectGmail = { showConnectGmail = true }
+                                        }
+                                        if (showBatchSheet) {
+                                            BackHandler { showBatchSheet = false }
+                                        }
+                                    }
+
+                                    AnimatedVisibility(
+                                        visible = showConnectGmail,
+                                        enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
+                                        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
+                                    ) {
+                                        Box(modifier = Modifier.statusBarsPadding().navigationBarsPadding()) {
+                                            ConnectGmailSheet(onDismiss = { showConnectGmail = false })
+                                        }
+                                        if (showConnectGmail) {
+                                            BackHandler { showConnectGmail = false }
+                                        }
+                                    }
+
+                                    AnimatedVisibility(
+                                        visible = activeSheetJob != null,
+                                        enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
+                                        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
+                                    ) {
+                                        activeSheetJob?.let { job ->
+                                            BackHandler { activeSheetJob = null }
+                                            AutoApplySheet(
+                                                job = job,
+                                                onConnectGmail = { showConnectGmail = true },
+                                                onDismiss = { activeSheetJob = null }
                                             )
                                         }
                                     }
-                                }
 
-                                // Smooth slide-up overlays
-                                AnimatedVisibility(
-                                    visible = showBatchSheet,
-                                    enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
-                                    exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
-                                ) {
-                                    Box(modifier = Modifier.statusBarsPadding().navigationBarsPadding()) {
-                                        BatchJobsSheet(
-                                            onAutoApplyJob = { job ->
-                                                showBatchSheet = false
-                                                JobRepository.startAutoApply(job)
-                                                activeSheetJob = job
-                                            },
-                                            onAutoApplyAll = {
-                                                JobRepository.jobs.forEach { JobRepository.applyToJob(it) }
-                                                showBatchSheet = false
-                                                currentTab = RabitarTab.Applications
-                                            },
-                                            onGetReferrals = {
-                                                showBatchSheet = false
-                                                currentTab = RabitarTab.Referrals
-                                            },
-                                            onDismiss = { showBatchSheet = false },
-                                            onOpenJobDetail = { job -> detailJobId = job.id }
-                                        )
-                                    }
-                                    if (showBatchSheet) {
-                                        BackHandler { showBatchSheet = false }
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = showConnectGmail,
-                                    enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
-                                    exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
-                                ) {
-                                    Box(modifier = Modifier.statusBarsPadding().navigationBarsPadding()) {
-                                        ConnectGmailSheet(onDismiss = { showConnectGmail = false })
-                                    }
-                                    if (showConnectGmail) {
-                                        BackHandler { showConnectGmail = false }
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = activeSheetJob != null,
-                                    enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
-                                    exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
-                                ) {
-                                    activeSheetJob?.let { job ->
-                                        BackHandler { activeSheetJob = null }
-                                        AutoApplySheet(
-                                            job = job,
-                                            onConnectGmail = { showConnectGmail = true },
-                                            onDismiss = { activeSheetJob = null }
-                                        )
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = showFiltersSheet,
-                                    enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
-                                    exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
-                                ) {
-                                    if (showFiltersSheet) {
-                                        BackHandler { showFiltersSheet = false }
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(colors.background)
-                                            .statusBarsPadding()
-                                            .navigationBarsPadding()
+                                    AnimatedVisibility(
+                                        visible = showFiltersSheet,
+                                        enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
+                                        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
                                     ) {
-                                        FiltersScreen(
-                                            initialFilters = jobFilters,
-                                            countMatching = { draft ->
-                                                JobRepository.activeDeckJobs.count { draft.matches(it) }
-                                            },
-                                            onApply = { applied ->
-                                                jobFilters = applied
-                                                showFiltersSheet = false
-                                            },
-                                            onDismiss = { showFiltersSheet = false }
-                                        )
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = detailJob != null,
-                                    enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
-                                    exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
-                                ) {
-                                    detailJob?.let { job ->
-                                        BackHandler { detailJobId = null }
+                                        if (showFiltersSheet) {
+                                            BackHandler { showFiltersSheet = false }
+                                        }
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
@@ -340,22 +319,51 @@ class MainActivity : ComponentActivity() {
                                                 .statusBarsPadding()
                                                 .navigationBarsPadding()
                                         ) {
-                                            JobDetailScreen(
-                                                job = job,
-                                                onBack = { detailJobId = null },
-                                                onAutoApply = { selected ->
-                                                    detailJobId = null
-                                                    showBatchSheet = false
-                                                    JobRepository.startAutoApply(selected)
-                                                    activeSheetJob = selected
+                                            FiltersScreen(
+                                                initialFilters = jobFilters,
+                                                countMatching = { draft ->
+                                                    JobRepository.activeDeckJobs.count { draft.matches(it) }
                                                 },
-                                                onToggleSave = { id -> JobRepository.toggleSave(id) },
-                                                onReferral = {
-                                                    detailJobId = null
-                                                    showBatchSheet = false
-                                                    currentTab = RabitarTab.Referrals
-                                                }
+                                                onApply = { applied ->
+                                                    jobFilters = applied
+                                                    showFiltersSheet = false
+                                                },
+                                                onDismiss = { showFiltersSheet = false }
                                             )
+                                        }
+                                    }
+
+                                    AnimatedVisibility(
+                                        visible = detailJob != null,
+                                        enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
+                                        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
+                                    ) {
+                                        detailJob?.let { job ->
+                                            BackHandler { detailJobId = null }
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(colors.background)
+                                                    .statusBarsPadding()
+                                                    .navigationBarsPadding()
+                                            ) {
+                                                JobDetailScreen(
+                                                    job = job,
+                                                    onBack = { detailJobId = null },
+                                                    onAutoApply = { selected ->
+                                                        detailJobId = null
+                                                        showBatchSheet = false
+                                                        JobRepository.startAutoApply(selected)
+                                                        activeSheetJob = selected
+                                                    },
+                                                    onToggleSave = { id -> JobRepository.toggleSave(id) },
+                                                    onReferral = {
+                                                        detailJobId = null
+                                                        showBatchSheet = false
+                                                        currentTab = RabitarTab.Referrals
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }

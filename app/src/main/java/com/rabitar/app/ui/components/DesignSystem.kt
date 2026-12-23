@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -91,7 +92,7 @@ fun AppTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    shape: Shape = PillShape
+    shape: Shape = RoundedCornerShape(14.dp)
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -197,7 +198,7 @@ fun JobCard(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
     ) {
         Column(
             modifier = Modifier
@@ -392,7 +393,7 @@ fun DataStateView(
                 modifier = modifier.fillMaxWidth(),
                 shape = CardShape,
                 color = colors.surface,
-                border = BorderStroke(1.dp, colors.outline)
+                border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
             ) {
                 Column(
                     modifier = Modifier
@@ -452,7 +453,7 @@ fun StateMessageBox(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
     ) {
         Column(
             modifier = Modifier

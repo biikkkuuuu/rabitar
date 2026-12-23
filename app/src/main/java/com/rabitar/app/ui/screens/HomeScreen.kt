@@ -54,20 +54,15 @@ fun HomeScreen(
     onOpenAutoApply: (Job) -> Unit,
     onOpenReferrals: () -> Unit,
     onOpenBatchJobs: () -> Unit,
-    onOpenConnectGmail: () -> Unit
+    onOpenConnectGmail: () -> Unit,
+    filters: JobFilters = JobFilters(),
+    onFiltersChange: (JobFilters) -> Unit = {},
+    onOpenFilters: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val allDeckJobs = JobRepository.activeDeckJobs
-    val regionFilters = listOf("All", "India", "Global", "Visa Sponsored", "Fellowship")
-    var selectedRegion by remember { mutableStateOf("All") }
-    val jobs = allDeckJobs.filter { job ->
-        when (selectedRegion) {
-            "All" -> true
-            "India" -> job.regionTag == "India"
-            "Global" -> job.regionTag == "Global"
-            else -> job.globalPerk.equals(selectedRegion, ignoreCase = true)
-        }
-    }
+    val quickFilters = listOf("All", "India", "Global", "Visa Sponsored", "Fellowship")
+    val jobs = allDeckJobs.filter { filters.matches(it) }
     val activeFilling = JobRepository.activeFillingApp
     val chatMessages = JobRepository.chatMessages
     val isAiTyping = JobRepository.isAiTyping
@@ -214,14 +209,37 @@ fun HomeScreen(
                     ChatBubble("Swipe right to apply, left to skip.")
                 }
 
-                // India + Global / Visa / Fellowship filter pills (Design System RabitarFilterChip)
+                // Filters sheet trigger + India / Global / Visa / Fellowship quick filter pills
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        items(regionFilters) { filter ->
+                        item {
+                            RabitarFilterChip(
+                                label = if (filters.activeCount > 0) "Filters (${filters.activeCount})" else "Filters",
+                                selected = filters.activeCount > 0,
+                                onClick = onOpenFilters
+                            )
+                        }
+                        items(quickFilters) { filter ->
+                            val isSelected = when (filter) {
+                                "All" -> filters.region == "All" && filters.perk == "All"
+                                "India", "Global" -> filters.region.equals(filter, ignoreCase = true)
+                                else -> filters.perk.equals(filter, ignoreCase = true)
+                            }
                             RabitarFilterChip(
                                 label = filter,
-                                selected = selectedRegion == filter,
-                                onClick = { selectedRegion = filter }
+                                selected = isSelected,
+                                onClick = {
+                                    val next = when (filter) {
+                                        "All" -> filters.copy(region = "All", perk = "All")
+                                        "India", "Global" -> filters.copy(
+                                            region = if (filters.region.equals(filter, ignoreCase = true)) "All" else filter
+                                        )
+                                        else -> filters.copy(
+                                            perk = if (filters.perk.equals(filter, ignoreCase = true)) "All" else filter
+                                        )
+                                    }
+                                    onFiltersChange(next)
+                                }
                             )
                         }
                     }

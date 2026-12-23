@@ -39,7 +39,8 @@ fun BatchJobsSheet(
     onAutoApplyJob: (Job) -> Unit,
     onAutoApplyAll: () -> Unit,
     onGetReferrals: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onOpenJobDetail: (Job) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val jobs = JobRepository.jobs
@@ -86,7 +87,9 @@ fun BatchJobsSheet(
             ) {
                 items(jobs, key = { it.id }) { job ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenJobDetail(job) },
                         shape = CardShape,
                         color = colors.surface,
                         border = BorderStroke(1.dp, colors.outline)

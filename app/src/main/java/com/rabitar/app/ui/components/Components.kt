@@ -1,9 +1,8 @@
 package com.rabitar.app.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import kotlinx.coroutines.delay
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -24,19 +23,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.ApplicationItem
@@ -49,7 +47,6 @@ import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.Spacing
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @Composable
 fun RabitarLogoHeader(title: String = "Rabitar") {
@@ -454,21 +451,21 @@ fun SwipeableJobDeck(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(CardShape)
                 .background(colors.surface)
-                .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
-                .padding(24.dp),
+                .border(1.dp, colors.outline, CardShape)
+                .padding(Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text("All caught up", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Box(
                 modifier = Modifier
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(PillShape)
                     .background(colors.primary)
                     .clickable { onResetDeck() }
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = Spacing.xl, vertical = Spacing.md),
                 contentAlignment = Alignment.Center
             ) {
                 Text("Reset deck", color = colors.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -480,31 +477,33 @@ fun SwipeableJobDeck(
     val topJob = jobs.first()
     val nextJob = jobs.getOrNull(1)
     val scope = rememberCoroutineScope()
-    var targetOffsetX by remember(topJob.id) { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 120.dp.toPx() }
+    val velocityThresholdPx = with(density) { 650.dp.toPx() }
+    val backLiftPx = with(density) { 10.dp.toPx() }
+    val offsetX = remember(topJob.id) { Animatable(0f) }
     var isExiting by remember(topJob.id) { mutableStateOf(false) }
-    val animatedOffsetX by animateFloatAsState(
-        targetValue = targetOffsetX,
-        animationSpec = tween(durationMillis = if (isExiting) 180 else 140, easing = FastOutSlowInEasing),
-        label = "swipeX"
-    )
-    val rotationDeg = (animatedOffsetX / 26f).coerceIn(-12f, 12f)
-    val matchAlpha = (animatedOffsetX / 180f).coerceIn(0f, 1f)
-    val skipAlpha = (-animatedOffsetX / 180f).coerceIn(0f, 1f)
-    val backScale = (0.95f + (abs(animatedOffsetX) / 450f) * 0.05f).coerceIn(0.95f, 1f)
+    var dragTargetX by remember(topJob.id) { mutableFloatStateOf(0f) }
+    val velocityTracker = remember(topJob.id) { VelocityTracker() }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Stacked next card peek behind with smooth scale-up
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val flyOffTargetPx = constraints.maxWidth.toFloat() * 1.35f
+
+            // Stacked next card peek behind with smooth draw-phase scale-up
             if (nextJob != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp, start = 8.dp, end = 8.dp)
+                        .padding(top = 10.dp)
                         .graphicsLayer {
-                            scaleX = backScale
-                            scaleY = backScale
+                            val progress = (abs(offsetX.value) / dismissThresholdPx).coerceIn(0f, 1f)
+                            val scale = 0.95f + progress * 0.05f
+                            scaleX = scale
+                            scaleY = scale
+                            translationY = -backLiftPx * progress
+                            alpha = 0.6f + progress * 0.4f
                         }
-                        .alpha(0.6f + (abs(animatedOffsetX) / 500f).coerceIn(0f, 0.4f))
                 ) {
                     RabitarJobCard(
                         job = nextJob,
@@ -516,45 +515,88 @@ fun SwipeableJobDeck(
                 }
             }
 
-            // Draggable top card with smooth fly-off exit
+            // Draggable top card with 1:1 Animatable physics and velocity-seeded fly-off exit
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset { IntOffset(animatedOffsetX.roundToInt(), 0) }
                     .graphicsLayer {
-                        rotationZ = rotationDeg
+                        translationX = offsetX.value
+                        rotationZ = (offsetX.value / dismissThresholdPx * 12f).coerceIn(-12f, 12f)
                     }
-                    .pointerInput(topJob.id) {
+                    .pointerInput(topJob.id, flyOffTargetPx) {
                         detectHorizontalDragGestures(
+                            onDragStart = {
+                                if (isExiting) return@detectHorizontalDragGestures
+                                velocityTracker.resetTracking()
+                                dragTargetX = offsetX.value
+                            },
                             onDragEnd = {
                                 if (isExiting) return@detectHorizontalDragGestures
-                                when {
-                                    targetOffsetX > 180f -> {
-                                        isExiting = true
-                                        targetOffsetX = 950f
-                                        scope.launch {
-                                            delay(170)
-                                            targetOffsetX = 0f
-                                            isExiting = false
+                                val velocityX = velocityTracker.calculateVelocity().x
+                                val currentX = dragTargetX
+                                val shouldMatch = currentX > dismissThresholdPx ||
+                                    (velocityX > velocityThresholdPx && currentX > dismissThresholdPx * 0.2f)
+                                val shouldSkip = currentX < -dismissThresholdPx ||
+                                    (velocityX < -velocityThresholdPx && currentX < -dismissThresholdPx * 0.2f)
+
+                                if (shouldMatch || shouldSkip) {
+                                    isExiting = true
+                                    val exitTarget = if (shouldMatch) flyOffTargetPx else -flyOffTargetPx
+                                    scope.launch {
+                                        offsetX.animateTo(
+                                            targetValue = exitTarget,
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMedium,
+                                                visibilityThreshold = 4f
+                                            ),
+                                            initialVelocity = velocityX
+                                        )
+                                        if (shouldMatch) {
                                             onSwipeMatch(topJob)
-                                        }
-                                    }
-                                    targetOffsetX < -180f -> {
-                                        isExiting = true
-                                        targetOffsetX = -950f
-                                        scope.launch {
-                                            delay(170)
-                                            targetOffsetX = 0f
-                                            isExiting = false
+                                        } else {
                                             onSwipeSkip(topJob)
                                         }
+                                        offsetX.snapTo(0f)
+                                        dragTargetX = 0f
+                                        isExiting = false
                                     }
-                                    else -> targetOffsetX = 0f
+                                } else {
+                                    dragTargetX = 0f
+                                    scope.launch {
+                                        offsetX.animateTo(
+                                            targetValue = 0f,
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
+                                        )
+                                    }
                                 }
                             },
-                            onDragCancel = { if (!isExiting) targetOffsetX = 0f },
-                            onHorizontalDrag = { _, dragAmount ->
-                                if (!isExiting) targetOffsetX += dragAmount
+                            onDragCancel = {
+                                if (!isExiting) {
+                                    dragTargetX = 0f
+                                    scope.launch {
+                                        offsetX.animateTo(
+                                            targetValue = 0f,
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioLowBouncy,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                if (isExiting) return@detectHorizontalDragGestures
+                                change.consume()
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                dragTargetX += dragAmount
+                                val snapTarget = dragTargetX
+                                scope.launch {
+                                    offsetX.snapTo(snapTarget)
+                                }
                             }
                         )
                     }
@@ -562,40 +604,40 @@ fun SwipeableJobDeck(
                 RabitarJobCard(
                     job = topJob,
                     isFilling = activeFillingJobId == topJob.id,
-                    onAutoApply = { onSwipeMatch(topJob) },
-                    onShowLink = onShowLink,
-                    onReferral = onReferral
+                    onAutoApply = { if (!isExiting) onSwipeMatch(topJob) },
+                    onShowLink = { if (!isExiting) onShowLink() },
+                    onReferral = { if (!isExiting) onReferral() }
                 )
 
                 // Match stamp (Swipe Right)
-                if (matchAlpha > 0.05f) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(20.dp)
-                            .alpha(matchAlpha)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(RabitarGreen)
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text("MATCH · APPLY", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(20.dp)
+                        .graphicsLayer {
+                            alpha = (offsetX.value / dismissThresholdPx).coerceIn(0f, 1f)
+                        }
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(RabitarGreen)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text("MATCH · APPLY", color = RabitarDark, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
 
                 // Skip stamp (Swipe Left)
-                if (skipAlpha > 0.05f) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(20.dp)
-                            .alpha(skipAlpha)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text("SKIP", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(20.dp)
+                        .graphicsLayer {
+                            alpha = (-offsetX.value / dismissThresholdPx).coerceIn(0f, 1f)
+                        }
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surfaceVariant)
+                        .border(1.dp, colors.outline, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text("SKIP", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }

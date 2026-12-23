@@ -4,6 +4,7 @@ import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
@@ -247,12 +248,20 @@ class MainActivity : ComponentActivity() {
                                     exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
                                 ) {
                                     activeSheetJob?.let { job ->
+                                        BackHandler { activeSheetJob = null }
                                         AutoApplySheet(
                                             job = job,
                                             onConnectGmail = { showConnectGmail = true },
                                             onDismiss = { activeSheetJob = null }
                                         )
                                     }
+                                }
+
+                                if (showBatchSheet) {
+                                    BackHandler { showBatchSheet = false }
+                                }
+                                if (showConnectGmail) {
+                                    BackHandler { showConnectGmail = false }
                                 }
                             }
                         }

@@ -31,56 +31,62 @@ import androidx.compose.ui.unit.dp
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.components.SecondaryButton
+import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.RabitarTheme
 import com.rabitar.app.ui.theme.Spacing
 
 private val EmailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+private val PhoneRegex = Regex("^[0-9]{10}$")
 
 @Composable
 fun SignUpScreen(
     onBack: () -> Unit,
-    onSignUpSuccess: (fullName: String, email: String) -> Unit,
+    onSignUpSuccess: (fullName: String, email: String, phone: String) -> Unit,
     onSkip: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
 
+    var authTab by remember { mutableIntStateOf(0) } // 0 = Register, 1 = Sign In
+    val isRegister = authTab == 0
+
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-
     var showPassword by remember { mutableStateOf(false) }
-    var showConfirmPassword by remember { mutableStateOf(false) }
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var emailError by remember { mutableStateOf<String?>(null) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
-    var confirmError by remember { mutableStateOf<String?>(null) }
 
     fun submit() {
         focusManager.clearFocus()
         val trimmedName = fullName.trim()
         val trimmedEmail = email.trim()
+        val digitsPhone = phone.filter { it.isDigit() }
 
-        val nextNameError = if (trimmedName.length < 2) "Enter your full name" else null
+        val nextNameError = if (isRegister && trimmedName.length < 2) "Enter your full name" else null
         val nextEmailError = if (!EmailRegex.matches(trimmedEmail)) "Enter a valid email" else null
+        val nextPhoneError = if (isRegister && !PhoneRegex.matches(digitsPhone)) "Enter 10-digit mobile number" else null
         val nextPasswordError = if (password.length < 8) "Use at least 8 characters" else null
-        val nextConfirmError = if (confirmPassword != password) "Passwords don't match" else null
 
         nameError = nextNameError
         emailError = nextEmailError
+        phoneError = nextPhoneError
         passwordError = nextPasswordError
-        confirmError = nextConfirmError
 
         if (
             nextNameError == null &&
             nextEmailError == null &&
-            nextPasswordError == null &&
-            nextConfirmError == null
+            nextPhoneError == null &&
+            nextPasswordError == null
         ) {
-            onSignUpSuccess(trimmedName, trimmedEmail)
+            val resolvedName = if (isRegister) trimmedName else trimmedEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
+            onSignUpSuccess(resolvedName, trimmedEmail, digitsPhone)
         }
     }
 
@@ -91,7 +97,7 @@ fun SignUpScreen(
             .verticalScroll(rememberScrollState())
             .imePadding()
             .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xl)
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -117,18 +123,23 @@ fun SignUpScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(
-                text = "Create account",
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onBackground
-            )
-            Text(
-                text = "Save your profile and matches",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant
-            )
-        }
+        Text(
+            text = if (isRegister) "Create account" else "Welcome back",
+            style = MaterialTheme.typography.headlineSmall,
+            color = colors.onBackground
+        )
+
+        SegmentedPillBar(
+            labels = listOf("Register", "Sign In"),
+            selectedIndex = authTab,
+            onSelect = {
+                authTab = it
+                nameError = null
+                emailError = null
+                phoneError = null
+                passwordError = null
+            }
+        )
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -139,32 +150,34 @@ fun SignUpScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(Spacing.xl),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
-                AppTextField(
-                    value = fullName,
-                    onValueChange = {
-                        fullName = it
-                        nameError = null
-                    },
-                    label = "Full name",
-                    placeholder = "Vikash Rana",
-                    errorMessage = nameError,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Next
+                if (isRegister) {
+                    AppTextField(
+                        value = fullName,
+                        onValueChange = {
+                            fullName = it
+                            if (nameError != null) nameError = null
+                        },
+                        label = "Full name",
+                        placeholder = "Vikash Rana",
+                        errorMessage = nameError,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        )
                     )
-                )
+                }
 
                 AppTextField(
                     value = email,
                     onValueChange = {
                         email = it
-                        emailError = null
+                        if (emailError != null) emailError = null
                     },
                     label = "Email",
-                    placeholder = "you@example.com",
+                    placeholder = "you@domain.com",
                     errorMessage = emailError,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email,
@@ -172,86 +185,69 @@ fun SignUpScreen(
                     )
                 )
 
+                if (isRegister) {
+                    AppTextField(
+                        value = phone,
+                        onValueChange = { input ->
+                            val filtered = input.filter { it.isDigit() }.take(10)
+                            phone = filtered
+                            if (phoneError != null) phoneError = null
+                        },
+                        label = "Mobile number",
+                        placeholder = "9876543210",
+                        errorMessage = phoneError,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Phone,
+                            imeAction = ImeAction.Next
+                        )
+                    )
+                }
+
                 AppTextField(
                     value = password,
                     onValueChange = {
                         password = it
-                        passwordError = null
+                        if (passwordError != null) passwordError = null
                     },
                     label = "Password",
-                    placeholder = "At least 8 characters",
+                    placeholder = "Minimum 8 characters",
                     errorMessage = passwordError,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Next
-                    ),
-                    visualTransformation = if (showPassword) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(
                             onClick = { showPassword = !showPassword },
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = if (showPassword) {
-                                    Icons.Rounded.VisibilityOff
-                                } else {
-                                    Icons.Rounded.Visibility
-                                },
+                                imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                 contentDescription = if (showPassword) "Hide password" else "Show password",
                                 tint = colors.onSurfaceVariant
                             )
                         }
-                    }
-                )
-
-                AppTextField(
-                    value = confirmPassword,
-                    onValueChange = {
-                        confirmPassword = it
-                        confirmError = null
                     },
-                    label = "Confirm password",
-                    placeholder = "Re-enter password",
-                    errorMessage = confirmError,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { submit() }
-                    ),
-                    visualTransformation = if (showConfirmPassword) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    trailingIcon = {
-                        IconButton(
-                            onClick = { showConfirmPassword = !showConfirmPassword },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (showConfirmPassword) {
-                                    Icons.Rounded.VisibilityOff
-                                } else {
-                                    Icons.Rounded.Visibility
-                                },
-                                contentDescription = if (showConfirmPassword) "Hide password" else "Show password",
-                                tint = colors.onSurfaceVariant
-                            )
-                        }
-                    }
+                    keyboardActions = KeyboardActions(onDone = { submit() })
                 )
 
                 Spacer(modifier = Modifier.height(Spacing.xs))
 
                 PrimaryButton(
-                    text = "Create account",
-                    onClick = ::submit
+                    text = if (isRegister) "Register & continue" else "Sign in",
+                    onClick = { submit() }
+                )
+
+                SecondaryButton(
+                    text = "Continue with Google",
+                    onClick = {
+                        onSignUpSuccess(
+                            fullName.trim().ifBlank { "Vikash Rana" },
+                            email.trim().ifBlank { "vikash@rabitar.app" },
+                            phone.trim()
+                        )
+                    }
                 )
             }
         }
@@ -260,25 +256,17 @@ fun SignUpScreen(
 
 @Preview(name = "Small Phone", widthDp = 360, heightDp = 640, showBackground = true)
 @Composable
-private fun SignUpSmallPreview() {
+private fun SignUpSmallPhonePreview() {
     RabitarTheme {
-        SignUpScreen(
-            onBack = {},
-            onSignUpSuccess = { _, _ -> },
-            onSkip = {}
-        )
+        SignUpScreen(onBack = {}, onSignUpSuccess = { _, _, _ -> })
     }
 }
 
 @Preview(name = "Large Phone", widthDp = 412, heightDp = 915, showBackground = true)
 @Composable
-private fun SignUpLargePreview() {
+private fun SignUpLargePhonePreview() {
     RabitarTheme {
-        SignUpScreen(
-            onBack = {},
-            onSignUpSuccess = { _, _ -> },
-            onSkip = {}
-        )
+        SignUpScreen(onBack = {}, onSignUpSuccess = { _, _, _ -> })
     }
 }
 
@@ -286,10 +274,6 @@ private fun SignUpLargePreview() {
 @Composable
 private fun SignUpLargeFontPreview() {
     RabitarTheme {
-        SignUpScreen(
-            onBack = {},
-            onSignUpSuccess = { _, _ -> },
-            onSkip = {}
-        )
+        SignUpScreen(onBack = {}, onSignUpSuccess = { _, _, _ -> })
     }
 }

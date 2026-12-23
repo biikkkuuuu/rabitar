@@ -124,10 +124,11 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 SignUpScreen(
                                     onBack = { entryStage = EntryStage.Welcome },
-                                    onSignUpSuccess = { fullName, email ->
+                                    onSignUpSuccess = { fullName, email, phone ->
                                         JobRepository.userProfile = JobRepository.userProfile.copy(
                                             name = fullName,
-                                            email = email
+                                            email = email,
+                                            phone = phone
                                         )
                                         entryStage = EntryStage.QuestionsAndResume
                                     },

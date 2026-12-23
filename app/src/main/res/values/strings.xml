@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">Rabitar</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_save">Save</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_get_started">Get started</string>
+    <string name="onboarding_title">Your job search starts here</string>
+    <string name="onboarding_subtitle">Discover curated roles, tailor your CV, and track every application in one place.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_applications">Applications</string>
+    <string name="nav_referrals">Referrals</string>
+    <string name="nav_profile">Profile</string>
+    <string name="state_empty">Nothing here yet</string>
+    <string name="state_error">Something went wrong</string>
+    <string name="state_offline">No internet connection</string>
 </resources>

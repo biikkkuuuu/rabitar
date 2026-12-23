@@ -1,251 +1,243 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.ui.components.CircularProgressRing
 import com.rabitar.app.ui.theme.RabitarGreen
-import kotlinx.coroutines.delay
 
 @Composable
 fun AutoApplySheet(
     job: Job,
+    onConnectGmail: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val profile = JobRepository.userProfile
-    val total = job.totalQuestions
-    var filledCount by remember(job.id) { mutableIntStateOf(0) }
-    var statusText by remember(job.id) { mutableStateOf("Opening the form...") }
-    var readyForApproval by remember(job.id) { mutableStateOf(false) }
+    val gmailConnected = JobRepository.isGmailConnected
+    val tailoredCvName = "${job.company.lowercase().replace(" ", "_")}_${job.countryFormat.lowercase()}_cv.pdf"
 
-    LaunchedEffect(job.id) {
-        delay(550)
-        statusText = "Tailoring ${job.countryFormat}-format CV from Master Resume..."
-        delay(650)
-        filledCount = (total / 2).coerceAtLeast(2)
-        statusText = "Filling name, email & tailored CV"
-        JobRepository.updateFillingProgress(job.id, filledCount, total)
-        delay(750)
-        filledCount = total
-        statusText = "Preview ready — awaiting your approval"
-        readyForApproval = true
-        JobRepository.updateFillingProgress(job.id, total, total)
-    }
-
-    val progress = if (total > 0) filledCount.toFloat() / total else 0f
-
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        // Top Bar (< Back + Set up Auto apply)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceVariant)
+                    .clickable { onDismiss() },
+                contentAlignment = Alignment.Center
             ) {
-                CircularProgressRing(
-                    progress = progress,
-                    centerText = "$filledCount of $total",
-                    size = 48.dp
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = job.company,
-                        color = colors.onBackground,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 18.sp
-                    )
-                    Text(
-                        text = "${job.title} · ${job.countryFormat} format",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 12.sp
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant)
-                        .clickable { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Minimize", tint = colors.onSurface)
-                }
-            }
-
-            HorizontalDivider(color = colors.outline)
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (!readyForApproval) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = colors.primary
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        tint = RabitarGreen,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Text(
-                    text = statusText,
-                    color = colors.onBackground,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Back",
+                    tint = colors.onSurface
                 )
             }
+            Text(
+                text = "Set up Auto apply",
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onBackground
+            )
+        }
 
-            if (filledCount >= 1) {
-                AutoFilledFieldCard(label = "Full name", value = profile.name, tag = "From your master CV")
-            }
-            if (filledCount >= 2) {
-                AutoFilledFieldCard(label = "Email", value = profile.email, tag = "From your master CV")
-            }
-            if (readyForApproval) {
+        Text(
+            text = "Two things and Rabitar can apply to ${job.company} for you. It writes the email, you read it, and it goes from your Gmail with your resume.",
+            color = colors.onSurfaceVariant,
+            fontSize = 14.sp,
+            lineHeight = 20.sp
+        )
+
+        // Checklist Card (Your resume + Your Gmail)
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Description,
-                        contentDescription = "Tailored CV",
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Customized CV Preview", fontSize = 12.sp, color = colors.onSurfaceVariant)
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Description, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Your resume", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text("${profile.resumeName} · on file", color = colors.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = "Ready", tint = RabitarGreen, modifier = Modifier.size(22.dp))
+                }
+
+                HorizontalDivider(color = colors.outline)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.MailOutline, contentDescription = null, tint = Color(0xFFEA4335), modifier = Modifier.size(20.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Your Gmail", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text(
-                            text = "${job.company.lowercase().replace(" ", "_")}_${job.countryFormat.lowercase()}_cv.pdf",
-                            fontSize = 14.sp,
-                            color = colors.onSurface,
-                            fontWeight = FontWeight.SemiBold
+                            text = if (gmailConnected) "Connected · ${profile.email}" else "To send from. Replies reach you.",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 12.sp
                         )
-                        Text(
-                            text = "Formatted for ${job.countryFormat} employers · Highlights ${profile.skills.take(3).joinToString(", ")}",
-                            fontSize = 12.sp,
-                            color = colors.onSurfaceVariant
-                        )
+                    }
+                    if (gmailConnected) {
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = "Connected", tint = RabitarGreen, modifier = Modifier.size(22.dp))
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 40.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(colors.primary)
+                                .clickable { onConnectGmail() }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Connect", color = colors.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = "Rabitar only sends emails you have read and said yes to. You can disconnect Gmail any time.",
+            color = colors.onSurfaceVariant,
+            fontSize = 12.sp,
+            lineHeight = 18.sp
+        )
 
+        // Primary Submit CTA
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(if (gmailConnected) colors.primary else colors.surfaceVariant)
+                .clickable {
+                    JobRepository.approveAndSubmit(job)
+                    onDismiss()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (gmailConnected) "Approve & Submit" else "Done, auto apply",
+                color = if (gmailConnected) colors.onPrimary else colors.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            )
+        }
+
+        // WHAT RECRUITERS GET preview card
+        Text(
+            text = "WHAT RECRUITERS GET",
+            color = colors.onSurfaceVariant,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.8.sp
+        )
+
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline)
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = if (readyForApproval) {
-                        "Preview complete. Nothing is sent until you approve."
-                    } else {
-                        "Preparing preview from your master resume..."
-                    },
-                    color = colors.onSurfaceVariant,
-                    fontSize = 13.sp
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(colors.primary)
-                        .clickable {
-                            if (readyForApproval) {
-                                JobRepository.approveAndSubmit(job)
-                            }
-                            onDismiss()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("From", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.width(52.dp))
+                    Text(profile.email, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Subject", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.width(52.dp))
                     Text(
-                        text = if (readyForApproval) "Approve & Submit" else "Continue in background",
-                        color = colors.onPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
+                        text = "Application for ${job.title}",
+                        color = colors.onSurface,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AutoFilledFieldCard(label: String, value: String, tag: String) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.CheckCircle,
-            contentDescription = "Filled",
-            tint = RabitarGreen,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(18.dp)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, fontSize = 12.sp, color = colors.onSurfaceVariant)
-            Text(value, fontSize = 15.sp, color = colors.onSurface, fontWeight = FontWeight.Medium)
-            Box(
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.surfaceVariant)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            ) {
+                HorizontalDivider(color = colors.outline)
                 Text(
-                    text = tag,
-                    fontSize = 11.sp,
-                    color = colors.onSurfaceVariant,
-                    fontWeight = FontWeight.Medium
+                    text = "Hi Hiring Team,\n\nI came across the ${job.title} role at ${job.company} and would love to be considered. My ${profile.skills.take(3).joinToString(", ")} background aligns closely with this role. Attached is my ${job.countryFormat}-formatted CV.",
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
                 )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surfaceVariant)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.Description, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(14.dp))
+                    Text(tailoredCvName, color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
             }
         }
     }

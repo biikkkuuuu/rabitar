@@ -1,122 +1,122 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.ui.theme.RabitarLimeSoft
+import com.rabitar.app.R
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.RabitarTheme
+import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun OnboardingScreen(onGetStarted: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val isDark = JobRepository.isDarkMode
 
-    val bgBrush = if (isDark) {
-        Brush.verticalGradient(
-            colors = listOf(colors.background, colors.surface, colors.surfaceVariant)
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(colors.background, RabitarLimeSoft, colors.secondary)
-        )
-    }
-
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(bgBrush)
+            .background(colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 40.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 80.dp)
-                .size(164.dp)
-                .clip(CircleShape)
-                .background(colors.surface.copy(alpha = if (isDark) 0.8f else 0.6f))
-                .border(1.dp, colors.outline, CircleShape),
-            contentAlignment = Alignment.Center
+        Spacer(modifier = Modifier.height(Spacing.xl))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = CardShape,
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.WorkOutline,
-                contentDescription = "Rabitar",
-                tint = colors.onSurface,
-                modifier = Modifier.size(64.dp)
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(colors.secondary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.WorkOutline,
+                        contentDescription = stringResource(R.string.app_name),
+                        tint = colors.onSecondary,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface
+                )
+            }
         }
 
         Column(
             modifier = Modifier
-                .align(Alignment.BottomStart)
                 .fillMaxWidth()
+                .padding(top = Spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg)
         ) {
             Text(
-                text = "Your Job\nSearch Starts\nHere",
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    fontWeight = FontWeight.Bold
-                ),
+                text = stringResource(R.string.onboarding_title),
+                style = MaterialTheme.typography.displaySmall,
                 color = colors.onBackground
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Text(
+                text = stringResource(R.string.onboarding_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(58.dp)
-                    .clip(RoundedCornerShape(29.dp))
-                    .background(colors.primary)
-                    .clickable { onGetStarted() }
-                    .padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Get Start",
-                    color = colors.onPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = ">>>",
-                    color = colors.onPrimary.copy(alpha = 0.55f),
-                    fontSize = 14.sp
-                )
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(colors.onPrimary.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = "Start",
-                        tint = colors.onPrimary
-                    )
-                }
-            }
+            PrimaryButton(
+                text = stringResource(R.string.action_get_started),
+                onClick = onGetStarted
+            )
         }
     }
+}
+
+@Preview(name = "Small Phone", widthDp = 360, heightDp = 640, showBackground = true)
+@Composable
+private fun OnboardingSmallPreview() {
+    RabitarTheme { OnboardingScreen(onGetStarted = {}) }
+}
+
+@Preview(name = "Large Phone", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+private fun OnboardingLargePreview() {
+    RabitarTheme { OnboardingScreen(onGetStarted = {}) }
+}
+
+@Preview(name = "1.5x Font Scale", widthDp = 360, heightDp = 640, fontScale = 1.5f, showBackground = true)
+@Composable
+private fun OnboardingLargeFontPreview() {
+    RabitarTheme { OnboardingScreen(onGetStarted = {}) }
 }

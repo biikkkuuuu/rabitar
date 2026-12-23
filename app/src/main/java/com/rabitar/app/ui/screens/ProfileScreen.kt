@@ -19,7 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +39,8 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
     val profile = JobRepository.userProfile
     val sentCount = JobRepository.applications.count { it.stage == "Applied" || it.stage == "Offer" }
     val fillingCount = JobRepository.applications.count { it.stage == "Filling" }
+    var showWhatsAppModal by remember { mutableStateOf(false) }
+    var showResumeVersionsSheet by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -179,85 +181,7 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
             }
         }
 
-        // COUNTRY CV FORMAT + RESUME VERSION HISTORY
-        item {
-            val cvFormats = listOf("India", "US", "UK", "EU")
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "RESUME INTELLIGENCE",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Country-specific CV format",
-                        color = colors.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(cvFormats) { fmt ->
-                            val selected = profile.preferredCvFormat == fmt
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (selected) colors.primary else colors.surfaceVariant)
-                                    .clickable { JobRepository.setPreferredCvFormat(fmt) }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp)
-                            ) {
-                                Text(
-                                    text = fmt,
-                                    color = if (selected) colors.onPrimary else colors.onSurface,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = colors.outline)
-
-                    Text(
-                        text = "Resume version history (${JobRepository.resumeVersions.size})",
-                        color = colors.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                    JobRepository.resumeVersions.take(4).forEach { version ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(version.targetRole, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text("${version.company} · ${version.createdAt}", color = colors.onSurfaceVariant, fontSize = 11.sp)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surfaceVariant)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(version.versionTag, color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // PREFERENCES
+        // PREFERENCES (clean, uncluttered like reference video)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -274,18 +198,24 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         .background(colors.surface)
                         .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
                 ) {
-                    PreferenceRow(Icons.Rounded.PersonOutline, "Profile & Preferences", "Basic info, resume, job preferences") {}
+                    PreferenceRow(
+                        Icons.Rounded.PersonOutline,
+                        "Profile & Preferences",
+                        "Basic info, ${profile.preferredCvFormat} CV, ${JobRepository.resumeVersions.size} versions"
+                    ) { showResumeVersionsSheet = true }
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(Icons.Rounded.Visibility, "Recruiter Visibility", "Control who can find you") {}
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
                         Icons.Rounded.MailOutline,
                         "Auto apply",
-                        if (JobRepository.isGmailConnected) "Resume, Gmail connected" else "Resume, connect Gmail",
+                        if (JobRepository.isGmailConnected) "Resume, Gmail connected" else "Resume, Gmail, review before sending",
                         onClick = onOpenConnectGmail
                     )
                     HorizontalDivider(color = colors.outline)
-                    PreferenceRow(Icons.Rounded.ChatBubbleOutline, "WhatsApp", "Not connected") {}
+                    PreferenceRow(Icons.Rounded.ChatBubbleOutline, "WhatsApp", "Not connected") {
+                        showWhatsAppModal = true
+                    }
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(Icons.Rounded.NotificationsNone, "Notifications", if (JobRepository.notifyNewJobs) "On" else "Off") {}
                 }
@@ -312,6 +242,132 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                     PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help, bug report, feedback, contact") {}
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(Icons.Rounded.Security, "Account", "Privacy, data & legal") {}
+                }
+            }
+        }
+    }
+
+    // "Get urgent matches on WhatsApp" modal (from video 00:06)
+    if (showWhatsAppModal) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(RabitarDark.copy(alpha = 0.55f))
+                .clickable { showWhatsAppModal = false },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outline, RoundedCornerShape(28.dp))
+                    .clickable(enabled = false) {}
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(26.dp))
+                }
+                Text(
+                    text = "Get urgent matches on WhatsApp",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Text(
+                    text = "When a job that closely matches your resume goes live, I'll message you on WhatsApp so you can apply before others do.",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(colors.primary)
+                        .clickable { showWhatsAppModal = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Connect WhatsApp", color = colors.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
+                Text(
+                    text = "Maybe later",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    modifier = Modifier.clickable { showWhatsAppModal = false }
+                )
+            }
+        }
+    }
+
+    // Resume Intelligence & Version History modal
+    if (showResumeVersionsSheet) {
+        val cvFormats = listOf("India", "US", "UK", "EU")
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(RabitarDark.copy(alpha = 0.55f))
+                .clickable { showResumeVersionsSheet = false },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outline, RoundedCornerShape(26.dp))
+                    .clickable(enabled = false) {}
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Country CV & Version History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onSurface)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(cvFormats) { fmt ->
+                        val selected = profile.preferredCvFormat == fmt
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) colors.primary else colors.surfaceVariant)
+                                .clickable { JobRepository.setPreferredCvFormat(fmt) }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Text(fmt, color = if (selected) colors.onPrimary else colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                HorizontalDivider(color = colors.outline)
+                JobRepository.resumeVersions.take(4).forEach { version ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(version.targetRole, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text("${version.company} · ${version.createdAt}", color = colors.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surfaceVariant)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(version.versionTag, color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
             }
         }

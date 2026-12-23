@@ -1,17 +1,12 @@
 package com.rabitar.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 
-// Understated, native-feeling Light & Dark Palette
+// Existing Light & Dark Palette (preserved)
 val RabitarLime = Color(0xFFD4F637)
 val RabitarLimeSoft = Color(0xFFE7F98B)
 val RabitarGreen = Color(0xFF34C759)
@@ -22,14 +17,11 @@ val RabitarSurfaceMuted = Color(0xFFEBEBE8)
 val RabitarTextPrimary = Color(0xFF141413)
 val RabitarTextSecondary = Color(0xFF5D5F5A)
 
-// Dark Mode Tokens (matches reference video, >=4.5:1 contrast)
 val RabitarDarkBg = Color(0xFF151513)
 val RabitarDarkSurface = Color(0xFF1E1F1D)
 val RabitarDarkSurfaceMuted = Color(0xFF2B2C29)
 val RabitarDarkTextPrimary = Color(0xFFF5F5F2)
 val RabitarDarkTextSecondary = Color(0xFFA2A49E)
-
-val RabitarFontFamily = FontFamily.SansSerif
 
 private val RabitarLightColors = lightColorScheme(
     primary = RabitarDark,
@@ -61,43 +53,6 @@ private val RabitarDarkColors = darkColorScheme(
     outline = Color(0xFF2E302C)
 )
 
-val RabitarTypography = Typography(
-    displaySmall = TextStyle(
-        fontFamily = RabitarFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.5).sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = RabitarFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.3).sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = RabitarFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        letterSpacing = (-0.2).sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = RabitarFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = (-0.1).sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = RabitarFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    )
-)
-
 @Composable
 fun RabitarTheme(
     darkTheme: Boolean = false,
@@ -106,6 +61,7 @@ fun RabitarTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) RabitarDarkColors else RabitarLightColors,
         typography = RabitarTypography,
+        shapes = RabitarShapes,
         content = content
     )
 }

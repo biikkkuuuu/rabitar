@@ -249,6 +249,7 @@ class MainActivity : ComponentActivity() {
                                     activeSheetJob?.let { job ->
                                         AutoApplySheet(
                                             job = job,
+                                            onConnectGmail = { showConnectGmail = true },
                                             onDismiss = { activeSheetJob = null }
                                         )
                                     }

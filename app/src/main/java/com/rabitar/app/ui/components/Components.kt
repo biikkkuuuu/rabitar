@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.Job
+import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.RabitarLimeSoft
@@ -171,15 +172,8 @@ fun RabitarJobCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(84.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFF474942),
-                                Color(0xFF2B2C28)
-                            )
-                        )
-                    )
+                    .height(80.dp)
+                    .background(if (JobRepository.isDarkMode) Color(0xFF262724) else Color(0xFFE6E7E2))
                     .padding(12.dp)
             ) {
                 if (job.isHiddenJob) {
@@ -187,14 +181,15 @@ fun RabitarJobCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(colors.surface)
+                            .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "Hidden job",
-                            color = Color.White,
+                            color = colors.onSurface,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 } else {
@@ -202,14 +197,15 @@ fun RabitarJobCard(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(colors.surface)
+                            .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "${job.matchScore}% match",
-                            color = Color.White,
+                            color = colors.onSurface,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -340,10 +336,11 @@ private fun ActionPillButton(
     val fg = if (isPrimary) colors.onPrimary else colors.onSurface
     Column(
         modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(bg)
             .clickable { onClick() }
-            .padding(vertical = 10.dp, horizontal = 6.dp),
+            .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {

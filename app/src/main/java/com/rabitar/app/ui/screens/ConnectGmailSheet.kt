@@ -40,7 +40,7 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(colors.surfaceVariant)
                     .clickable { onDismiss() },

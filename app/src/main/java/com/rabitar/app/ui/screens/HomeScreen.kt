@@ -66,23 +66,24 @@ fun HomeScreen(
             .background(colors.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Header (Search | Logo | Sliders)
+            // Top Header (Search | Logo | Sliders) - >=48dp touch targets
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(colors.surfaceVariant)
+                        .border(1.dp, colors.outline, CircleShape)
                         .clickable { onOpenBatchJobs() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = "All jobs", tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Search, contentDescription = "Search all jobs", tint = colors.onSurface, modifier = Modifier.size(20.dp))
                 }
 
                 Column(
@@ -110,13 +111,14 @@ fun HomeScreen(
 
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(colors.surfaceVariant)
+                        .border(1.dp, colors.outline, CircleShape)
                         .clickable { showChatSettings = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = "Chat settings", tint = colors.onSurface, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Tune, contentDescription = "Chat notification settings", tint = colors.onSurface, modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -256,7 +258,7 @@ fun HomeScreen(
                     }
                 }
 
-                // Quick batch CTA
+                // Quick batch CTA (>=48dp touch targets)
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -265,8 +267,8 @@ fun HomeScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(23.dp))
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(24.dp))
                                 .background(colors.primary)
                                 .clickable { onOpenBatchJobs() },
                             contentAlignment = Alignment.Center
@@ -281,9 +283,10 @@ fun HomeScreen(
                         if (!JobRepository.isGmailConnected) {
                             Box(
                                 modifier = Modifier
-                                    .height(46.dp)
-                                    .clip(RoundedCornerShape(23.dp))
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(24.dp))
                                     .background(colors.surfaceVariant)
+                                    .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
                                     .clickable { onOpenConnectGmail() }
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center

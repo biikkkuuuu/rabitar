@@ -68,7 +68,7 @@ fun BatchJobsSheet(
                 }
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(colors.surfaceVariant)
                         .clickable { onDismiss() },

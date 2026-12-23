@@ -69,28 +69,21 @@ fun ReferralsScreen() {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(74.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color(0xFF474942),
-                                        Color(0xFF2B2C28)
-                                    )
-                                )
-                            )
+                            .height(72.dp)
+                            .background(if (JobRepository.isDarkMode) Color(0xFF262724) else Color(0xFFE6E7E2))
                             .padding(14.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color.Black.copy(alpha = 0.5f))
+                                .background(colors.surface)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF34C759), modifier = Modifier.size(13.dp))
-                            Text("All caught up", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF22A048), modifier = Modifier.size(13.dp))
+                            Text("All caught up", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
 

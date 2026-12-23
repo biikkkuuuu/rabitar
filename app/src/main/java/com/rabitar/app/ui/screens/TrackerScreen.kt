@@ -80,25 +80,18 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(74.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        androidx.compose.ui.graphics.Color(0xFF474942),
-                                        androidx.compose.ui.graphics.Color(0xFF2B2C28)
-                                    )
-                                )
-                            )
+                            .height(72.dp)
+                            .background(if (JobRepository.isDarkMode) androidx.compose.ui.graphics.Color(0xFF262724) else androidx.compose.ui.graphics.Color(0xFFE6E7E2))
                             .padding(14.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f))
+                                .background(colors.surface)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("Needs you", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text("Needs you", color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
 

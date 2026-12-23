@@ -20,14 +20,14 @@ val RabitarBackground = Color(0xFFF7F7F5)
 val RabitarSurface = Color(0xFFFFFFFF)
 val RabitarSurfaceMuted = Color(0xFFEBEBE8)
 val RabitarTextPrimary = Color(0xFF141413)
-val RabitarTextSecondary = Color(0xFF737570)
+val RabitarTextSecondary = Color(0xFF5D5F5A)
 
-// Dark Mode Tokens (matches reference video)
+// Dark Mode Tokens (matches reference video, >=4.5:1 contrast)
 val RabitarDarkBg = Color(0xFF151513)
 val RabitarDarkSurface = Color(0xFF1E1F1D)
 val RabitarDarkSurfaceMuted = Color(0xFF2B2C29)
 val RabitarDarkTextPrimary = Color(0xFFF5F5F2)
-val RabitarDarkTextSecondary = Color(0xFF9C9E98)
+val RabitarDarkTextSecondary = Color(0xFFA2A49E)
 
 val RabitarFontFamily = FontFamily.SansSerif
 

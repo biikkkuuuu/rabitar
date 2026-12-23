@@ -1,12 +1,11 @@
 # STATE.md — Rabitar
 
-**Current Phase:** Phase 1.7 Complete — All Frontend UI Verified (5/5 by `gsd-verifier`)  
+**Current Phase:** Phase 1.8 Complete — Polished 18dp Cards, Clean Auth & Zero Flash (Verified 6/6 by `gsd-verifier`)  
 **Last updated:** 2026-12-23
 
 ## Recent Decisions
-- Completed GSD Phase 1.7 via `gsd-planner` → `gsd-executor` (commits `12c8e91`, `935145f`) → `gsd-verifier` (`5/5` must-haves passed).
-- Added real `ActivityResultContracts.OpenDocument` PDF/DOCX/DOC picker in `OnboardingFlowScreen.kt` with `OpenableColumns.DISPLAY_NAME` extraction.
-- Added `Support` modal (`Bug` / `Feedback` / `Other`, inline validation, `DesignSystem.kt` tokens) in `ProfileScreen.kt`.
+- Completed GSD Phase 1.8 via `gsd-planner` → `gsd-executor` (commits `84f3ed9`, `acd83be`) → `gsd-verifier` (`6/6` must-haves passed).
+- Eliminated `EntryStage` white flash in `MainActivity.kt`, switched `CardShape` to `18.dp`, `AppTextField` to `14.dp`, redesigned `SignUpScreen.kt` cleanly without outer card, and unified `AutoApplySheet.kt` icons/padding.
 
 ## Next Action
-- Test complete UI on device, then start Phase 2 (`/plan 2` for Firebase Auth, Firestore, and encrypted CV storage).
+- Test Phase 1.8 on phone, then start Phase 2 (`/plan 2` for Firebase Auth, Firestore, and encrypted CV storage).

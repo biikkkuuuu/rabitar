@@ -21,6 +21,12 @@
 - [x] Added `Support` (`Bug` / `Feedback` / `Other`) modal in `ProfileScreen` using `DesignSystem.kt` (`CardShape`, `AppTextField`, `PrimaryButton`, `Spacing`)
 - [x] Verified by `gsd-verifier` (`5/5` must-haves passed)
 
+## Phase 1.8: Zero White Flash, 18dp Sleek Cards & Clean Auth — COMPLETED
+- [x] Eliminated white flash on `EntryStage` transitions in `MainActivity.kt` (root background container + clean `fadeIn`/`fadeOut`)
+- [x] Updated `CardShape` in `Shape.kt` from `28.dp` to sleek `18.dp` across the entire app and switched `AppTextField` to `14.dp`
+- [x] Redesigned `SignUpScreen.kt` (cardless form on background, centered Rabitar badge, clean Register/Sign In) and polished `AutoApplySheet` (`CircleShape` `AppIconTile`s + `Spacing.lg` top padding)
+- [x] Verified by `gsd-verifier` (`6/6` must-haves passed)
+
 ## Phase 1.6: Smooth Tinder Swipe & Final UI Polish — COMPLETED
 - [x] Upgraded `SwipeableJobDeck` in `Components.kt` to 1:1 `Animatable` + `VelocityTracker` physics (zero finger lag during drag, spring snap-back, velocity fly-off, `MATCH · APPLY` AA contrast fix)
 - [x] Wired `Show link` on `HomeScreen` to `JobDetailScreen` and added `Recruiter Visibility` & `Account` sheets in `ProfileScreen`
@@ -30,6 +36,12 @@
 - [x] Added `ActivityResultContracts.OpenDocument` (PDF/DOCX/DOC) file picker in `OnboardingFlowScreen` with real filename display & cancel-safe state
 - [x] Added `Support` (`Bug` / `Feedback` / `Other`) modal in `ProfileScreen` using `DesignSystem.kt` (`CardShape`, `AppTextField`, `PrimaryButton`, `Spacing`)
 - [x] Verified by `gsd-verifier` (`5/5` must-haves passed)
+
+## Phase 1.8: Zero White Flash, 18dp Sleek Cards & Clean Auth — COMPLETED
+- [x] Eliminated white flash on `EntryStage` transitions in `MainActivity.kt` (root background container + clean `fadeIn`/`fadeOut`)
+- [x] Updated `CardShape` in `Shape.kt` from `28.dp` to sleek `18.dp` across the entire app and switched `AppTextField` to `14.dp`
+- [x] Redesigned `SignUpScreen.kt` (cardless form on background, centered Rabitar badge, clean Register/Sign In) and polished `AutoApplySheet` (`CircleShape` `AppIconTile`s + `Spacing.lg` top padding)
+- [x] Verified by `gsd-verifier` (`6/6` must-haves passed)
 
 ## Phase 2: Firebase Auth, Storage & Security — PENDING
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage

@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,7 +26,6 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.theme.CardShape
-import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.Spacing
 
@@ -50,7 +47,7 @@ fun AutoApplySheet(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(start = 20.dp, end = 20.dp, top = Spacing.lg, bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Top Bar (< Back + Set up Auto apply)
@@ -77,11 +74,11 @@ fun AutoApplySheet(
             fontSize = 14.sp
         )
 
-        // Checklist Card (CardShape 28dp + AppIconTile)
+        // Checklist Card (CardShape 18dp + AppIconTile)
         Surface(
             shape = CardShape,
             color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline)
+            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -91,15 +88,10 @@ fun AutoApplySheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Description, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(20.dp))
-                    }
+                    AppIconTile(
+                        icon = Icons.Rounded.Description,
+                        contentDescription = null
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Your resume", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text("${profile.resumeName} · on file", color = colors.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -116,15 +108,10 @@ fun AutoApplySheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.MailOutline, contentDescription = null, tint = Color(0xFFEA4335), modifier = Modifier.size(20.dp))
-                    }
+                    AppIconTile(
+                        icon = Icons.Rounded.MailOutline,
+                        contentDescription = null
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Your Gmail", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         Text(
@@ -178,7 +165,7 @@ fun AutoApplySheet(
         Surface(
             shape = CardShape,
             color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline)
+            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
         ) {
             Column(
                 modifier = Modifier

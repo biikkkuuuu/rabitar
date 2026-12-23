@@ -1,9 +1,9 @@
 package com.rabitar.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -11,29 +11,32 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.rabitar.app.R
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.SecondaryButton
 import com.rabitar.app.ui.components.SegmentedPillBar
-import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.RabitarTheme
 import com.rabitar.app.ui.theme.Spacing
 
@@ -123,11 +126,33 @@ fun SignUpScreen(
             }
         }
 
-        Text(
-            text = if (isRegister) "Create account" else "Welcome back",
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.onBackground
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(colors.secondary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.WorkOutline,
+                    contentDescription = stringResource(R.string.app_name),
+                    tint = colors.onSecondary,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            Text(
+                text = if (isRegister) "Create account" else "Welcome back",
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onBackground,
+                textAlign = TextAlign.Center
+            )
+        }
 
         SegmentedPillBar(
             labels = listOf("Register", "Sign In"),
@@ -141,115 +166,109 @@ fun SignUpScreen(
             }
         )
 
-        Surface(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            shape = CardShape,
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline)
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
-                if (isRegister) {
-                    AppTextField(
-                        value = fullName,
-                        onValueChange = {
-                            fullName = it
-                            if (nameError != null) nameError = null
-                        },
-                        label = "Full name",
-                        placeholder = "Vikash Rana",
-                        errorMessage = nameError,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
-
+            if (isRegister) {
                 AppTextField(
-                    value = email,
+                    value = fullName,
                     onValueChange = {
-                        email = it
-                        if (emailError != null) emailError = null
+                        fullName = it
+                        if (nameError != null) nameError = null
                     },
-                    label = "Email",
-                    placeholder = "you@domain.com",
-                    errorMessage = emailError,
+                    label = "Full name",
+                    placeholder = "Vikash Rana",
+                    errorMessage = nameError,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
+                        capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Next
                     )
                 )
+            }
 
-                if (isRegister) {
-                    AppTextField(
-                        value = phone,
-                        onValueChange = { input ->
-                            val filtered = input.filter { it.isDigit() }.take(10)
-                            phone = filtered
-                            if (phoneError != null) phoneError = null
-                        },
-                        label = "Mobile number",
-                        placeholder = "9876543210",
-                        errorMessage = phoneError,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Phone,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-                }
+            AppTextField(
+                value = email,
+                onValueChange = {
+                    email = it
+                    if (emailError != null) emailError = null
+                },
+                label = "Email",
+                placeholder = "you@domain.com",
+                errorMessage = emailError,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next
+                )
+            )
 
+            if (isRegister) {
                 AppTextField(
-                    value = password,
-                    onValueChange = {
-                        password = it
-                        if (passwordError != null) passwordError = null
+                    value = phone,
+                    onValueChange = { input ->
+                        val filtered = input.filter { it.isDigit() }.take(10)
+                        phone = filtered
+                        if (phoneError != null) phoneError = null
                     },
-                    label = "Password",
-                    placeholder = "Minimum 8 characters",
-                    errorMessage = passwordError,
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(
-                            onClick = { showPassword = !showPassword },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = if (showPassword) "Hide password" else "Show password",
-                                tint = colors.onSurfaceVariant
-                            )
-                        }
-                    },
+                    label = "Mobile number",
+                    placeholder = "9876543210",
+                    errorMessage = phoneError,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { submit() })
-                )
-
-                Spacer(modifier = Modifier.height(Spacing.xs))
-
-                PrimaryButton(
-                    text = if (isRegister) "Register & continue" else "Sign in",
-                    onClick = { submit() }
-                )
-
-                SecondaryButton(
-                    text = "Continue with Google",
-                    onClick = {
-                        onSignUpSuccess(
-                            fullName.trim().ifBlank { "Vikash Rana" },
-                            email.trim().ifBlank { "vikash@rabitar.app" },
-                            phone.trim()
-                        )
-                    }
+                        keyboardType = KeyboardType.Phone,
+                        imeAction = ImeAction.Next
+                    )
                 )
             }
+
+            AppTextField(
+                value = password,
+                onValueChange = {
+                    password = it
+                    if (passwordError != null) passwordError = null
+                },
+                label = "Password",
+                placeholder = "Minimum 8 characters",
+                errorMessage = passwordError,
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(
+                        onClick = { showPassword = !showPassword },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = if (showPassword) "Hide password" else "Show password",
+                            tint = colors.onSurfaceVariant
+                        )
+                    }
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { submit() })
+            )
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            PrimaryButton(
+                text = if (isRegister) "Register & continue" else "Sign in",
+                onClick = { submit() }
+            )
+
+            SecondaryButton(
+                text = "Continue with Google",
+                onClick = {
+                    onSignUpSuccess(
+                        fullName.trim().ifBlank { "Vikash Rana" },
+                        email.trim().ifBlank { "vikash@rabitar.app" },
+                        phone.trim()
+                    )
+                }
+            )
         }
     }
 }

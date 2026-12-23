@@ -1,15 +1,19 @@
 package com.rabitar.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -18,8 +22,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
@@ -45,6 +53,10 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
     val fillingCount = JobRepository.applications.count { it.stage == "Filling" }
     var showWhatsAppModal by remember { mutableStateOf(false) }
     var showResumeVersionsSheet by remember { mutableStateOf(false) }
+    var isRecruiterVisible by rememberSaveable { mutableStateOf(true) }
+    var showRecruiterVisibilityModal by remember { mutableStateOf(false) }
+    var showAccountModal by remember { mutableStateOf(false) }
+    var selectedLegalItem by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier
@@ -203,7 +215,11 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         "${profile.preferredCvFormat} CV · ${JobRepository.resumeVersions.size} versions"
                     ) { showResumeVersionsSheet = true }
                     HorizontalDivider(color = colors.outline)
-                    PreferenceRow(Icons.Rounded.Visibility, "Recruiter Visibility", "Public") {}
+                    PreferenceRow(
+                        Icons.Rounded.Visibility,
+                        "Recruiter Visibility",
+                        if (isRecruiterVisible) "Public" else "Hidden"
+                    ) { showRecruiterVisibilityModal = true }
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
                         Icons.Rounded.MailOutline,
@@ -240,7 +256,10 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                 ) {
                     PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help & feedback") {}
                     HorizontalDivider(color = colors.outline)
-                    PreferenceRow(Icons.Rounded.Security, "Account", "Privacy & legal") {}
+                    PreferenceRow(Icons.Rounded.Security, "Account", "Privacy & legal") {
+                        selectedLegalItem = null
+                        showAccountModal = true
+                    }
                 }
             }
         }
@@ -371,6 +390,255 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
             }
         }
     }
+
+    // Recruiter Visibility toggle modal
+    if (showRecruiterVisibilityModal) {
+        BackHandler { showRecruiterVisibilityModal = false }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(RabitarDark.copy(alpha = 0.55f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { showRecruiterVisibilityModal = false },
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .padding(horizontal = Spacing.xl)
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {},
+                shape = CardShape,
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Recruiter visibility",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = Spacing.sm)
+                        )
+                        AppIconTile(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            onClick = { showRecruiterVisibilityModal = false }
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(CardShape)
+                            .background(colors.surfaceVariant)
+                            .clickable { isRecruiterVisible = !isRecruiterVisible }
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                        ) {
+                            Text(
+                                text = "Public profile",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.onSurface
+                            )
+                            Text(
+                                text = if (isRecruiterVisible) {
+                                    "Recruiters can find your profile."
+                                } else {
+                                    "Only roles you apply to see you."
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = isRecruiterVisible,
+                            onCheckedChange = { isRecruiterVisible = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onPrimary,
+                                checkedTrackColor = colors.primary,
+                                uncheckedThumbColor = colors.onSurfaceVariant,
+                                uncheckedTrackColor = colors.surface,
+                                uncheckedBorderColor = colors.outline
+                            )
+                        )
+                    }
+
+                    PrimaryButton(
+                        text = "Done",
+                        onClick = { showRecruiterVisibilityModal = false }
+                    )
+                }
+            }
+        }
+    }
+
+    // Account (Privacy & legal) modal
+    if (showAccountModal) {
+        val legalItems = listOf(
+            "Privacy Policy" to "Your profile and CV stay on this device until cloud sync is enabled.",
+            "Terms of Service" to "Applications and outreach are drafted for review and sent only after your approval.",
+            "Data & CV Storage" to "Master and tailored CV versions are currently stored locally on this phone."
+        )
+        BackHandler { showAccountModal = false }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(RabitarDark.copy(alpha = 0.55f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { showAccountModal = false },
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .padding(horizontal = Spacing.xl)
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {},
+                shape = CardShape,
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Account",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = Spacing.sm)
+                        )
+                        AppIconTile(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            onClick = { showAccountModal = false }
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CardShape)
+                            .background(colors.surfaceVariant)
+                            .padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Text(
+                            text = profile.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
+                        )
+                        Text(
+                            text = profile.email,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = CardShape,
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.outline)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            legalItems.forEachIndexed { index, (title, summary) ->
+                                val expanded = selectedLegalItem == title
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .clickable {
+                                                selectedLegalItem = if (expanded) null else title
+                                            }
+                                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = colors.onSurface,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(end = Spacing.sm)
+                                        )
+                                        Icon(
+                                            imageVector = if (expanded) {
+                                                Icons.Rounded.KeyboardArrowUp
+                                            } else {
+                                                Icons.Rounded.KeyboardArrowDown
+                                            },
+                                            contentDescription = if (expanded) "Collapse" else "Expand",
+                                            tint = colors.onSurfaceVariant
+                                        )
+                                    }
+                                    if (expanded) {
+                                        Text(
+                                            text = summary,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.onSurfaceVariant,
+                                            modifier = Modifier.padding(
+                                                start = Spacing.lg,
+                                                end = Spacing.lg,
+                                                bottom = Spacing.md
+                                            )
+                                        )
+                                    }
+                                }
+                                if (index < legalItems.lastIndex) {
+                                    HorizontalDivider(color = colors.outline)
+                                }
+                            }
+                        }
+                    }
+
+                    PrimaryButton(
+                        text = "Done",
+                        onClick = { showAccountModal = false }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -462,6 +730,7 @@ private fun PreferenceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

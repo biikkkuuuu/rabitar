@@ -59,6 +59,7 @@ fun HomeScreen(
     onOpenAutoApply: (Job) -> Unit,
     onOpenReferrals: () -> Unit,
     onOpenBatchJobs: () -> Unit,
+    onOpenJobDetail: (Job) -> Unit = {},
     onOpenConnectGmail: () -> Unit,
     filters: JobFilters = JobFilters(),
     onFiltersChange: (JobFilters) -> Unit = {},
@@ -275,7 +276,7 @@ fun HomeScreen(
                                     activeFillingJobId = activeFilling?.jobId,
                                     onSwipeMatch = { job -> onOpenAutoApply(job) },
                                     onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
-                                    onShowLink = { onOpenBatchJobs() },
+                                    onShowLink = { jobs.firstOrNull()?.let(onOpenJobDetail) },
                                     onReferral = onOpenReferrals,
                                     onResetDeck = { JobRepository.resetDeck() }
                                 )

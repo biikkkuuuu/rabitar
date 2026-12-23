@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
                                                 },
                                                 onOpenReferrals = { currentTab = RabitarTab.Referrals },
                                                 onOpenBatchJobs = { showBatchSheet = true },
+                                                onOpenJobDetail = { job -> detailJobId = job.id },
                                                 onOpenConnectGmail = { showConnectGmail = true },
                                                 filters = jobFilters,
                                                 onFiltersChange = { jobFilters = it },

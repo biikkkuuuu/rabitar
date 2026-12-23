@@ -519,10 +519,8 @@ fun SwipeableJobDeck(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .graphicsLayer {
-                        translationX = offsetX.value
-                        rotationZ = (offsetX.value / dismissThresholdPx * 12f).coerceIn(-12f, 12f)
-                    }
+                    // Keep pointerInput in untransformed parent coordinates so outer graphicsLayer
+                    // -translationX / inverse rotationZ matrices do not corrupt VelocityTracker or dragAmount.
                     .pointerInput(topJob.id, flyOffTargetPx) {
                         detectHorizontalDragGestures(
                             onDragStart = {
@@ -599,6 +597,10 @@ fun SwipeableJobDeck(
                                 }
                             }
                         )
+                    }
+                    .graphicsLayer {
+                        translationX = offsetX.value
+                        rotationZ = (offsetX.value / dismissThresholdPx * 12f).coerceIn(-12f, 12f)
                     }
             ) {
                 RabitarJobCard(

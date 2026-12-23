@@ -58,6 +58,7 @@ private enum class RabitarTab(@DrawableRes val iconRes: Int, val label: String) 
 
 private enum class EntryStage {
     Welcome,
+    SignUp,
     QuestionsAndResume,
     Main
 }
@@ -104,8 +105,31 @@ class MainActivity : ComponentActivity() {
                     when (stage) {
                         EntryStage.Welcome -> {
                             OnboardingScreen(
-                                onGetStarted = { entryStage = EntryStage.QuestionsAndResume }
+                                onGetStarted = { entryStage = EntryStage.SignUp }
                             )
+                        }
+
+                        EntryStage.SignUp -> {
+                            BackHandler { entryStage = EntryStage.Welcome }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.background)
+                                    .statusBarsPadding()
+                                    .navigationBarsPadding()
+                            ) {
+                                SignUpScreen(
+                                    onBack = { entryStage = EntryStage.Welcome },
+                                    onSignUpSuccess = { fullName, email ->
+                                        JobRepository.userProfile = JobRepository.userProfile.copy(
+                                            name = fullName,
+                                            email = email
+                                        )
+                                        entryStage = EntryStage.QuestionsAndResume
+                                    },
+                                    onSkip = { entryStage = EntryStage.QuestionsAndResume }
+                                )
+                            }
                         }
 
                         EntryStage.QuestionsAndResume -> {

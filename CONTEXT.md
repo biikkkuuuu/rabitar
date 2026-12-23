@@ -20,6 +20,6 @@ Use this file to keep architecture, UI, and product decisions consistent across 
 9. **Full Tracking:** Applications, referrals, and resume version history.
 
 ## Strict UI & Design Rules
-- **Clean, Native Craft:** Follow `ui-ux-pro-max` (`pro-rules.md`) and `ui-skills` (`baseline-ui`) — `>=48dp` touch targets, `>=4.5:1` contrast, `tabular-nums`, no unnecessary gradients, custom thin-stroke bottom nav icons.
+- **Clean, Native Craft:** Follow `ui-ux-designer` (`.agents/skills/ui-ux-designer/SKILL.md`), `ui-ux-pro-max` (`pro-rules.md`), and `ui-skills` (`baseline-ui`) on every UI task — `>=48dp` touch targets, `>=4.5:1` contrast, `tabular-nums`, no unnecessary gradients, custom thin-stroke bottom nav icons.
 - **Unified Light & Dark Modes:** Every screen uses `MaterialTheme.colorScheme` tokens (`Theme.kt`) with crisp `1dp` outline borders in Dark Mode (`#151513` bg, `#1E1F1D` surface, `#2E302C` outline).
 - **Current Phase:** Finalize Android UI & client-side AI chat before building backend services.

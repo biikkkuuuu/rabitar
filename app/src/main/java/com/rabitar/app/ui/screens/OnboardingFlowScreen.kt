@@ -2,11 +2,9 @@ package com.rabitar.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.UploadFile
@@ -18,14 +16,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.RabitarLogoHeader
+import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarGreen
+import com.rabitar.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -90,9 +91,9 @@ fun OnboardingFlowScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = Spacing.xl),
+            contentPadding = PaddingValues(top = Spacing.md, bottom = Spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             // Q1: Work Type
             item {
@@ -195,10 +196,10 @@ fun OnboardingFlowScreen(
                 item {
                     when {
                         !isParsing && !isParsed -> {
-                            DashedCard(onClick = { isParsing = true }) {
+                            DashedCard(cornerRadius = 28.dp, onClick = { isParsing = true }) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.UploadFile,
@@ -206,17 +207,16 @@ fun OnboardingFlowScreen(
                                         tint = colors.onSurface,
                                         modifier = Modifier.size(26.dp)
                                     )
-                                    Column {
+                                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                                         Text(
                                             text = "Add your resume",
                                             color = colors.onSurface,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 15.sp
+                                            style = MaterialTheme.typography.titleMedium
                                         )
                                         Text(
                                             text = "PDF or DOCX",
                                             color = colors.onSurfaceVariant,
-                                            fontSize = 13.sp
+                                            style = MaterialTheme.typography.bodyMedium
                                         )
                                     }
                                 }
@@ -227,31 +227,30 @@ fun OnboardingFlowScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(CardShape)
                                     .background(colors.surface)
-                                    .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                                    .padding(18.dp)
+                                    .border(1.dp, colors.outline, CardShape)
+                                    .padding(Spacing.lg)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                                 ) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(24.dp),
                                         strokeWidth = 2.5.dp,
                                         color = colors.primary
                                     )
-                                    Column {
+                                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                                         Text(
                                             text = JobRepository.userProfile.resumeName,
                                             color = colors.onSurface,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 14.sp
+                                            style = MaterialTheme.typography.titleMedium
                                         )
                                         Text(
                                             text = parseStatus,
                                             color = colors.onSurfaceVariant,
-                                            fontSize = 13.sp
+                                            style = MaterialTheme.typography.bodyMedium
                                         )
                                     }
                                 }
@@ -259,23 +258,23 @@ fun OnboardingFlowScreen(
                         }
 
                         else -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(20.dp))
+                                        .clip(CardShape)
                                         .background(colors.surface)
-                                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                                        .padding(16.dp)
+                                        .border(1.dp, colors.outline, CardShape)
+                                        .padding(Spacing.lg)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .size(28.dp)
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(PillShape)
                                                 .background(RabitarGreen.copy(alpha = 0.2f)),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -286,46 +285,43 @@ fun OnboardingFlowScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
-                                        Column {
+                                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                                             Text(
                                                 text = JobRepository.userProfile.resumeName,
                                                 color = colors.onSurface,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp
+                                                style = MaterialTheme.typography.titleMedium
                                             )
                                             Text(
                                                 text = "Read it. Here's what stood out:",
                                                 color = colors.onSurfaceVariant,
-                                                fontSize = 12.sp
+                                                style = MaterialTheme.typography.labelMedium
                                             )
                                         }
                                     }
                                 }
 
-                                DashedCard {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                DashedCard(cornerRadius = 28.dp) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                         Text(
                                             text = "What stood out on your resume",
                                             color = colors.onSurfaceVariant,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium
+                                            style = MaterialTheme.typography.labelMedium
                                         )
                                         FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                                         ) {
                                             JobRepository.userProfile.skills.forEach { skill ->
                                                 Box(
                                                     modifier = Modifier
-                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .clip(PillShape)
                                                         .background(colors.surfaceVariant)
-                                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                                        .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                                                 ) {
                                                     Text(
                                                         text = skill,
                                                         color = colors.onSurface,
-                                                        fontSize = 13.sp,
-                                                        fontWeight = FontWeight.Medium
+                                                        style = MaterialTheme.typography.labelMedium
                                                     )
                                                 }
                                             }
@@ -333,22 +329,10 @@ fun OnboardingFlowScreen(
                                     }
                                 }
 
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(52.dp)
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(colors.primary)
-                                        .clickable { onFinished() },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "Continue",
-                                        color = colors.onPrimary,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
+                                PrimaryButton(
+                                    text = "Continue",
+                                    onClick = onFinished
+                                )
                             }
                         }
                     }
@@ -364,27 +348,16 @@ private fun OptionChipGrid(
     options: List<String>,
     onSelect: (String) -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         options.forEach { option ->
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.surface)
-                    .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                    .clickable { onSelect(option) }
-                    .padding(horizontal = 16.dp, vertical = 11.dp)
-            ) {
-                Text(
-                    text = option,
-                    color = colors.onSurface,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            RabitarFilterChip(
+                label = option,
+                selected = false,
+                onClick = { onSelect(option) }
+            )
         }
     }
 }

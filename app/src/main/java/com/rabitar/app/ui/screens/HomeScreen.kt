@@ -28,18 +28,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabitar.app.R
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.ChatBubble
+import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.RabitarFilterChip
+import com.rabitar.app.ui.components.StateMessageBox
 import com.rabitar.app.ui.components.SwipeableJobDeck
+import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
@@ -57,7 +62,9 @@ fun HomeScreen(
     onOpenConnectGmail: () -> Unit,
     filters: JobFilters = JobFilters(),
     onFiltersChange: (JobFilters) -> Unit = {},
-    onOpenFilters: () -> Unit = {}
+    onOpenFilters: () -> Unit = {},
+    uiLoadState: UiLoadState = UiLoadState.Content,
+    onRetry: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val allDeckJobs = JobRepository.activeDeckJobs
@@ -245,18 +252,35 @@ fun HomeScreen(
                     }
                 }
 
-                // Tinder-style Swipeable Job Deck
+                // Tinder-style Swipeable Job Deck (or Loading/Empty/Error/Offline state)
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SwipeableJobDeck(
-                            jobs = jobs,
-                            activeFillingJobId = activeFilling?.jobId,
-                            onSwipeMatch = { job -> onOpenAutoApply(job) },
-                            onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
-                            onShowLink = { onOpenBatchJobs() },
-                            onReferral = onOpenReferrals,
-                            onResetDeck = { JobRepository.resetDeck() }
-                        )
+                        when {
+                            uiLoadState != UiLoadState.Content -> {
+                                DataStateView(
+                                    state = uiLoadState,
+                                    onRetry = onRetry
+                                )
+                            }
+                            jobs.isEmpty() && allDeckJobs.isNotEmpty() -> {
+                                StateMessageBox(
+                                    message = stringResource(R.string.state_empty),
+                                    actionLabel = "Reset filters",
+                                    onAction = { onFiltersChange(JobFilters()) }
+                                )
+                            }
+                            else -> {
+                                SwipeableJobDeck(
+                                    jobs = jobs,
+                                    activeFillingJobId = activeFilling?.jobId,
+                                    onSwipeMatch = { job -> onOpenAutoApply(job) },
+                                    onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
+                                    onShowLink = { onOpenBatchJobs() },
+                                    onReferral = onOpenReferrals,
+                                    onResetDeck = { JobRepository.resetDeck() }
+                                )
+                            }
+                        }
 
                         Row(
                             modifier = Modifier

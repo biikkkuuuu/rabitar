@@ -361,6 +361,79 @@ fun BottomBar(
     }
 }
 
+enum class UiLoadState {
+    Content,
+    Loading,
+    Empty,
+    Error,
+    Offline
+}
+
+@Composable
+fun DataStateView(
+    state: UiLoadState,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    emptyMessage: String = stringResource(R.string.state_empty),
+    emptyActionLabel: String? = null,
+    onEmptyAction: (() -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    when (state) {
+        UiLoadState.Content -> Unit
+        UiLoadState.Loading -> {
+            Surface(
+                modifier = modifier.fillMaxWidth(),
+                shape = CardShape,
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = colors.primary
+                    )
+                    Text(
+                        text = "Loading...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        UiLoadState.Empty -> {
+            StateMessageBox(
+                message = emptyMessage,
+                actionLabel = emptyActionLabel,
+                onAction = onEmptyAction,
+                modifier = modifier
+            )
+        }
+        UiLoadState.Error -> {
+            StateMessageBox(
+                message = stringResource(R.string.state_error),
+                actionLabel = stringResource(R.string.action_retry),
+                onAction = onRetry,
+                modifier = modifier
+            )
+        }
+        UiLoadState.Offline -> {
+            StateMessageBox(
+                message = stringResource(R.string.state_offline),
+                actionLabel = stringResource(R.string.action_retry),
+                onAction = onRetry,
+                modifier = modifier
+            )
+        }
+    }
+}
+
 @Composable
 fun StateMessageBox(
     message: String,

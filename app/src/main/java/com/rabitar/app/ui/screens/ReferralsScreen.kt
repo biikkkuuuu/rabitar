@@ -21,14 +21,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabitar.app.R
 import com.rabitar.app.data.model.OutreachPersona
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SegmentedPillBar
+import com.rabitar.app.ui.components.StateMessageBox
+import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
@@ -36,7 +41,10 @@ import com.rabitar.app.ui.theme.RabitarLimeSoft
 import com.rabitar.app.ui.theme.Spacing
 
 @Composable
-fun ReferralsScreen() {
+fun ReferralsScreen(
+    uiLoadState: UiLoadState = UiLoadState.Content,
+    onRetry: () -> Unit = {}
+) {
     val colors = MaterialTheme.colorScheme
     var selectedSegment by remember { mutableIntStateOf(0) } // 0=Ready, 1=In progress, 2=Sent
 
@@ -124,19 +132,16 @@ fun ReferralsScreen() {
             )
         }
 
-        if (visible.isEmpty()) {
+        if (uiLoadState != UiLoadState.Content) {
             item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(CardShape)
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, CardShape)
-                        .padding(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                ) {
-                    Text("Nothing ready to send", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                }
+                DataStateView(
+                    state = uiLoadState,
+                    onRetry = onRetry
+                )
+            }
+        } else if (visible.isEmpty()) {
+            item {
+                StateMessageBox(message = stringResource(R.string.state_empty))
             }
         } else {
             items(visible, key = { it.id }) { draft ->

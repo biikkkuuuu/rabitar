@@ -21,6 +21,7 @@
 
 ## Phase 3: Hybrid AI Router & Live Scrapers — PENDING
 - Traditional matching + hosted free models + selective paid APIs; India + Global job ingestion
+- Reference architectures to adapt: `career-ops-hq/career-ops` (company map, portal scrapers, 1–5 scoring rubric) & `ai-job-search-dev/ai-job-search` (multi-agent CV critic loop, prompt-injection defense)
 
 ## Phase 4: Outreach Submission, Telegram Bot & Play Store Launch — PENDING
 - Gmail OAuth submission, Telegram bot alerts, Play Console `.aab` release

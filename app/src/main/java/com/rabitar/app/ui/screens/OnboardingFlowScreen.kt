@@ -1,5 +1,11 @@
 package com.rabitar.app.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -16,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.ChatBubble
@@ -29,11 +37,49 @@ import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
+private val ResumeMimeTypes = arrayOf(
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword"
+)
+
+private fun queryDisplayName(context: Context, uri: Uri): String? {
+    return try {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (nameIndex >= 0 && cursor.moveToFirst()) {
+                cursor.getString(nameIndex)?.trim()?.takeIf { it.isNotEmpty() }
+            } else {
+                null
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun resolveResumeFileName(context: Context, uri: Uri): String {
+    return queryDisplayName(context, uri)
+        ?: uri.lastPathSegment
+            ?.substringAfterLast('/')
+            ?.substringAfterLast(':')
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        ?: "resume_document"
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingFlowScreen(
     onFinished: () -> Unit
 ) {
+    val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var step by remember { mutableIntStateOf(0) }
     var workType by remember { mutableStateOf("") }
@@ -44,10 +90,24 @@ fun OnboardingFlowScreen(
     var isParsing by remember { mutableStateOf(false) }
     var isParsed by remember { mutableStateOf(false) }
     var parseStatus by remember { mutableStateOf("Reading it...") }
+    var pickerMessage by remember { mutableStateOf<String?>(null) }
+
+    val resumePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) {
+            pickerMessage = "No file selected. Tap to choose a PDF or DOCX."
+            return@rememberLauncherForActivityResult
+        }
+        val resolvedName = resolveResumeFileName(context, uri)
+        pickerMessage = null
+        JobRepository.userProfile = JobRepository.userProfile.copy(resumeName = resolvedName)
+        isParsing = true
+    }
 
     val listState = rememberLazyListState()
 
-    LaunchedEffect(step, isParsing, isParsed) {
+    LaunchedEffect(step, isParsing, isParsed, pickerMessage) {
         val last = listState.layoutInfo.totalItemsCount - 1
         if (last >= 0) {
             listState.animateScrollToItem(last)
@@ -196,29 +256,50 @@ fun OnboardingFlowScreen(
                 item {
                     when {
                         !isParsing && !isParsed -> {
-                            DashedCard(cornerRadius = 28.dp, onClick = { isParsing = true }) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.UploadFile,
-                                        contentDescription = "Upload",
-                                        tint = colors.onSurface,
-                                        modifier = Modifier.size(26.dp)
-                                    )
-                                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                                        Text(
-                                            text = "Add your resume",
-                                            color = colors.onSurface,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                        Text(
-                                            text = "PDF or DOCX",
-                                            color = colors.onSurfaceVariant,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                                DashedCard(
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                                    cornerRadius = 28.dp,
+                                    onClick = {
+                                        pickerMessage = null
+                                        try {
+                                            resumePickerLauncher.launch(ResumeMimeTypes)
+                                        } catch (_: ActivityNotFoundException) {
+                                            pickerMessage = "No file picker available on this device."
+                                        }
                                     }
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.UploadFile,
+                                            contentDescription = null,
+                                            tint = colors.onSurface,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                                            Text(
+                                                text = "Add your resume",
+                                                color = colors.onSurface,
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
+                                            Text(
+                                                text = "PDF or DOCX",
+                                                color = colors.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                        }
+                                    }
+                                }
+                                val message = pickerMessage
+                                if (!message.isNullOrBlank()) {
+                                    Text(
+                                        text = message,
+                                        color = colors.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
                                 }
                             }
                         }
@@ -245,7 +326,9 @@ fun OnboardingFlowScreen(
                                         Text(
                                             text = JobRepository.userProfile.resumeName,
                                             color = colors.onSurface,
-                                            style = MaterialTheme.typography.titleMedium
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = parseStatus,
@@ -289,7 +372,9 @@ fun OnboardingFlowScreen(
                                             Text(
                                                 text = JobRepository.userProfile.resumeName,
                                                 color = colors.onSurface,
-                                                style = MaterialTheme.typography.titleMedium
+                                                style = MaterialTheme.typography.titleMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = "Read it. Here's what stood out:",

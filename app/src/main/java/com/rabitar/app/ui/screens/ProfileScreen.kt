@@ -170,8 +170,8 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val isDark = JobRepository.isDarkMode
-                        AppearancePill("Light", !isDark) { JobRepository.isDarkMode = false }
-                        AppearancePill("Dark", isDark) { JobRepository.isDarkMode = true }
+                        AppearancePill("Light", !isDark) { JobRepository.updateDarkMode(false) }
+                        AppearancePill("Dark", isDark) { JobRepository.updateDarkMode(true) }
                     }
                 }
             }

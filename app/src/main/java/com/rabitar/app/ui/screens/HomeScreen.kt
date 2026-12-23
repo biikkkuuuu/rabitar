@@ -15,6 +15,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
@@ -26,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.Job
@@ -49,12 +53,15 @@ fun HomeScreen(
     val jobs = JobRepository.jobs
     val activeFilling = JobRepository.activeFillingApp
     val chatMessages = JobRepository.chatMessages
+    val isAiTyping = JobRepository.isAiTyping
+    val scope = rememberCoroutineScope()
     var inputText by remember { mutableStateOf("") }
     var showChatSettings by remember { mutableStateOf(false) }
+    var apiKeyDraft by remember(JobRepository.geminiApiKey) { mutableStateOf(JobRepository.geminiApiKey) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(chatMessages.size) {
-        if (chatMessages.isNotEmpty()) {
+    LaunchedEffect(chatMessages.size, isAiTyping) {
+        if (chatMessages.isNotEmpty() || isAiTyping) {
             val last = listState.layoutInfo.totalItemsCount - 1
             if (last >= 0) listState.animateScrollToItem(last)
         }
@@ -306,6 +313,12 @@ fun HomeScreen(
                 items(chatMessages, key = { it.id }) { msg ->
                     ChatBubble(text = msg.text, isUser = msg.isUser)
                 }
+
+                if (isAiTyping) {
+                    item {
+                        ChatBubble(text = "Thinking...", isUser = false)
+                    }
+                }
             }
 
             // Bottom "Message Rabitar" AI Chat Composer
@@ -354,18 +367,27 @@ fun HomeScreen(
                                 color = colors.onSurface,
                                 fontSize = 14.sp
                             ),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(
+                                onSend = {
+                                    if (inputText.isNotBlank() && !isAiTyping) {
+                                        JobRepository.sendUserChat(inputText, scope)
+                                        inputText = ""
+                                    }
+                                }
+                            ),
                             cursorBrush = SolidColor(colors.primary),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    if (inputText.isNotBlank()) {
+                    if (inputText.isNotBlank() && !isAiTyping) {
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)
                                 .background(RabitarLime)
                                 .clickable {
-                                    JobRepository.sendUserChat(inputText)
+                                    JobRepository.sendUserChat(inputText, scope)
                                     inputText = ""
                                 },
                             contentAlignment = Alignment.Center
@@ -425,6 +447,48 @@ fun HomeScreen(
                         checked = JobRepository.notifyUpdates,
                         onCheckedChange = { JobRepository.notifyUpdates = it }
                     )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(colors.surfaceVariant)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Free AI Model (Gemini Key)",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = colors.onSurface
+                        )
+                        OutlinedTextField(
+                            value = apiKeyDraft,
+                            onValueChange = { apiKeyDraft = it },
+                            singleLine = true,
+                            placeholder = { Text("Paste free Gemini API key", fontSize = 12.sp) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(21.dp))
+                                .background(colors.primary)
+                                .clickable {
+                                    JobRepository.saveGeminiApiKey(apiKeyDraft)
+                                    showChatSettings = false
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Save AI Key",
+                                color = colors.onPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
                 }
             }
         }

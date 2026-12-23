@@ -4,16 +4,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rabitar.app.BuildConfig
+import com.rabitar.app.data.local.SessionManager
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.ChatMessage
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.model.ReferralDraft
 import com.rabitar.app.data.model.UserProfile
+import com.rabitar.app.data.remote.AiChatService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 object JobRepository {
+    private var session: SessionManager? = null
+
     var userProfile by mutableStateOf(UserProfile())
     var resumeUploaded by mutableStateOf(false)
     var isDarkMode by mutableStateOf(false)
+        private set
+    var geminiApiKey by mutableStateOf(BuildConfig.GEMINI_API_KEY)
+        private set
+    var isAiTyping by mutableStateOf(false)
+        private set
     var isGmailConnected by mutableStateOf(false)
     var notifyNewJobs by mutableStateOf(true)
     var notifyUpdates by mutableStateOf(true)
@@ -21,20 +33,52 @@ object JobRepository {
 
     val chatMessages = mutableStateListOf<ChatMessage>()
 
-    fun sendUserChat(prompt: String) {
-        val clean = prompt.trim()
-        if (clean.isEmpty()) return
-        chatMessages.add(ChatMessage("u_${chatMessages.size}", clean, isUser = true))
-
-        val lower = clean.lowercase()
-        val reply = when {
-            "hidden" in lower -> "Found 1 hidden direct-post role at Jstack (Bhopal) matching your Java/Python skills. Tap Auto apply on the card above!"
-            "remote" in lower || "intern" in lower -> "I found ${jobs.count { it.location.contains("Remote", true) }} remote roles matching your ${userProfile.skills.take(3).joinToString(", ")} stack. Tap '10 jobs for you' to batch-apply."
-            "resume" in lower || "skill" in lower -> "Your resume (${userProfile.resumeName}) highlights ${userProfile.skills.joinToString(", ")}. Match score is 92%+ on Android & Full-Stack internships."
-            "referral" in lower -> "You have ${referrals.size} referral drafts ready in the Referrals tab. Want me to customize one?"
-            else -> "Got it! I'm scanning LinkedIn, Internshala, and direct founder posts for \"$clean\". I'll ping you as soon as a 90%+ match drops."
+    fun initSession(sessionManager: SessionManager) {
+        session = sessionManager
+        isDarkMode = sessionManager.isDarkMode
+        val savedKey = sessionManager.geminiApiKey
+        if (savedKey.isNotBlank()) {
+            geminiApiKey = savedKey
         }
-        chatMessages.add(ChatMessage("a_${chatMessages.size}", reply, isUser = false))
+    }
+
+    fun updateDarkMode(enabled: Boolean) {
+        isDarkMode = enabled
+        session?.isDarkMode = enabled
+    }
+
+    fun saveGeminiApiKey(key: String) {
+        val trimmed = key.trim()
+        geminiApiKey = trimmed
+        session?.geminiApiKey = trimmed
+    }
+
+    fun sendUserChat(prompt: String, scope: CoroutineScope) {
+        val clean = prompt.trim()
+        if (clean.isEmpty() || isAiTyping) return
+
+        val priorHistory = chatMessages.toList()
+        chatMessages.add(ChatMessage("u_${chatMessages.size}", clean, isUser = true))
+        isAiTyping = true
+
+        scope.launch {
+            val result = AiChatService.chat(
+                apiKey = geminiApiKey,
+                userPrompt = clean,
+                profile = userProfile,
+                jobs = jobs.toList(),
+                history = priorHistory
+            )
+            isAiTyping = false
+            val replyText = result.getOrElse { err ->
+                if (err.message == "API_KEY_MISSING") {
+                    "Add your free Gemini API key in Chat Settings (top-right sliders) to chat with live AI."
+                } else {
+                    "Couldn't reach AI right now: ${err.message ?: "network error"}"
+                }
+            }
+            chatMessages.add(ChatMessage("a_${chatMessages.size}", replyText, isUser = false))
+        }
     }
 
     val jobs = mutableStateListOf(

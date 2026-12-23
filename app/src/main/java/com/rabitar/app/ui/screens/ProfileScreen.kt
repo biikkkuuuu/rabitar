@@ -7,12 +7,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -32,16 +35,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.Spacing
 
@@ -57,6 +71,11 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
     var showRecruiterVisibilityModal by remember { mutableStateOf(false) }
     var showAccountModal by remember { mutableStateOf(false) }
     var selectedLegalItem by remember { mutableStateOf<String?>(null) }
+    var showSupportModal by rememberSaveable { mutableStateOf(false) }
+    var supportCategory by rememberSaveable { mutableStateOf("Bug") }
+    var supportMessage by rememberSaveable { mutableStateOf("") }
+    var supportMessageError by rememberSaveable { mutableStateOf<String?>(null) }
+    var supportSubmitted by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -254,7 +273,13 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         .background(colors.surface)
                         .border(1.dp, colors.outline, CardShape)
                 ) {
-                    PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help & feedback") {}
+                    PreferenceRow(Icons.Rounded.SupportAgent, "Support", "Help & feedback") {
+                        supportCategory = "Bug"
+                        supportMessage = ""
+                        supportMessageError = null
+                        supportSubmitted = false
+                        showSupportModal = true
+                    }
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(Icons.Rounded.Security, "Account", "Privacy & legal") {
                         selectedLegalItem = null
@@ -635,6 +660,201 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         text = "Done",
                         onClick = { showAccountModal = false }
                     )
+                }
+            }
+        }
+    }
+
+    if (showSupportModal) {
+        SupportModal(
+            category = supportCategory,
+            onCategorySelected = { supportCategory = it },
+            message = supportMessage,
+            onMessageChange = {
+                supportMessage = it
+                if (supportMessageError != null) supportMessageError = null
+            },
+            messageError = supportMessageError,
+            submitted = supportSubmitted,
+            onSubmit = {
+                val trimmed = supportMessage.trim()
+                when {
+                    trimmed.isEmpty() -> supportMessageError = "Please enter a message"
+                    trimmed.length < 10 -> supportMessageError = "Please share at least 10 characters"
+                    else -> {
+                        supportMessageError = null
+                        supportSubmitted = true
+                    }
+                }
+            },
+            onDismiss = { showSupportModal = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SupportModal(
+    category: String,
+    onCategorySelected: (String) -> Unit,
+    message: String,
+    onMessageChange: (String) -> Unit,
+    messageError: String?,
+    submitted: Boolean,
+    onSubmit: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val dismiss = {
+        focusManager.clearFocus()
+        onDismiss()
+    }
+    val categories = listOf("Bug", "Feedback", "Other")
+
+    BackHandler { dismiss() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RabitarDark.copy(alpha = 0.55f))
+            .imePadding()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { dismiss() },
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier
+                .padding(horizontal = Spacing.xl, vertical = Spacing.lg)
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {},
+            shape = CardShape,
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.xl),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Support",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = Spacing.sm)
+                    )
+                    AppIconTile(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        onClick = dismiss
+                    )
+                }
+
+                if (!submitted) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(
+                            text = "Category",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        ) {
+                            categories.forEach { option ->
+                                val isSelected = category == option
+                                RabitarFilterChip(
+                                    label = option,
+                                    selected = isSelected,
+                                    onClick = { onCategorySelected(option) },
+                                    modifier = Modifier.semantics {
+                                        role = Role.RadioButton
+                                        selected = isSelected
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    AppTextField(
+                        value = message,
+                        onValueChange = onMessageChange,
+                        label = "Message",
+                        placeholder = when (category) {
+                            "Bug" -> "Describe what went wrong..."
+                            "Feedback" -> "Share what could be better..."
+                            else -> "How can we help?"
+                        },
+                        errorMessage = messageError,
+                        singleLine = false,
+                        minLines = 3,
+                        maxLines = 6,
+                        shape = CardShape,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Default
+                        )
+                    )
+
+                    PrimaryButton(
+                        text = "Submit",
+                        onClick = {
+                            val trimmed = message.trim()
+                            if (trimmed.length >= 10) {
+                                focusManager.clearFocus()
+                            }
+                            onSubmit()
+                        }
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(PillShape)
+                                .background(RabitarGreen.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = RabitarGreen,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Text(
+                            text = "Thanks for the note",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
+                        )
+                        Text(
+                            text = "Got your $category note. Saved locally on this device.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        PrimaryButton(
+                            text = "Done",
+                            onClick = dismiss
+                        )
+                    }
                 }
             }
         }

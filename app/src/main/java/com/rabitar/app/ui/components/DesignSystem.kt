@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
@@ -87,7 +88,10 @@ fun AppTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailingIcon: @Composable (() -> Unit)? = null
+    trailingIcon: @Composable (() -> Unit)? = null,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    shape: Shape = PillShape
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -113,7 +117,9 @@ fun AppTextField(
             },
             isError = !errorMessage.isNullOrBlank(),
             singleLine = singleLine,
-            shape = PillShape,
+            minLines = minLines,
+            maxLines = maxLines,
+            shape = shape,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = colors.primary,

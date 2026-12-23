@@ -9,6 +9,13 @@
 - Approval-First `AutoApplySheet` (`WHAT RECRUITERS GET` preview)
 - `TrackerScreen` (`1 of 1` quick question), `ReferralsScreen` (4 outreach personas), `ProfileScreen` (Stats, Light/Dark toggle, WhatsApp modal, Country CV & Version History)
 
+## Phase 1.5: Frontend Completion & Verification — COMPLETED
+- [x] Unified `OnboardingFlowScreen` onto `DesignSystem.kt` (`CardShape`, `PillShape`, `Spacing`)
+- [x] Added `SignUpScreen` (4-field validation + error messages + `AppTextField` + `PrimaryButton`)
+- [x] Added `FiltersScreen` & `JobDetailScreen` (`DesignSystem.kt` + 3 `@Preview`s each)
+- [x] Added `UiLoadState` & `DataStateView` (Loading, Empty, Error, Offline) on data screens
+- [x] Verified by `gsd-verifier` (`7/7` must-haves passed)
+
 ## Phase 2: Firebase Auth, Storage & Security — PENDING
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage
 

@@ -1,13 +1,12 @@
 # STATE.md — Rabitar
 
-**Current Phase:** Phase 1 Complete (UI Polish & GSD Setup)  
+**Current Phase:** Phase 1.5 Complete (Verified 7/7 by `gsd-verifier`)  
 **Last updated:** 2026-12-23
 
 ## Recent Decisions
-- Kept existing Light (`#F5F4F0`) and Dark (`#151513`) palette with minimal, non-verbose UI copy.
-- Added `BackHandler` in `MainActivity.kt` for clean sheet dismissal.
-- Integrated `AiChatService` (`gemini-2.5-flash`) with `SessionManager` persistence.
-- Installed `get-shit-done-for-antigravity` (`v1.6.0`); all 27 workflows, 12 skills, 5 subagents, 24 templates, and 8 scripts validated cleanly.
+- Completed GSD Phase 1.5 via `gsd-planner` → `gsd-executor` (commits `d877ec3`, `385fa37`, `cdec939`) → `gsd-verifier` (`7/7` must-haves passed).
+- Added `SignUpScreen`, `FiltersScreen`, `JobDetailScreen`, `UiLoadState`/`DataStateView`, and aligned `OnboardingFlowScreen` onto `DesignSystem.kt`.
+- Verified `.\gradlew.bat testDebugUnitTest assembleDebug` (`BUILD SUCCESSFUL`).
 
 ## Next Action
-- Finish final UI testing on phone or start Phase 2 (`/plan 2` for Firebase integration) when ready.
+- Test Phase 1.5 UI on device, then start Phase 2 (`/plan 2` for Firebase Auth, Firestore, and encrypted CV storage).

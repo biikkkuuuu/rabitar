@@ -24,11 +24,12 @@
 - [x] Home chat feed (`HomeScreen`) with swipeable job deck, `BatchJobsSheet`, `ConnectGmailSheet`, and live `Gemini 2.5 Flash` AI chat (`AiChatService`)
 - [x] Live Auto-Apply form-filling sheet (`AutoApplySheet`) + background mini progress bar
 - [x] 4-tab bottom navigation (`Home`, `Applications`, `Referrals`, `Profile`) with custom icons & directional slide transitions
-- [ ] **UI Polish for Master Features:**
-  - [ ] Global opportunity badges & filters (`India`, `Global`, `Visa Sponsored`, `Relocation`, `Fellowship`, `Remote`)
-  - [ ] Auto-Apply **Preview & User Approval** screen before submission
-  - [ ] Country-specific CV formatter & **Resume Version History** view
-  - [ ] Outreach persona selector (`Recruiter`, `HR`, `Hiring Manager`, `Referral`)
+- [x] **UI Polish for Master Features:**
+  - [x] Tinder-style swipeable match/skip job deck + accessible button alternatives
+  - [x] Global opportunity badges & filters (`India`, `Global`, `Visa Sponsored`, `Fellowship`)
+  - [x] Auto-Apply **Preview & User Approval** screen before submission
+  - [x] Country-specific CV formatter & **Resume Version History** view
+  - [x] Outreach persona selector (`Recruiter`, `HR`, `Hiring Manager`, `Referral`)
 
 ## Phase 2: Backend, Security & Storage
 - [ ] Firebase Auth + Access Control + Firestore Security Rules

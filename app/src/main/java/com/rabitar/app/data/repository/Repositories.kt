@@ -9,7 +9,9 @@ import com.rabitar.app.data.local.SessionManager
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.ChatMessage
 import com.rabitar.app.data.model.Job
+import com.rabitar.app.data.model.OutreachPersona
 import com.rabitar.app.data.model.ReferralDraft
+import com.rabitar.app.data.model.ResumeVersion
 import com.rabitar.app.data.model.UserProfile
 import com.rabitar.app.data.remote.AiChatService
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +34,133 @@ object JobRepository {
     var activeAutoApplyJobId by mutableStateOf<String?>(null)
 
     val chatMessages = mutableStateListOf<ChatMessage>()
+    val skippedJobIds = mutableStateListOf<String>()
+
+    val jobs = mutableStateListOf(
+        Job(
+            id = "1",
+            title = "iOS App Development Internship",
+            company = "Celer Commerce",
+            level = "Fresher",
+            type = "Internship",
+            location = "Remote, India",
+            regionTag = "India",
+            globalPerk = "Remote",
+            countryFormat = "India",
+            salary = "₹15K - ₹25K / Mo",
+            source = "On Internshala",
+            matchReason = "Your Java/Python basics will help you pick up Swift quickly in this internship.",
+            matchScore = 92,
+            isHiddenJob = false,
+            isFeatured = true,
+            isSaved = true,
+            totalQuestions = 7
+        ),
+        Job(
+            id = "2",
+            title = "Full Stack Developer Intern",
+            company = "Jstack",
+            level = "Fresher",
+            type = "Internship",
+            location = "Bhopal, India",
+            regionTag = "India",
+            globalPerk = "",
+            countryFormat = "India",
+            salary = "₹12K - ₹20K / Mo",
+            source = "Direct post",
+            matchReason = "Your knowledge of Java, Python and HTML/CSS aligns with the full-stack tasks.",
+            matchScore = 95,
+            isHiddenJob = true,
+            isFeatured = false,
+            isSaved = false,
+            totalQuestions = 5
+        ),
+        Job(
+            id = "3",
+            title = "Junior Android Engineer",
+            company = "NordStack GmbH",
+            level = "Junior",
+            type = "Full-time",
+            location = "Berlin, Germany",
+            regionTag = "Global",
+            globalPerk = "Visa Sponsored",
+            countryFormat = "EU",
+            salary = "€48K - €58K / Yr",
+            source = "Relocation",
+            matchReason = "Matches your Kotlin skills with full EU Blue Card visa sponsorship.",
+            matchScore = 89,
+            isHiddenJob = false,
+            isFeatured = true,
+            isSaved = false,
+            totalQuestions = 6
+        ),
+        Job(
+            id = "4",
+            title = "Open Source AI Fellowship",
+            company = "Foundry Labs",
+            level = "Fellow",
+            type = "Fellowship",
+            location = "London, UK",
+            regionTag = "Global",
+            globalPerk = "Fellowship",
+            countryFormat = "UK",
+            salary = "£3,200 / Mo",
+            source = "Direct post",
+            matchReason = "Python & backend fundamentals qualify you for the 12-week paid fellowship.",
+            matchScore = 91,
+            isHiddenJob = true,
+            isFeatured = false,
+            isSaved = false,
+            totalQuestions = 5
+        )
+    )
+
+    val applications = mutableStateListOf(
+        ApplicationItem("a1", "1", "Web Developer", "NexUX Tech", "Interview", "20 Aug", 7, 7, "v1.1 · India"),
+        ApplicationItem("a2", "3", "Junior Android Engineer", "NordStack GmbH", "Task", "12 Sep", 6, 6, "v1.2 · EU Europass")
+    )
+
+    val referrals = mutableStateListOf(
+        ReferralDraft(
+            id = "r1",
+            company = "Celer Commerce",
+            role = "iOS App Development Internship",
+            recipientHint = "Engineering Team at Celer Commerce",
+            messagesByPersona = mapOf(
+                OutreachPersona.Recruiter to "Hi! I applied for the iOS Internship at Celer Commerce. With my Java & Python foundation, I can ramp up on Swift fast—happy to share my tailored CV.",
+                OutreachPersona.HR to "Hello HR team, I'm excited about the iOS Internship opening at Celer Commerce. Attached my fresher resume tailored for your mobile stack.",
+                OutreachPersona.HiringManager to "Hi! Saw your team is building mobile commerce tools. My Kotlin/Java background aligns well—would love 5 mins to discuss the iOS intern role.",
+                OutreachPersona.Referral to "Hey! I noticed the iOS Internship at Celer Commerce. Would you be open to referring me if my profile looks like a fit?"
+            )
+        ),
+        ReferralDraft(
+            id = "r2",
+            company = "NordStack GmbH",
+            role = "Junior Android Engineer (Visa Sponsored)",
+            recipientHint = "Talent Partner at NordStack Berlin",
+            messagesByPersona = mapOf(
+                OutreachPersona.Recruiter to "Hello! I'm an Android/Kotlin developer interested in the Berlin Junior Android role (visa-sponsored). Sharing my EU-formatted CV.",
+                OutreachPersona.HR to "Hi HR Team, I'd love to be considered for the Junior Android Engineer role at NordStack with relocation support.",
+                OutreachPersona.HiringManager to "Hi! I build Jetpack Compose apps in Kotlin and would love to contribute to NordStack's Android product.",
+                OutreachPersona.Referral to "Hi! Reaching out regarding the Junior Android opening at NordStack Berlin—could you point me toward a referral?"
+            )
+        )
+    )
+
+    val resumeVersions = mutableStateListOf(
+        ResumeVersion("rv1", "v1.0 · Master", "General Tech Profile", "Master CV", "India", "Today"),
+        ResumeVersion("rv2", "v1.1 · Tailored", "iOS App Development Internship", "Celer Commerce", "India", "Today"),
+        ResumeVersion("rv3", "v1.2 · Europass", "Junior Android Engineer", "NordStack GmbH", "EU", "Today")
+    )
+
+    val activeDeckJobs: List<Job>
+        get() = jobs.filter { it.id !in skippedJobIds }
+
+    val activeFillingApp: ApplicationItem?
+        get() = applications.firstOrNull { it.stage == "Filling" || it.stage == "Ready" }
+
+    val activeBadgeCount: Int
+        get() = applications.count { it.stage == "Filling" || it.stage == "Ready" }
 
     fun initSession(sessionManager: SessionManager) {
         session = sessionManager
@@ -51,6 +180,10 @@ object JobRepository {
         val trimmed = key.trim()
         geminiApiKey = trimmed
         session?.geminiApiKey = trimmed
+    }
+
+    fun setPreferredCvFormat(format: String) {
+        userProfile = userProfile.copy(preferredCvFormat = format)
     }
 
     fun sendUserChat(prompt: String, scope: CoroutineScope) {
@@ -81,84 +214,15 @@ object JobRepository {
         }
     }
 
-    val jobs = mutableStateListOf(
-        Job(
-            id = "1",
-            title = "iOS App Development Internship",
-            company = "Celer Commerce",
-            level = "Fresher",
-            type = "Internship",
-            location = "Remote",
-            salary = "₹15K - ₹25K / Mo",
-            source = "On Internshala",
-            matchReason = "Your Java/Python basics will help you pick up Swift quickly in this internship.",
-            matchScore = 92,
-            isHiddenJob = false,
-            isFeatured = true,
-            isSaved = true,
-            totalQuestions = 7
-        ),
-        Job(
-            id = "2",
-            title = "Full Stack Developer Intern",
-            company = "Jstack",
-            level = "Fresher",
-            type = "Internship",
-            location = "Bhopal, India",
-            salary = "₹12K - ₹20K / Mo",
-            source = "Direct post",
-            matchReason = "Your knowledge of Java, Python and HTML/CSS aligns with the full-stack tasks.",
-            matchScore = 95,
-            isHiddenJob = true,
-            isFeatured = false,
-            isSaved = false,
-            totalQuestions = 5
-        ),
-        Job(
-            id = "3",
-            title = "Android / Kotlin Developer",
-            company = "Rabitar Labs",
-            level = "Junior",
-            type = "Full-time",
-            location = "Remote",
-            salary = "₹6L - ₹10L / Yr",
-            source = "On LinkedIn",
-            matchReason = "Strong match with your Jetpack Compose and Firebase experience.",
-            matchScore = 94,
-            isHiddenJob = false,
-            isFeatured = true,
-            isSaved = false,
-            totalQuestions = 6
-        )
-    )
+    fun skipJob(jobId: String) {
+        if (jobId !in skippedJobIds) {
+            skippedJobIds.add(jobId)
+        }
+    }
 
-    val applications = mutableStateListOf(
-        ApplicationItem("a1", "1", "Web Developer", "NexUX Tech", "Interview", "20 Aug", 7, 7),
-        ApplicationItem("a2", "3", "Android / Kotlin Intern", "Rabitar Labs", "Task", "12 Sep", 5, 5)
-    )
-
-    val referrals = mutableStateListOf(
-        ReferralDraft(
-            id = "r1",
-            company = "Celer Commerce",
-            role = "iOS App Development Internship",
-            recipientHint = "Software Engineer at Celer Commerce",
-            messagePreview = "Hi! I saw the iOS Internship opening and my Java/Python foundation matches well. Would you be open to referring me?"
-        ),
-        ReferralDraft(
-            id = "r2",
-            company = "Jstack",
-            role = "Full Stack Developer Intern",
-            recipientHint = "Founder at Jstack",
-            messagePreview = "Hello! I loved your direct post for the Full Stack Intern role in Bhopal. Sharing my resume—would love to connect."
-        )
-    )
-
-    val activeFillingApp: ApplicationItem?
-        get() = applications.firstOrNull { it.stage == "Filling" }
-
-    val activeBadgeCount: Int
-        get() = applications.count { it.stage == "Filling" }
+    fun resetDeck() {
+        skippedJobIds.clear()
+    }
 
     fun toggleSave(jobId: String) {
         val index = jobs.indexOfFirst { it.id == jobId }
@@ -170,6 +234,21 @@ object JobRepository {
 
     fun startAutoApply(job: Job) {
         activeAutoApplyJobId = job.id
+        val versionTag = "v1.${resumeVersions.size + 1} · ${job.countryFormat}"
+        if (resumeVersions.none { it.company == job.company && it.targetRole == job.title }) {
+            resumeVersions.add(
+                0,
+                ResumeVersion(
+                    id = "rv${resumeVersions.size + 1}",
+                    versionTag = versionTag,
+                    targetRole = job.title,
+                    company = job.company,
+                    countryFormat = job.countryFormat,
+                    createdAt = "Just now"
+                )
+            )
+        }
+
         val existingIndex = applications.indexOfFirst { it.jobId == job.id }
         if (existingIndex == -1) {
             applications.add(
@@ -182,7 +261,8 @@ object JobRepository {
                     stage = "Filling",
                     date = "Today",
                     filledCount = 2,
-                    totalQuestions = job.totalQuestions
+                    totalQuestions = job.totalQuestions,
+                    cvVersionTag = versionTag
                 )
             )
         }
@@ -192,12 +272,26 @@ object JobRepository {
         val index = applications.indexOfFirst { it.jobId == jobId }
         if (index != -1) {
             val current = applications[index]
-            val nextStage = if (filled >= total) "Applied" else "Filling"
+            val nextStage = if (filled >= total) "Ready" else "Filling"
             applications[index] = current.copy(
                 filledCount = filled.coerceAtMost(total),
                 totalQuestions = total,
                 stage = nextStage
             )
+        }
+    }
+
+    fun approveAndSubmit(job: Job) {
+        val index = applications.indexOfFirst { it.jobId == job.id }
+        if (index != -1) {
+            applications[index] = applications[index].copy(
+                filledCount = job.totalQuestions,
+                totalQuestions = job.totalQuestions,
+                stage = "Applied",
+                date = "Just now"
+            )
+        } else {
+            applyToJob(job)
         }
     }
 
@@ -214,7 +308,8 @@ object JobRepository {
                     stage = "Applied",
                     date = "Today",
                     filledCount = job.totalQuestions,
-                    totalQuestions = job.totalQuestions
+                    totalQuestions = job.totalQuestions,
+                    cvVersionTag = "v1.1 · ${job.countryFormat}"
                 )
             )
         }

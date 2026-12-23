@@ -1,5 +1,12 @@
 package com.rabitar.app.data.model
 
+enum class OutreachPersona(val label: String) {
+    Recruiter("Recruiter"),
+    HR("HR"),
+    HiringManager("Hiring Manager"),
+    Referral("Referral")
+}
+
 data class Job(
     val id: String,
     val title: String,
@@ -7,6 +14,9 @@ data class Job(
     val level: String,
     val type: String,
     val location: String,
+    val regionTag: String = "India", // India, Global
+    val globalPerk: String = "", // Visa Sponsored, Relocation, Fellowship, Remote
+    val countryFormat: String = "India", // India, US, UK, EU
     val salary: String,
     val source: String = "LinkedIn",
     val matchReason: String = "",
@@ -22,10 +32,11 @@ data class ApplicationItem(
     val jobId: String,
     val jobTitle: String,
     val company: String,
-    val stage: String, // Filling, Applied, Interview, Task, Offer
+    val stage: String, // Filling, Ready, Applied, Interview, Task, Offer
     val date: String,
     val filledCount: Int = 0,
-    val totalQuestions: Int = 7
+    val totalQuestions: Int = 7,
+    val cvVersionTag: String = "v1.0 · Master"
 )
 
 data class ReferralDraft(
@@ -33,8 +44,17 @@ data class ReferralDraft(
     val company: String,
     val role: String,
     val recipientHint: String,
-    val messagePreview: String,
+    val messagesByPersona: Map<OutreachPersona, String>,
     val isSent: Boolean = false
+)
+
+data class ResumeVersion(
+    val id: String,
+    val versionTag: String,
+    val targetRole: String,
+    val company: String,
+    val countryFormat: String,
+    val createdAt: String
 )
 
 data class UserProfile(
@@ -47,7 +67,8 @@ data class UserProfile(
     val field: String = "",
     val preferredLocation: String = "",
     val stage: String = "",
-    val resumeName: String = "fresher_resume_template.pdf",
+    val preferredCvFormat: String = "India",
+    val resumeName: String = "fresher_master_cv.pdf",
     val skills: List<String> = listOf("kotlin", "python", "java", "html", "css"),
     val experience: List<String> = emptyList(),
     val education: List<String> = emptyList()

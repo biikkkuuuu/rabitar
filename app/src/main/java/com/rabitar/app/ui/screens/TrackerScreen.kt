@@ -223,7 +223,7 @@ fun TrackerScreen(onOpenAutoApplyFirst: () -> Unit = {}) {
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(app.jobTitle, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text("${app.company} · ${app.date}", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                        Text("${app.company} · ${app.date} · ${app.cvVersionTag}", color = colors.onSurfaceVariant, fontSize = 12.sp)
                     }
                     Box(
                         modifier = Modifier

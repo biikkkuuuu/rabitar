@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -172,6 +174,84 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         val isDark = JobRepository.isDarkMode
                         AppearancePill("Light", !isDark) { JobRepository.updateDarkMode(false) }
                         AppearancePill("Dark", isDark) { JobRepository.updateDarkMode(true) }
+                    }
+                }
+            }
+        }
+
+        // COUNTRY CV FORMAT + RESUME VERSION HISTORY
+        item {
+            val cvFormats = listOf("India", "US", "UK", "EU")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "RESUME INTELLIGENCE",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Country-specific CV format",
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(cvFormats) { fmt ->
+                            val selected = profile.preferredCvFormat == fmt
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (selected) colors.primary else colors.surfaceVariant)
+                                    .clickable { JobRepository.setPreferredCvFormat(fmt) }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = fmt,
+                                    color = if (selected) colors.onPrimary else colors.onSurface,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = colors.outline)
+
+                    Text(
+                        text = "Resume version history (${JobRepository.resumeVersions.size})",
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                    JobRepository.resumeVersions.take(4).forEach { version ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(version.targetRole, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("${version.company} · ${version.createdAt}", color = colors.onSurfaceVariant, fontSize = 11.sp)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surfaceVariant)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(version.versionTag, color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            }
+                        }
                     }
                 }
             }

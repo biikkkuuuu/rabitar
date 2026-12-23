@@ -1,10 +1,13 @@
 package com.rabitar.app.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,27 +18,32 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.theme.RabitarDark
+import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
-import com.rabitar.app.ui.theme.RabitarLimeSoft
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun RabitarLogoHeader(title: String = "Rabitar") {
@@ -259,6 +267,11 @@ fun RabitarJobCard(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TagPill(job.type)
+                    if (job.globalPerk.isNotBlank()) {
+                        TagPill(job.globalPerk)
+                    } else {
+                        TagPill(job.regionTag)
+                    }
                     TagPill(job.source)
                 }
 
@@ -443,5 +456,185 @@ fun CircularProgressRing(
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+@Composable
+fun SwipeableJobDeck(
+    jobs: List<Job>,
+    activeFillingJobId: String?,
+    onSwipeMatch: (Job) -> Unit,
+    onSwipeSkip: (Job) -> Unit,
+    onShowLink: () -> Unit,
+    onReferral: () -> Unit,
+    onResetDeck: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    if (jobs.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("You've reviewed all matches", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text("Reset the deck anytime or ask Rabitar AI for more roles.", color = colors.onSurfaceVariant, fontSize = 13.sp)
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(colors.primary)
+                    .clickable { onResetDeck() }
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Reset deck", color = colors.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+        }
+        return
+    }
+
+    val topJob = jobs.first()
+    val nextJob = jobs.getOrNull(1)
+    var dragOffsetX by remember(topJob.id) { mutableFloatStateOf(0f) }
+    val animatedOffsetX by animateFloatAsState(
+        targetValue = dragOffsetX,
+        animationSpec = tween(140),
+        label = "swipeX"
+    )
+    val rotationDeg = (animatedOffsetX / 26f).coerceIn(-12f, 12f)
+    val matchAlpha = (animatedOffsetX / 180f).coerceIn(0f, 1f)
+    val skipAlpha = (-animatedOffsetX / 180f).coerceIn(0f, 1f)
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Stacked next card peek behind
+            if (nextJob != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, start = 10.dp, end = 10.dp)
+                        .alpha(0.55f)
+                ) {
+                    RabitarJobCard(
+                        job = nextJob,
+                        isFilling = activeFillingJobId == nextJob.id,
+                        onAutoApply = {},
+                        onShowLink = {},
+                        onReferral = {}
+                    )
+                }
+            }
+
+            // Draggable top card
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset { IntOffset(animatedOffsetX.roundToInt(), 0) }
+                    .graphicsLayer {
+                        rotationZ = rotationDeg
+                    }
+                    .pointerInput(topJob.id) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                when {
+                                    dragOffsetX > 210f -> {
+                                        dragOffsetX = 0f
+                                        onSwipeMatch(topJob)
+                                    }
+                                    dragOffsetX < -210f -> {
+                                        dragOffsetX = 0f
+                                        onSwipeSkip(topJob)
+                                    }
+                                    else -> dragOffsetX = 0f
+                                }
+                            },
+                            onDragCancel = { dragOffsetX = 0f },
+                            onHorizontalDrag = { _, dragAmount ->
+                                dragOffsetX += dragAmount
+                            }
+                        )
+                    }
+            ) {
+                RabitarJobCard(
+                    job = topJob,
+                    isFilling = activeFillingJobId == topJob.id,
+                    onAutoApply = { onSwipeMatch(topJob) },
+                    onShowLink = onShowLink,
+                    onReferral = onReferral
+                )
+
+                // Match stamp (Swipe Right)
+                if (matchAlpha > 0.05f) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(20.dp)
+                            .alpha(matchAlpha)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(RabitarGreen)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text("MATCH · APPLY", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+
+                // Skip stamp (Swipe Left)
+                if (skipAlpha > 0.05f) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(20.dp)
+                            .alpha(skipAlpha)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.outline, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text("SKIP", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        // Accessible button alternatives (per pro-rules.md)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
+                    .clickable { onSwipeSkip(topJob) },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Close, contentDescription = "Skip job", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Skip", color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(colors.primary)
+                    .clickable { onSwipeMatch(topJob) },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = "Match and apply", tint = colors.onPrimary, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Match & Apply", color = colors.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }

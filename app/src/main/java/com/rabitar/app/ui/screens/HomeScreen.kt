@@ -8,10 +8,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -36,7 +35,7 @@ import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
-import com.rabitar.app.ui.components.RabitarJobCard
+import com.rabitar.app.ui.components.SwipeableJobDeck
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
@@ -50,7 +49,17 @@ fun HomeScreen(
     onOpenConnectGmail: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val jobs = JobRepository.jobs
+    val allDeckJobs = JobRepository.activeDeckJobs
+    val regionFilters = listOf("All", "India", "Global", "Visa Sponsored", "Fellowship")
+    var selectedRegion by remember { mutableStateOf("All") }
+    val jobs = allDeckJobs.filter { job ->
+        when (selectedRegion) {
+            "All" -> true
+            "India" -> job.regionTag == "India"
+            "Global" -> job.regionTag == "Global"
+            else -> job.globalPerk.equals(selectedRegion, ignoreCase = true)
+        }
+    }
     val activeFilling = JobRepository.activeFillingApp
     val chatMessages = JobRepository.chatMessages
     val isAiTyping = JobRepository.isAiTyping
@@ -217,28 +226,45 @@ fun HomeScreen(
                 }
 
                 item {
-                    ChatBubble("Let's start with jobs that fit your resume.")
+                    ChatBubble("Swipe right on any you'd take. I'll tailor your CV, apply after preview, and find someone there to refer you.")
                 }
 
-                // Swipeable Job Deck + Batch row matching Hopin
+                // India + Global / Visa / Fellowship filter pills
                 item {
-                    val pagerState = rememberPagerState(pageCount = { jobs.size })
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HorizontalPager(
-                            state = pagerState,
-                            contentPadding = PaddingValues(end = 24.dp),
-                            pageSpacing = 12.dp
-                        ) { page ->
-                            val job = jobs[page]
-                            val isFilling = activeFilling?.jobId == job.id
-                            RabitarJobCard(
-                                job = job,
-                                isFilling = isFilling,
-                                onAutoApply = { onOpenAutoApply(job) },
-                                onShowLink = { onOpenBatchJobs() },
-                                onReferral = onOpenReferrals
-                            )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(regionFilters) { filter ->
+                            val selected = selectedRegion == filter
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(if (selected) colors.primary else colors.surface)
+                                    .border(1.dp, colors.outline, RoundedCornerShape(18.dp))
+                                    .clickable { selectedRegion = filter }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = filter,
+                                    color = if (selected) colors.onPrimary else colors.onSurface,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
+                    }
+                }
+
+                // Tinder-style Swipeable Job Deck
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SwipeableJobDeck(
+                            jobs = jobs,
+                            activeFillingJobId = activeFilling?.jobId,
+                            onSwipeMatch = { job -> onOpenAutoApply(job) },
+                            onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
+                            onShowLink = { onOpenBatchJobs() },
+                            onReferral = onOpenReferrals,
+                            onResetDeck = { JobRepository.resetDeck() }
+                        )
 
                         Row(
                             modifier = Modifier
@@ -247,15 +273,13 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val current = pagerState.currentPage + 1
-                            val remaining = (jobs.size - current).coerceAtLeast(0)
                             Text(
-                                text = "$current of ${jobs.size} · $remaining more in this batch",
+                                text = "${jobs.size} left in deck · ${JobRepository.jobs.size} total",
                                 color = colors.onSurfaceVariant,
                                 fontSize = 12.sp
                             )
                             Text(
-                                text = "See all ${jobs.size} >",
+                                text = "See all ${JobRepository.jobs.size} >",
                                 color = colors.onSurface,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,

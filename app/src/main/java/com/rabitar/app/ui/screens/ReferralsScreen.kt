@@ -6,11 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,11 +20,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabitar.app.data.model.OutreachPersona
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
@@ -168,6 +169,10 @@ fun ReferralsScreen() {
             }
         } else {
             items(visible, key = { it.id }) { draft ->
+                var selectedPersona by remember(draft.id) { mutableStateOf(OutreachPersona.Recruiter) }
+                val activeMessage = draft.messagesByPersona[selectedPersona]
+                    ?: draft.messagesByPersona.values.firstOrNull().orEmpty()
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -175,7 +180,7 @@ fun ReferralsScreen() {
                         .background(colors.surface)
                         .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -200,8 +205,30 @@ fun ReferralsScreen() {
                             )
                         }
                     }
+
+                    // Outreach Persona Tabs (Recruiter | HR | Hiring Manager | Referral)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(OutreachPersona.entries) { persona ->
+                            val isSelected = selectedPersona == persona
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isSelected) colors.primary else colors.surfaceVariant)
+                                    .clickable { selectedPersona = persona }
+                                    .padding(horizontal = 11.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = persona.label,
+                                    color = if (isSelected) colors.onPrimary else colors.onSurface,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
                     Text(
-                        text = draft.messagePreview,
+                        text = activeMessage,
                         color = colors.onSurfaceVariant,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
@@ -209,8 +236,8 @@ fun ReferralsScreen() {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(21.dp))
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(24.dp))
                             .background(if (draft.isSent) colors.surfaceVariant else colors.primary)
                             .clickable(enabled = !draft.isSent) {
                                 JobRepository.markReferralSent(draft.id)
@@ -219,14 +246,14 @@ fun ReferralsScreen() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = if (draft.isSent) Icons.Rounded.Check else Icons.Rounded.Send,
+                            imageVector = if (draft.isSent) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send,
                             contentDescription = null,
                             tint = if (draft.isSent) colors.onSurface else colors.onPrimary,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (draft.isSent) "Referral sent" else "Send referral request",
+                            text = if (draft.isSent) "Outreach sent" else "Send to ${selectedPersona.label}",
                             color = if (draft.isSent) colors.onSurface else colors.onPrimary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp

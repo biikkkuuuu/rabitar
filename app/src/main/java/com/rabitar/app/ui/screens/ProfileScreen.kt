@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -45,9 +47,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.domain.usecase.CvGenerator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.PrimaryButton
@@ -366,8 +374,13 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
     // Profile & Preferences (editable Full name + Country CV & Version History) modal
     if (showResumeVersionsSheet) {
         val cvFormats = listOf("India", "US", "UK", "EU")
+        val context = LocalContext.current
+        val cvScope = rememberCoroutineScope()
+        var generatingVersionId by remember { mutableStateOf<String?>(null) }
+        var cvFeedback by remember { mutableStateOf<String?>(null) }
         val dismiss = {
             focusManager.clearFocus()
+            cvFeedback = null
             showResumeVersionsSheet = false
         }
         fun saveProfileName() {
@@ -476,24 +489,67 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
 
                     HorizontalDivider(color = colors.outline)
 
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        JobRepository.resumeVersions.take(4).forEach { version ->
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        JobRepository.resumeVersions.forEach { version ->
+                            val isGenerating = generatingVersionId == version.id
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(enabled = generatingVersionId == null) {
+                                        cvFeedback = null
+                                        generatingVersionId = version.id
+                                        cvScope.launch {
+                                            try {
+                                                val file = withContext(Dispatchers.IO) {
+                                                    CvGenerator.generateForVersion(context, profile, version)
+                                                }
+                                                CvGenerator.openOrShareCv(context, file, share = false).onFailure {
+                                                    cvFeedback = "Couldn't open PDF on this device."
+                                                }
+                                            } catch (ce: CancellationException) {
+                                                throw ce
+                                            } catch (_: Exception) {
+                                                cvFeedback = "Couldn't generate CV PDF right now."
+                                            } finally {
+                                                generatingVersionId = null
+                                            }
+                                        }
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                if (isGenerating) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = colors.primary
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Description,
+                                        contentDescription = "Open CV PDF",
+                                        tint = colors.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = version.targetRole,
                                         color = colors.onSurface,
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${version.company} · ${version.createdAt}",
                                         color = colors.onSurfaceVariant,
-                                        fontSize = 11.sp
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 Box(
@@ -510,6 +566,14 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                                     )
                                 }
                             }
+                        }
+                        val feedback = cvFeedback
+                        if (!feedback.isNullOrBlank()) {
+                            Text(
+                                text = feedback,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.error
+                            )
                         }
                     }
                 }

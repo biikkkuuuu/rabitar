@@ -12,22 +12,29 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.MailOutline
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.domain.usecase.CvGenerator
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.Spacing
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AutoApplySheet(
@@ -36,9 +43,35 @@ fun AutoApplySheet(
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val profile = JobRepository.userProfile
     val gmailConnected = JobRepository.isGmailConnected
-    val tailoredCvName = "${job.company.lowercase().replace(" ", "_")}_${job.countryFormat.lowercase()}_cv.pdf"
+    val tailoredCvName = CvGenerator.fileNameForJob(job)
+    var isGeneratingPdf by remember { mutableStateOf(false) }
+    var pdfError by remember { mutableStateOf<String?>(null) }
+
+    fun handlePdfAction(share: Boolean) {
+        if (isGeneratingPdf) return
+        pdfError = null
+        isGeneratingPdf = true
+        scope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    CvGenerator.generateForJob(context, profile, job)
+                }
+                CvGenerator.openOrShareCv(context, file, share = share).onFailure {
+                    pdfError = "Couldn't open PDF on this device."
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                pdfError = "Couldn't generate PDF right now."
+            } finally {
+                isGeneratingPdf = false
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -196,15 +229,67 @@ fun AutoApplySheet(
                     lineHeight = 19.sp
                 )
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.surfaceVariant)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.Description, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(14.dp))
-                    Text(tailoredCvName, color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surfaceVariant)
+                            .clickable(enabled = !isGeneratingPdf) { handlePdfAction(share = false) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isGeneratingPdf) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Description,
+                                contentDescription = "Open CV PDF",
+                                tint = colors.onSurface,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Text(
+                            text = tailoredCvName,
+                            color = colors.onSurface,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.surfaceVariant)
+                            .clickable(enabled = !isGeneratingPdf) { handlePdfAction(share = true) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share CV PDF",
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                val errorText = pdfError
+                if (!errorText.isNullOrBlank()) {
+                    Text(
+                        text = errorText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.error
+                    )
                 }
             }
         }

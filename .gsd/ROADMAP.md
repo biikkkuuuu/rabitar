@@ -27,6 +27,11 @@
 - [x] Redesigned `SignUpScreen.kt` (cardless form on background, centered Rabitar badge, clean Register/Sign In) and polished `AutoApplySheet` (`CircleShape` `AppIconTile`s + `Spacing.lg` top padding)
 - [x] Verified by `gsd-verifier` (`6/6` must-haves passed)
 
+## Phase 1.9: Auth-First Gate & Editable Profile Setup — COMPLETED
+- [x] Replaced upfront 4-field form with 2-step Auth-First Gate (`Continue with Google`, `Continue with Phone`, `Continue with Email`) + `Complete Profile` (always-editable `Full name`, 10-digit mobile, conditional Password/OTP)
+- [x] Made `Full name` editable in `ProfileScreen` (`Profile & Preferences` modal) with live ID banner sync
+- [x] Verified by `gsd-verifier` (`7/7` must-haves passed)
+
 ## Phase 1.6: Smooth Tinder Swipe & Final UI Polish — COMPLETED
 - [x] Upgraded `SwipeableJobDeck` in `Components.kt` to 1:1 `Animatable` + `VelocityTracker` physics (zero finger lag during drag, spring snap-back, velocity fly-off, `MATCH · APPLY` AA contrast fix)
 - [x] Wired `Show link` on `HomeScreen` to `JobDetailScreen` and added `Recruiter Visibility` & `Account` sheets in `ProfileScreen`
@@ -42,6 +47,11 @@
 - [x] Updated `CardShape` in `Shape.kt` from `28.dp` to sleek `18.dp` across the entire app and switched `AppTextField` to `14.dp`
 - [x] Redesigned `SignUpScreen.kt` (cardless form on background, centered Rabitar badge, clean Register/Sign In) and polished `AutoApplySheet` (`CircleShape` `AppIconTile`s + `Spacing.lg` top padding)
 - [x] Verified by `gsd-verifier` (`6/6` must-haves passed)
+
+## Phase 1.9: Auth-First Gate & Editable Profile Setup — COMPLETED
+- [x] Replaced upfront 4-field form with 2-step Auth-First Gate (`Continue with Google`, `Continue with Phone`, `Continue with Email`) + `Complete Profile` (always-editable `Full name`, 10-digit mobile, conditional Password/OTP)
+- [x] Made `Full name` editable in `ProfileScreen` (`Profile & Preferences` modal) with live ID banner sync
+- [x] Verified by `gsd-verifier` (`7/7` must-haves passed)
 
 ## Phase 2: Firebase Auth, Storage & Security — PENDING
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage

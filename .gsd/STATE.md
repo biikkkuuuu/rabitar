@@ -1,11 +1,12 @@
 # STATE.md — Rabitar
 
-**Current Phase:** Phase 1.8 Complete — Polished 18dp Cards, Clean Auth & Zero Flash (Verified 6/6 by `gsd-verifier`)  
-**Last updated:** 2026-12-23
+**Current Phase:** Phase 1.9 Complete — Auth-First Gate & Editable Profile Setup (Verified 7/7 by `gsd-verifier`)  
+**Last updated:** 2026-12-24
 
 ## Recent Decisions
-- Completed GSD Phase 1.8 via `gsd-planner` → `gsd-executor` (commits `84f3ed9`, `acd83be`) → `gsd-verifier` (`6/6` must-haves passed).
-- Eliminated `EntryStage` white flash in `MainActivity.kt`, switched `CardShape` to `18.dp`, `AppTextField` to `14.dp`, redesigned `SignUpScreen.kt` cleanly without outer card, and unified `AutoApplySheet.kt` icons/padding.
+- Completed GSD Phase 1.9 via `gsd-planner` → `gsd-executor` (commits `e3a986e`, `998fcc2`) → `gsd-verifier` (`7/7` must-haves passed).
+- Refactored `SignUpScreen.kt` into 2-step Auth-First Gate (`Google` / `Phone` / `Email` + `Skip`) → `Complete Profile` with always-editable `Full name`.
+- Made `Full name` live-editable in `ProfileScreen.kt` (`Profile & Preferences` modal).
 
 ## Next Action
-- Test Phase 1.8 on phone, then start Phase 2 (`/plan 2` for Firebase Auth, Firestore, and encrypted CV storage).
+- Test Auth-First flow on device, then start Phase 2 (`/plan 2` for Firebase Auth, Firestore, and encrypted CV storage).

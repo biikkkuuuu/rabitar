@@ -20,8 +20,21 @@ import kotlinx.coroutines.launch
 object JobRepository {
     private var session: SessionManager? = null
 
-    var userProfile by mutableStateOf(UserProfile())
-    var resumeUploaded by mutableStateOf(false)
+    private var _userProfile by mutableStateOf(UserProfile())
+    var userProfile: UserProfile
+        get() = _userProfile
+        set(value) {
+            _userProfile = value
+            session?.userProfile = value
+        }
+
+    private var _resumeUploaded by mutableStateOf(false)
+    var resumeUploaded: Boolean
+        get() = _resumeUploaded
+        set(value) {
+            _resumeUploaded = value
+            session?.resumeUploaded = value
+        }
     var isDarkMode by mutableStateOf(false)
         private set
     var geminiApiKey by mutableStateOf(BuildConfig.GEMINI_API_KEY)
@@ -164,12 +177,52 @@ object JobRepository {
         get() = applications.count { it.stage == "Filling" || it.stage == "Ready" }
 
     fun initSession(sessionManager: SessionManager) {
-        session = sessionManager
+        session = null
         isDarkMode = sessionManager.isDarkMode
         val savedKey = sessionManager.geminiApiKey
         if (savedKey.isNotBlank()) {
             geminiApiKey = savedKey
         }
+        _resumeUploaded = sessionManager.resumeUploaded
+        sessionManager.userProfile?.let { _userProfile = it }
+        sessionManager.applications?.let {
+            applications.clear()
+            applications.addAll(it)
+        }
+        sessionManager.referrals?.let {
+            referrals.clear()
+            referrals.addAll(it)
+        }
+        sessionManager.resumeVersions?.let {
+            resumeVersions.clear()
+            resumeVersions.addAll(it)
+        }
+        sessionManager.skippedJobIds?.let {
+            skippedJobIds.clear()
+            skippedJobIds.addAll(it)
+        }
+        sessionManager.matchedJobIds?.let {
+            matchedJobIds.clear()
+            matchedJobIds.addAll(it)
+        }
+        session = sessionManager
+    }
+
+    private fun persistApplications() {
+        session?.applications = applications.toList()
+    }
+
+    private fun persistReferrals() {
+        session?.referrals = referrals.toList()
+    }
+
+    private fun persistResumeVersions() {
+        session?.resumeVersions = resumeVersions.toList()
+    }
+
+    private fun persistDeckState() {
+        session?.skippedJobIds = skippedJobIds.toList()
+        session?.matchedJobIds = matchedJobIds.toList()
     }
 
     fun updateDarkMode(enabled: Boolean) {
@@ -218,12 +271,14 @@ object JobRepository {
     fun skipJob(jobId: String) {
         if (jobId !in skippedJobIds) {
             skippedJobIds.add(jobId)
+            persistDeckState()
         }
     }
 
     fun resetDeck() {
         skippedJobIds.clear()
         matchedJobIds.clear()
+        persistDeckState()
     }
 
     fun toggleSave(jobId: String) {
@@ -236,15 +291,19 @@ object JobRepository {
 
     fun startAutoApply(job: Job) {
         activeAutoApplyJobId = job.id
+        var deckChanged = false
         if (job.id !in matchedJobIds) {
             matchedJobIds.add(job.id)
+            deckChanged = true
         }
         val versionTag = "v1.${resumeVersions.size + 1} · ${job.countryFormat}"
+        val now = System.currentTimeMillis()
+        var versionsChanged = false
         if (resumeVersions.none { it.company == job.company && it.targetRole == job.title }) {
             resumeVersions.add(
                 0,
                 ResumeVersion(
-                    id = "rv${resumeVersions.size + 1}",
+                    id = "rv_${job.id}_$now",
                     versionTag = versionTag,
                     targetRole = job.title,
                     company = job.company,
@@ -252,14 +311,16 @@ object JobRepository {
                     createdAt = "Just now"
                 )
             )
+            versionsChanged = true
         }
 
+        var applicationsChanged = false
         val existingIndex = applications.indexOfFirst { it.jobId == job.id }
         if (existingIndex == -1) {
             applications.add(
                 0,
                 ApplicationItem(
-                    id = "a${applications.size + 1}",
+                    id = "a_${job.id}_$now",
                     jobId = job.id,
                     jobTitle = job.title,
                     company = job.company,
@@ -270,7 +331,12 @@ object JobRepository {
                     cvVersionTag = versionTag
                 )
             )
+            applicationsChanged = true
         }
+
+        if (deckChanged) persistDeckState()
+        if (versionsChanged) persistResumeVersions()
+        if (applicationsChanged) persistApplications()
     }
 
     fun updateFillingProgress(jobId: String, filled: Int, total: Int) {
@@ -283,6 +349,7 @@ object JobRepository {
                 totalQuestions = total,
                 stage = nextStage
             )
+            persistApplications()
         }
     }
 
@@ -295,6 +362,7 @@ object JobRepository {
                 stage = "Applied",
                 date = "Just now"
             )
+            persistApplications()
         } else {
             applyToJob(job)
         }
@@ -306,7 +374,7 @@ object JobRepository {
             applications.add(
                 0,
                 ApplicationItem(
-                    id = "a${applications.size + 1}",
+                    id = "a_${job.id}_${System.currentTimeMillis()}",
                     jobId = job.id,
                     jobTitle = job.title,
                     company = job.company,
@@ -317,6 +385,7 @@ object JobRepository {
                     cvVersionTag = "v1.1 · ${job.countryFormat}"
                 )
             )
+            persistApplications()
         }
     }
 
@@ -325,6 +394,7 @@ object JobRepository {
         if (index != -1) {
             val current = referrals[index]
             referrals[index] = current.copy(isSent = true)
+            persistReferrals()
         }
     }
 }

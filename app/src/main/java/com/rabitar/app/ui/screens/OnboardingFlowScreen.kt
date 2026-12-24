@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.domain.usecase.ParsedResume
+import com.rabitar.app.domain.usecase.ResumeParser
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
 import com.rabitar.app.ui.components.PrimaryButton
@@ -35,7 +37,9 @@ import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.Spacing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private val ResumeMimeTypes = arrayOf(
     "application/pdf",
@@ -91,6 +95,8 @@ fun OnboardingFlowScreen(
     var isParsed by remember { mutableStateOf(false) }
     var parseStatus by remember { mutableStateOf("Reading it...") }
     var pickerMessage by remember { mutableStateOf<String?>(null) }
+    var selectedResumeUri by remember { mutableStateOf<Uri?>(null) }
+    var usedFallbackSkills by remember { mutableStateOf(false) }
 
     val resumePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -101,6 +107,7 @@ fun OnboardingFlowScreen(
         }
         val resolvedName = resolveResumeFileName(context, uri)
         pickerMessage = null
+        selectedResumeUri = uri
         JobRepository.userProfile = JobRepository.userProfile.copy(resumeName = resolvedName)
         isParsing = true
     }
@@ -114,29 +121,35 @@ fun OnboardingFlowScreen(
         }
     }
 
-    LaunchedEffect(isParsing) {
-        if (isParsing) {
-            val statuses = listOf(
-                "Reading it...",
-                "Reading your experience...",
-                "Spotting your strongest skills...",
-                "Matching you to roles...",
-                "Picking jobs that fit you..."
-            )
-            statuses.forEach { msg ->
-                parseStatus = msg
-                delay(700)
+    LaunchedEffect(isParsing, selectedResumeUri) {
+        if (!isParsing) return@LaunchedEffect
+        parseStatus = "Reading it..."
+        val uri = selectedResumeUri
+        val fileName = JobRepository.userProfile.resumeName
+        val parsed = withContext(Dispatchers.IO) {
+            if (uri != null) {
+                ResumeParser.parse(context, uri, fileName)
+            } else {
+                ParsedResume(
+                    skills = ResumeParser.DEFAULT_FALLBACK_SKILLS,
+                    usedFallback = true,
+                    detectedFormat = "fallback"
+                )
             }
-            isParsing = false
-            isParsed = true
-            JobRepository.resumeUploaded = true
-            JobRepository.userProfile = JobRepository.userProfile.copy(
-                workType = workType,
-                field = field,
-                preferredLocation = location,
-                stage = stage
-            )
         }
+        parseStatus = "Spotting your strongest skills..."
+        delay(250)
+        usedFallbackSkills = parsed.usedFallback
+        JobRepository.userProfile = JobRepository.userProfile.copy(
+            workType = workType,
+            field = field,
+            preferredLocation = location,
+            stage = stage,
+            skills = parsed.skills
+        )
+        JobRepository.resumeUploaded = true
+        isParsed = true
+        isParsing = false
     }
 
     Column(
@@ -377,7 +390,11 @@ fun OnboardingFlowScreen(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = "Read it. Here's what stood out:",
+                                                text = if (!usedFallbackSkills) {
+                                                    "Read it. Here's what stood out:"
+                                                } else {
+                                                    "Couldn't read text — starter skills added:"
+                                                },
                                                 color = colors.onSurfaceVariant,
                                                 style = MaterialTheme.typography.labelMedium
                                             )

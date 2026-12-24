@@ -53,7 +53,14 @@
 - [x] Made `Full name` editable in `ProfileScreen` (`Profile & Preferences` modal) with live ID banner sync
 - [x] Verified by `gsd-verifier` (`7/7` must-haves passed)
 
-## Phase 2: Firebase Auth, Storage & Security — PENDING
+## Phase 2A: Resume Parser, Hybrid Scoring, Country CV PDF & Local Persistence (No Auth Needed) — COMPLETED
+- [x] Real `ResumeParser` reading selected file content (`ContentResolver`) to extract real skills (`PDF`/`DOCX`/`UTF-8`)
+- [x] `MatchJobUseCase` upgraded with 1–5 rubric scoring + `sanitizeJobText` prompt-injection defense (`11/11` JVM unit tests passing)
+- [x] Real Android `PdfDocument` generator (`CvGenerator`) creating openable/shareable Country-Specific CVs (`India`, `US`, `UK`, `EU`) via `FileProvider` in `AutoApplySheet` & `ProfileScreen`
+- [x] Full local JSON persistence in `SessionManager` + `JobRepository` across app restarts
+- [x] Verified by `gsd-verifier` (`8/8` must-haves passed)
+
+## Phase 2B: Firebase Auth, Firestore & Encrypted Cloud Storage — PENDING (Requires User Firebase Console Setup)
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage
 
 ## Phase 3: Hybrid AI Router & Live Scrapers — PENDING

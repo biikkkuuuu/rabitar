@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -62,11 +63,14 @@ import com.rabitar.app.ui.theme.Spacing
 @Composable
 fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
     val profile = JobRepository.userProfile
     val sentCount = JobRepository.applications.count { it.stage == "Applied" || it.stage == "Offer" }
     val fillingCount = JobRepository.applications.count { it.stage == "Filling" }
     var showWhatsAppModal by remember { mutableStateOf(false) }
     var showResumeVersionsSheet by remember { mutableStateOf(false) }
+    var draftFullName by rememberSaveable { mutableStateOf(profile.name) }
+    var fullNameError by rememberSaveable { mutableStateOf<String?>(null) }
     var isRecruiterVisible by rememberSaveable { mutableStateOf(true) }
     var showRecruiterVisibilityModal by remember { mutableStateOf(false) }
     var showAccountModal by remember { mutableStateOf(false) }
@@ -232,7 +236,11 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                         Icons.Rounded.PersonOutline,
                         "Profile & Preferences",
                         "${profile.preferredCvFormat} CV · ${JobRepository.resumeVersions.size} versions"
-                    ) { showResumeVersionsSheet = true }
+                    ) {
+                        draftFullName = profile.name
+                        fullNameError = null
+                        showResumeVersionsSheet = true
+                    }
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
                         Icons.Rounded.Visibility,
@@ -355,60 +363,153 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
         }
     }
 
-    // Resume Intelligence & Version History modal
+    // Profile & Preferences (editable Full name + Country CV & Version History) modal
     if (showResumeVersionsSheet) {
         val cvFormats = listOf("India", "US", "UK", "EU")
+        val dismiss = {
+            focusManager.clearFocus()
+            showResumeVersionsSheet = false
+        }
+        fun saveProfileName() {
+            val trimmed = draftFullName.trim()
+            if (trimmed.length < 2) {
+                fullNameError = "Enter your full name"
+                return
+            }
+            focusManager.clearFocus()
+            fullNameError = null
+            JobRepository.userProfile = JobRepository.userProfile.copy(name = trimmed)
+            showResumeVersionsSheet = false
+        }
+
+        BackHandler { dismiss() }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(RabitarDark.copy(alpha = 0.55f))
-                .clickable { showResumeVersionsSheet = false },
+                .imePadding()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { dismiss() },
             contentAlignment = Alignment.Center
         ) {
-            Column(
+            Surface(
                 modifier = Modifier
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = Spacing.xl, vertical = Spacing.lg)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(colors.surface)
-                    .border(1.dp, colors.outline, RoundedCornerShape(26.dp))
-                    .clickable(enabled = false) {}
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {},
+                shape = CardShape,
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outline)
             ) {
-                Text("Country CV & Version History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.onSurface)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(cvFormats) { fmt ->
-                        val selected = profile.preferredCvFormat == fmt
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (selected) colors.primary else colors.surfaceVariant)
-                                .clickable { JobRepository.setPreferredCvFormat(fmt) }
-                                .padding(horizontal = 14.dp, vertical = 7.dp)
-                        ) {
-                            Text(fmt, color = if (selected) colors.onPrimary else colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                }
-                HorizontalDivider(color = colors.outline)
-                JobRepository.resumeVersions.take(4).forEach { version ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(version.targetRole, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Text("${version.company} · ${version.createdAt}", color = colors.onSurfaceVariant, fontSize = 11.sp)
-                        }
-                        Box(
+                        Text(
+                            text = "Profile & Preferences",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surfaceVariant)
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(version.versionTag, color = colors.onSurface, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                .weight(1f)
+                                .padding(end = Spacing.sm)
+                        )
+                        AppIconTile(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            onClick = dismiss
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        AppTextField(
+                            value = draftFullName,
+                            onValueChange = {
+                                draftFullName = it
+                                if (fullNameError != null) fullNameError = null
+                            },
+                            label = "Full name",
+                            placeholder = "Enter your full name",
+                            errorMessage = fullNameError,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(onDone = { saveProfileName() })
+                        )
+                        PrimaryButton(
+                            text = "Save",
+                            onClick = { saveProfileName() }
+                        )
+                    }
+
+                    HorizontalDivider(color = colors.outline)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(
+                            text = "Country CV & Version History",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            items(cvFormats) { fmt ->
+                                RabitarFilterChip(
+                                    label = fmt,
+                                    selected = profile.preferredCvFormat == fmt,
+                                    onClick = { JobRepository.setPreferredCvFormat(fmt) }
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = colors.outline)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        JobRepository.resumeVersions.take(4).forEach { version ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = version.targetRole,
+                                        color = colors.onSurface,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = "${version.company} · ${version.createdAt}",
+                                        color = colors.onSurfaceVariant,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.surfaceVariant)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = version.versionTag,
+                                        color = colors.onSurface,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
                         }
                     }
                 }

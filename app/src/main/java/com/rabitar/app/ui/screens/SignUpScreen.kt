@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WorkOutline
@@ -43,8 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rabitar.app.R
-import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.AppTextField
+import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.SecondaryButton
 import com.rabitar.app.ui.theme.PillShape
@@ -194,71 +193,81 @@ fun SignUpScreen(
             label = "authStep"
         ) { method ->
             if (method == null) {
-                Column(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(colors.background)
-                        .verticalScroll(rememberScrollState())
                         .imePadding()
-                        .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.lg)
                 ) {
-                    AuthTopBar(
-                        onBack = { if (selectedMethod == null) onBack() },
-                        onSkip = handleSkip
-                    )
-
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .heightIn(min = maxHeight)
+                            .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        RabitarBadge()
-                        Text(
-                            text = "Get started",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = colors.onBackground,
-                            textAlign = TextAlign.Center
+                        AuthTopBar(
+                            onBack = { if (selectedMethod == null) onBack() },
+                            onSkip = handleSkip
                         )
-                    }
 
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                    ) {
-                        PrimaryButton(
-                            text = "Continue with Google",
-                            onClick = { selectMethod(AuthMethod.Google) }
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Spacing.xxl),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
                         ) {
-                            HorizontalDivider(
-                                modifier = Modifier.weight(1f),
-                                thickness = 1.dp,
-                                color = colors.outline
-                            )
+                            RabitarBadge()
                             Text(
-                                text = "or",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.onSurfaceVariant
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.weight(1f),
-                                thickness = 1.dp,
-                                color = colors.outline
+                                text = "Get started",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = colors.onBackground,
+                                textAlign = TextAlign.Center
                             )
                         }
-                        SecondaryButton(
-                            text = "Continue with Phone",
-                            onClick = { selectMethod(AuthMethod.Phone) }
-                        )
-                        SecondaryButton(
-                            text = "Continue with Email",
-                            onClick = { selectMethod(AuthMethod.Email) }
-                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                        ) {
+                            PrimaryButton(
+                                text = "Continue with Google",
+                                onClick = { selectMethod(AuthMethod.Google) }
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                            ) {
+                                HorizontalDivider(
+                                    modifier = Modifier.weight(1f),
+                                    thickness = 1.dp,
+                                    color = colors.outline
+                                )
+                                Text(
+                                    text = "or",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.onSurfaceVariant
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.weight(1f),
+                                    thickness = 1.dp,
+                                    color = colors.outline
+                                )
+                            }
+                            SecondaryButton(
+                                text = "Continue with Phone",
+                                onClick = { selectMethod(AuthMethod.Phone) }
+                            )
+                            SecondaryButton(
+                                text = "Continue with Email",
+                                onClick = { selectMethod(AuthMethod.Email) }
+                            )
+                        }
                     }
                 }
             } else {
@@ -441,11 +450,7 @@ private fun AuthTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppIconTile(
-            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-            contentDescription = "Back",
-            onClick = onBack
-        )
+        BackNavButton(onClick = onBack)
         if (onSkip != null) {
             TextButton(
                 onClick = onSkip,

@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.rabitar.app.R
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.SecondaryButton
 import com.rabitar.app.ui.theme.CardShape
@@ -58,15 +58,11 @@ fun JobDetailScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                .padding(start = Spacing.md, end = Spacing.lg, top = Spacing.md, bottom = Spacing.md),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppIconTile(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back",
-                onClick = onBack
-            )
+            BackNavButton(onClick = onBack)
             AppIconTile(
                 icon = if (job.isSaved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
                 contentDescription = stringResource(R.string.action_save),

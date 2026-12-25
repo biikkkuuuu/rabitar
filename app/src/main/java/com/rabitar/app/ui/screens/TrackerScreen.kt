@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.R
 import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.PaginationFooter
 import com.rabitar.app.ui.components.PrimaryButton
@@ -275,27 +274,25 @@ fun TrackerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .padding(vertical = 18.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.sm, end = 20.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
-                        AppIconTile(
-                            icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            onClick = { showQuickQuestion = false }
-                        )
+                        BackNavButton(onClick = { showQuickQuestion = false })
                         Text(
                             text = "Celer Commerce's form",
                             color = colors.onSurface,
@@ -327,52 +324,60 @@ fun TrackerScreen(
                         }
                     }
                 }
-                LinearProgressIndicator(
-                    progress = { 1f },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = colors.primary,
-                    trackColor = colors.surfaceVariant
-                )
-                Text(
-                    text = "Your mobile number",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.onBackground
-                )
-                OutlinedTextField(
-                    value = mobileInput,
-                    onValueChange = { mobileInput = it },
-                    singleLine = true,
-                    placeholder = { Text("For example 98765 43210") },
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(if (mobileInput.isNotBlank()) colors.primary else colors.surfaceVariant)
-                        .clickable(enabled = mobileInput.isNotBlank()) {
-                            JobRepository.userProfile = JobRepository.userProfile.copy(phone = mobileInput.trim())
-                            showQuickQuestion = false
-                            onOpenAutoApplyFirst()
-                        },
-                    contentAlignment = Alignment.Center
+                        .weight(1f)
+                        .padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
+                    LinearProgressIndicator(
+                        progress = { 1f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = colors.primary,
+                        trackColor = colors.surfaceVariant
+                    )
                     Text(
-                        text = "Done",
-                        color = if (mobileInput.isNotBlank()) colors.onPrimary else colors.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
+                        text = "Your mobile number",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.onBackground
+                    )
+                    OutlinedTextField(
+                        value = mobileInput,
+                        onValueChange = { mobileInput = it },
+                        singleLine = true,
+                        placeholder = { Text("For example 98765 43210") },
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .clip(RoundedCornerShape(25.dp))
+                            .background(if (mobileInput.isNotBlank()) colors.primary else colors.surfaceVariant)
+                            .clickable(enabled = mobileInput.isNotBlank()) {
+                                JobRepository.userProfile = JobRepository.userProfile.copy(phone = mobileInput.trim())
+                                showQuickQuestion = false
+                                onOpenAutoApplyFirst()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Done",
+                            color = if (mobileInput.isNotBlank()) colors.onPrimary else colors.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "Saved for your next applications.",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "Saved for your next applications.",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
             }
         }
     }

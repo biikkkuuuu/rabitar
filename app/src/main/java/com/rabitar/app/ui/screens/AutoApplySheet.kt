@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.MailOutline
@@ -27,6 +26,7 @@ import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.domain.usecase.CvGenerator
 import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.RabitarGreen
@@ -80,20 +80,18 @@ fun AutoApplySheet(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = Spacing.lg, bottom = Spacing.xl),
+            .padding(top = Spacing.lg, bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Top Bar (< Back + Set up Auto apply)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.sm, end = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
-            AppIconTile(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back",
-                onClick = onDismiss
-            )
+            BackNavButton(onClick = onDismiss)
             Text(
                 text = "Set up Auto apply",
                 style = MaterialTheme.typography.headlineSmall,
@@ -101,11 +99,17 @@ fun AutoApplySheet(
             )
         }
 
-        Text(
-            text = "Review before sending from your Gmail.",
-            color = colors.onSurfaceVariant,
-            fontSize = 14.sp
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "Review before sending from your Gmail.",
+                color = colors.onSurfaceVariant,
+                fontSize = 14.sp
+            )
 
         // Checklist Card (CardShape 18dp + AppIconTile)
         Surface(
@@ -292,6 +296,7 @@ fun AutoApplySheet(
                     )
                 }
             }
+        }
         }
     }
 }

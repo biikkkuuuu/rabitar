@@ -44,10 +44,15 @@ import androidx.annotation.DrawableRes
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.MiniFillingProgressBar
+import com.rabitar.app.ui.components.OfflineStatusPill
 import com.rabitar.app.ui.screens.*
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.RabitarTheme
+import com.rabitar.app.ui.theme.Spacing
+import com.rabitar.app.ui.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private enum class RabitarTab(@DrawableRes val iconRes: Int, val label: String) {
     Home(R.drawable.ic_nav_home, "Home"),
@@ -86,6 +91,21 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             RabitarTheme(darkTheme = isDark) {
+                val mainViewModel = remember { MainViewModel(RabitarApp.instance.networkMonitor) }
+                val isOnline by mainViewModel.isOnline.collectAsState()
+                var isRefreshing by remember { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+
+                fun handleRefresh() {
+                    if (isRefreshing) return
+                    scope.launch {
+                        isRefreshing = true
+                        mainViewModel.refreshConnectivity()
+                        delay(350L)
+                        isRefreshing = false
+                    }
+                }
+
                 var entryStage by remember { mutableStateOf(EntryStage.Splash) }
                 var currentTab by remember { mutableStateOf(RabitarTab.Home) }
                 var activeSheetJob by remember { mutableStateOf<Job?>(null) }
@@ -163,13 +183,31 @@ class MainActivity : ComponentActivity() {
                                         onFinished = {
                                             JobRepository.markOnboardingDone()
                                             entryStage = EntryStage.Main
-                                        }
+                                        },
+                                        onBack = { entryStage = EntryStage.SignUp }
                                     )
                                 }
                             }
 
                             EntryStage.Main -> {
                                 val colors = MaterialTheme.colorScheme
+                                val homeLoadState = mainViewModel.resolveLoadState(
+                                    isOnline = isOnline,
+                                    hasItems = JobRepository.jobs.isNotEmpty()
+                                )
+                                val trackerLoadState = mainViewModel.resolveLoadState(
+                                    isOnline = isOnline,
+                                    hasItems = JobRepository.applications.isNotEmpty()
+                                )
+                                val referralsLoadState = mainViewModel.resolveLoadState(
+                                    isOnline = isOnline,
+                                    hasItems = JobRepository.referrals.isNotEmpty()
+                                )
+                                val hasOpenOverlay = showBatchSheet ||
+                                    showConnectGmail ||
+                                    activeSheetJob != null ||
+                                    showFiltersSheet ||
+                                    detailJob != null
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -210,6 +248,9 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     ) { innerPadding ->
+                                        BackHandler(enabled = currentTab != RabitarTab.Home && !hasOpenOverlay) {
+                                            currentTab = RabitarTab.Home
+                                        }
                                         AnimatedContent(
                                             targetState = currentTab,
                                             modifier = Modifier.padding(innerPadding),
@@ -242,7 +283,12 @@ class MainActivity : ComponentActivity() {
                                                     onOpenConnectGmail = { showConnectGmail = true },
                                                     filters = jobFilters,
                                                     onFiltersChange = { jobFilters = it },
-                                                    onOpenFilters = { showFiltersSheet = true }
+                                                    onOpenFilters = { showFiltersSheet = true },
+                                                    isOnline = isOnline,
+                                                    isRefreshing = isRefreshing,
+                                                    onRefresh = ::handleRefresh,
+                                                    uiLoadState = homeLoadState,
+                                                    onRetry = ::handleRefresh
                                                 )
                                                 RabitarTab.Applications -> TrackerScreen(
                                                     onOpenAutoApplyFirst = {
@@ -251,9 +297,14 @@ class MainActivity : ComponentActivity() {
                                                             JobRepository.startAutoApply(first)
                                                             activeSheetJob = first
                                                         }
-                                                    }
+                                                    },
+                                                    uiLoadState = trackerLoadState,
+                                                    onRetry = ::handleRefresh
                                                 )
-                                                RabitarTab.Referrals -> ReferralsScreen()
+                                                RabitarTab.Referrals -> ReferralsScreen(
+                                                    uiLoadState = referralsLoadState,
+                                                    onRetry = ::handleRefresh
+                                                )
                                                 RabitarTab.Profile -> ProfileScreen(
                                                     onOpenConnectGmail = { showConnectGmail = true }
                                                 )
@@ -261,7 +312,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
 
-                                    // Smooth slide-up overlays
+                                    // Smooth slide-up overlays (BackHandlers registered in strict LIFO z-order)
+                                    BackHandler(enabled = showBatchSheet) { showBatchSheet = false }
                                     AnimatedVisibility(
                                         visible = showBatchSheet,
                                         enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
@@ -287,11 +339,9 @@ class MainActivity : ComponentActivity() {
                                                 onOpenJobDetail = { job -> detailJobId = job.id }
                                             )
                                         }
-                                        if (showBatchSheet) {
-                                            BackHandler { showBatchSheet = false }
-                                        }
                                     }
 
+                                    BackHandler(enabled = showConnectGmail) { showConnectGmail = false }
                                     AnimatedVisibility(
                                         visible = showConnectGmail,
                                         enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
@@ -300,18 +350,15 @@ class MainActivity : ComponentActivity() {
                                         Box(modifier = Modifier.statusBarsPadding().navigationBarsPadding()) {
                                             ConnectGmailSheet(onDismiss = { showConnectGmail = false })
                                         }
-                                        if (showConnectGmail) {
-                                            BackHandler { showConnectGmail = false }
-                                        }
                                     }
 
+                                    BackHandler(enabled = activeSheetJob != null) { activeSheetJob = null }
                                     AnimatedVisibility(
                                         visible = activeSheetJob != null,
                                         enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
                                         exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
                                     ) {
                                         activeSheetJob?.let { job ->
-                                            BackHandler { activeSheetJob = null }
                                             AutoApplySheet(
                                                 job = job,
                                                 onConnectGmail = { showConnectGmail = true },
@@ -320,14 +367,12 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
 
+                                    BackHandler(enabled = showFiltersSheet) { showFiltersSheet = false }
                                     AnimatedVisibility(
                                         visible = showFiltersSheet,
                                         enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
                                         exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
                                     ) {
-                                        if (showFiltersSheet) {
-                                            BackHandler { showFiltersSheet = false }
-                                        }
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxSize()
@@ -349,13 +394,13 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
 
+                                    BackHandler(enabled = detailJob != null) { detailJobId = null }
                                     AnimatedVisibility(
                                         visible = detailJob != null,
                                         enter = slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(220)),
                                         exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
                                     ) {
                                         detailJob?.let { job ->
-                                            BackHandler { detailJobId = null }
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
@@ -381,6 +426,19 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             }
                                         }
+                                    }
+
+                                    // Non-blocking live offline indicator
+                                    AnimatedVisibility(
+                                        visible = !isOnline,
+                                        enter = fadeIn(tween(200)) + slideInVertically { -it },
+                                        exit = fadeOut(tween(180)) + slideOutVertically { -it },
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .statusBarsPadding()
+                                            .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                                    ) {
+                                        OfflineStatusPill(onRetry = ::handleRefresh)
                                     }
                                 }
                             }

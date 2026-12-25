@@ -1,5 +1,6 @@
 package com.rabitar.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -20,9 +21,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,10 +44,12 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DataStateView
+import com.rabitar.app.ui.components.PaginationFooter
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.StateMessageBox
 import com.rabitar.app.ui.components.SwipeableJobDeck
 import com.rabitar.app.ui.components.UiLoadState
+import com.rabitar.app.ui.viewmodel.FeedPaginationState
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
@@ -53,7 +58,7 @@ import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenAutoApply: (Job) -> Unit,
@@ -65,12 +70,20 @@ fun HomeScreen(
     onFiltersChange: (JobFilters) -> Unit = {},
     onOpenFilters: () -> Unit = {},
     uiLoadState: UiLoadState = UiLoadState.Content,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    isOnline: Boolean = true,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    pageSize: Int = FeedPaginationState.DEFAULT_PAGE_SIZE
 ) {
     val colors = MaterialTheme.colorScheme
     val allDeckJobs = JobRepository.activeDeckJobs
     val quickFilters = listOf("All", "India", "Global", "Visa Sponsored", "Fellowship")
     val jobs = allDeckJobs.filter { filters.matches(it) }
+    val safePageSize = pageSize.coerceAtLeast(1)
+    var visibleDeckCount by remember(safePageSize) { mutableIntStateOf(safePageSize) }
+    val visibleDeckJobs = jobs.take(visibleDeckCount)
+    val hasMoreDeckJobs = visibleDeckCount < jobs.size
     val activeFilling = JobRepository.activeFillingApp
     val chatMessages = JobRepository.chatMessages
     val isAiTyping = JobRepository.isAiTyping
@@ -96,10 +109,27 @@ fun HomeScreen(
         }
     }
 
+    LaunchedEffect(jobs.size, visibleDeckJobs.size, safePageSize) {
+        if (visibleDeckJobs.size <= 2 && jobs.size > visibleDeckCount) {
+            visibleDeckCount = (visibleDeckCount + safePageSize).coerceAtMost(jobs.size)
+        }
+    }
+
     LaunchedEffect(chatMessages.size, isAiTyping) {
         if (chatMessages.isNotEmpty() || isAiTyping) {
             val last = listState.layoutInfo.totalItemsCount - 1
             if (last >= 0) listState.animateScrollToItem(last)
+        }
+    }
+
+    BackHandler(enabled = showNotificationsScreen || showChatSettings || isSearchingChat) {
+        when {
+            showNotificationsScreen -> showNotificationsScreen = false
+            showChatSettings -> showChatSettings = false
+            isSearchingChat -> {
+                isSearchingChat = false
+                chatSearchQuery = ""
+            }
         }
     }
 
@@ -204,14 +234,19 @@ fun HomeScreen(
                 }
             }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.weight(1f)
             ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                 // Short intro
                 item {
                     ChatBubble("Swipe right to apply, left to skip.")
@@ -272,11 +307,11 @@ fun HomeScreen(
                             }
                             else -> {
                                 SwipeableJobDeck(
-                                    jobs = jobs,
+                                    jobs = visibleDeckJobs,
                                     activeFillingJobId = activeFilling?.jobId,
                                     onSwipeMatch = { job -> onOpenAutoApply(job) },
                                     onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
-                                    onShowLink = { jobs.firstOrNull()?.let(onOpenJobDetail) },
+                                    onShowLink = { visibleDeckJobs.firstOrNull()?.let(onOpenJobDetail) },
                                     onReferral = onOpenReferrals,
                                     onResetDeck = { JobRepository.resetDeck() }
                                 )
@@ -303,6 +338,13 @@ fun HomeScreen(
                                 modifier = Modifier.clickable { onOpenBatchJobs() }
                             )
                         }
+
+                        PaginationFooter(
+                            hasMore = hasMoreDeckJobs,
+                            onLoadMore = {
+                                visibleDeckCount = (visibleDeckCount + safePageSize).coerceAtMost(jobs.size)
+                            }
+                        )
                     }
                 }
 
@@ -338,6 +380,7 @@ fun HomeScreen(
                         ChatBubble(text = "• • •", isUser = false)
                     }
                 }
+            }
             }
 
             // Bottom "Message Rabitar" AI Chat Composer
@@ -390,7 +433,7 @@ fun HomeScreen(
                             keyboardActions = KeyboardActions(
                                 onSend = {
                                     if (inputText.isNotBlank() && !isAiTyping) {
-                                        JobRepository.sendUserChat(inputText, scope)
+                                        JobRepository.sendUserChat(inputText, scope, isOnline)
                                         inputText = ""
                                     }
                                 }
@@ -406,7 +449,7 @@ fun HomeScreen(
                                 .clip(CircleShape)
                                 .background(RabitarLime)
                                 .clickable {
-                                    JobRepository.sendUserChat(inputText, scope)
+                                    JobRepository.sendUserChat(inputText, scope, isOnline)
                                     inputText = ""
                                 },
                             contentAlignment = Alignment.Center
@@ -598,16 +641,11 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceVariant)
-                            .clickable { showNotificationsScreen = false },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Back", tint = colors.onSurface)
-                    }
+                    AppIconTile(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = { showNotificationsScreen = false }
+                    )
                     Text("Notifications", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
                 }
 

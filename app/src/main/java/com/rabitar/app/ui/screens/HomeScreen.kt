@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -42,6 +41,7 @@ import com.rabitar.app.R
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.PaginationFooter
@@ -51,7 +51,6 @@ import com.rabitar.app.ui.components.SwipeableJobDeck
 import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.viewmodel.FeedPaginationState
 import com.rabitar.app.ui.theme.CardShape
-import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
@@ -139,7 +138,7 @@ fun HomeScreen(
             .background(colors.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top Header (Search | Logo | Sliders OR inline Search this chat)
+            // Top Header (Search | Sliders OR inline Search this chat)
             if (isSearchingChat) {
                 Row(
                     modifier = Modifier
@@ -201,30 +200,6 @@ fun HomeScreen(
                         contentDescription = "Search this chat",
                         onClick = { isSearchingChat = true }
                     )
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(colors.surfaceVariant)
-                                .border(1.dp, colors.outline, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("R", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(PillShape)
-                                .background(colors.surfaceVariant)
-                                .padding(horizontal = Spacing.md, vertical = 2.dp)
-                        ) {
-                            Text("Rabitar ›", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
-                        }
-                    }
 
                     AppIconTile(
                         icon = Icons.Rounded.Tune,
@@ -634,24 +609,24 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(colors.background)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.sm, end = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
-                    AppIconTile(
-                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        onClick = { showNotificationsScreen = false }
-                    )
+                    BackNavButton(onClick = { showNotificationsScreen = false })
                     Text("Notifications", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
                 }
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
                         .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
@@ -662,11 +637,18 @@ fun HomeScreen(
                     Text("Rabitar can reach you on this phone.", color = colors.onSurfaceVariant, fontSize = 12.sp)
                 }
 
-                Text("NOTIFY ME ABOUT", color = colors.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "NOTIFY ME ABOUT",
+                    color = colors.onSurfaceVariant,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
                         .clip(RoundedCornerShape(22.dp))
                         .background(colors.surface)
                         .border(1.dp, colors.outline, RoundedCornerShape(22.dp))

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,12 +29,11 @@ import androidx.compose.ui.unit.dp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.domain.usecase.ParsedResume
 import com.rabitar.app.domain.usecase.ResumeParser
-import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
-import com.rabitar.app.ui.components.RabitarLogoHeader
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarGreen
@@ -192,18 +190,13 @@ fun OnboardingFlowScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+                .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            RabitarLogoHeader("Rabitar")
-            AppIconTile(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back",
-                modifier = Modifier.align(Alignment.CenterStart),
-                onClick = ::handleBack
-            )
+            BackNavButton(onClick = ::handleBack)
         }
 
         LazyColumn(

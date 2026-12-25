@@ -49,46 +49,6 @@ import com.rabitar.app.ui.theme.Spacing
 import kotlin.math.abs
 
 @Composable
-fun RabitarLogoHeader(title: String = "Rabitar") {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(colors.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "R",
-                color = colors.onSurface,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-        }
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceVariant)
-                .padding(horizontal = 10.dp, vertical = 3.dp)
-        ) {
-            Text(
-                text = "$title ›",
-                color = colors.onSurface,
-                fontWeight = FontWeight.Medium,
-                fontSize = 12.sp
-            )
-        }
-    }
-}
-
-@Composable
 fun ChatBubble(
     text: String,
     isUser: Boolean = false,

@@ -60,6 +60,13 @@
 - [x] Full local JSON persistence in `SessionManager` + `JobRepository` across app restarts
 - [x] Verified by `gsd-verifier` (`8/8` must-haves passed)
 
+## Phase 2.1: Animated Splash, Skeleton Shimmer, Clean Auth & Tactile Polish — COMPLETED
+- [x] Added animated `SplashScreen` (`EntryStage.Splash` with smooth logo scale + fade-in before transitioning to `Welcome` or `Main`)
+- [x] Removed all pre-filled default personal data in `Models.kt` & `SignUpScreen.kt` (neutral placeholders, `"or"` divider, directional step transition)
+- [x] Added shimmer `JobCardSkeleton` & `ListRowSkeleton` in `DesignSystem.kt` wired into `DataStateView`
+- [x] Added subtle tactile press scale (`0.97f`) to `PrimaryButton` & `SecondaryButton`
+- [x] Verified by `gsd-verifier` (`6/6` must-haves passed)
+
 ## Phase 2B: Firebase Auth, Firestore & Encrypted Cloud Storage — PENDING (Requires User Firebase Console Setup)
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage
 

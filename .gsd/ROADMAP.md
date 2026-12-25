@@ -67,6 +67,16 @@
 - [x] Added subtle tactile press scale (`0.97f`) to `PrimaryButton` & `SecondaryButton`
 - [x] Verified by `gsd-verifier` (`6/6` must-haves passed)
 
+## Phase 2.2: Production Hardening (Part A) & Global Back Navigation — COMPLETED
+- [x] Global `BackHandler` precedence & 48dp Back/Close affordances across Onboarding, SignUp, MainActivity/tabs, Home, Tracker, and Profile
+- [x] API 24+ `SecureStorage` (Android Keystore `AES/GCM/NoPadding`), `SessionManager` migration, and backup exclusions
+- [x] API 24+ `NetworkMonitor` (`ConnectivityManager.NetworkCallback`) + `OfflineStatusPill` & offline-safe `DataStateView`
+- [x] Pure-Kotlin `HybridAiRouter` + 3-stage `CvCriticUseCase` wired into `JobRepository`
+- [x] Material 3 `PullToRefreshBox` + incremental pagination (`PaginationFooter`) on `HomeScreen`, `BatchJobsSheet`, and `TrackerScreen`
+- [x] Compose UI tests (`OnboardingAuthFlowTest`, `SwipeDeckTest`, `AutoApplyPreviewTest`) in `app/src/androidTest/`
+- [x] R8/ProGuard hardening (`proguard-rules.pro`) + full `testDebugUnitTest compileDebugAndroidTestKotlin assembleDebug assembleRelease` (38/38 unit tests passing)
+- [x] Verified by `gsd-verifier` (`30/30` must-haves passed)
+
 ## Phase 2B: Firebase Auth, Firestore & Encrypted Cloud Storage — PENDING (Requires User Firebase Console Setup)
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage
 

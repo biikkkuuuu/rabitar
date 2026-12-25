@@ -13,4 +13,6 @@
     <string name="state_empty">Nothing here yet</string>
     <string name="state_error">Something went wrong</string>
     <string name="state_offline">No internet connection</string>
+    <string name="status_offline">Offline</string>
+    <string name="action_load_more">Load more</string>
 </resources>

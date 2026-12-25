@@ -203,6 +203,10 @@ class MainActivity : ComponentActivity() {
                                     isOnline = isOnline,
                                     hasItems = JobRepository.referrals.isNotEmpty()
                                 )
+                                val batchLoadState = mainViewModel.resolveLoadState(
+                                    isOnline = isOnline,
+                                    hasItems = JobRepository.jobs.isNotEmpty()
+                                )
                                 val hasOpenOverlay = showBatchSheet ||
                                     showConnectGmail ||
                                     activeSheetJob != null ||
@@ -298,6 +302,8 @@ class MainActivity : ComponentActivity() {
                                                             activeSheetJob = first
                                                         }
                                                     },
+                                                    isRefreshing = isRefreshing,
+                                                    onRefresh = ::handleRefresh,
                                                     uiLoadState = trackerLoadState,
                                                     onRetry = ::handleRefresh
                                                 )
@@ -336,7 +342,11 @@ class MainActivity : ComponentActivity() {
                                                     currentTab = RabitarTab.Referrals
                                                 },
                                                 onDismiss = { showBatchSheet = false },
-                                                onOpenJobDetail = { job -> detailJobId = job.id }
+                                                onOpenJobDetail = { job -> detailJobId = job.id },
+                                                isRefreshing = isRefreshing,
+                                                onRefresh = ::handleRefresh,
+                                                uiLoadState = batchLoadState,
+                                                onRetry = ::handleRefresh
                                             )
                                         }
                                     }

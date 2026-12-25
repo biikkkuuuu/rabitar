@@ -14,11 +14,20 @@ import com.rabitar.app.data.model.ReferralDraft
 import com.rabitar.app.data.model.ResumeVersion
 import com.rabitar.app.data.model.UserProfile
 import com.rabitar.app.data.remote.AiChatService
+import com.rabitar.app.domain.usecase.AiRequest
+import com.rabitar.app.domain.usecase.AiRoutingConfig
+import com.rabitar.app.domain.usecase.AiTaskType
+import com.rabitar.app.domain.usecase.CvCriticUseCase
+import com.rabitar.app.domain.usecase.CvCritiqueInput
+import com.rabitar.app.domain.usecase.CvCritiqueReport
+import com.rabitar.app.domain.usecase.HybridAiRouter
+import com.rabitar.app.domain.usecase.RemoteModelClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 object JobRepository {
     private var session: SessionManager? = null
+    private val cvCriticUseCase = CvCriticUseCase()
 
     private var _userProfile by mutableStateOf(UserProfile())
     var userProfile: UserProfile
@@ -250,31 +259,51 @@ object JobRepository {
         userProfile = userProfile.copy(preferredCvFormat = format)
     }
 
-    fun sendUserChat(prompt: String, scope: CoroutineScope) {
+    fun critiqueCvForJob(job: Job): CvCritiqueReport =
+        cvCriticUseCase(CvCritiqueInput(profile = userProfile, job = job))
+
+    fun sendUserChat(prompt: String, scope: CoroutineScope, isOnline: Boolean = true) {
         val clean = prompt.trim()
         if (clean.isEmpty() || isAiTyping) return
 
         val priorHistory = chatMessages.toList()
+        val apiKeySnapshot = geminiApiKey
         chatMessages.add(ChatMessage("u_${chatMessages.size}", clean, isUser = true))
         isAiTyping = true
 
-        scope.launch {
-            val result = AiChatService.chat(
-                apiKey = geminiApiKey,
-                userPrompt = clean,
-                profile = userProfile,
-                jobs = jobs.toList(),
-                history = priorHistory
-            )
-            isAiTyping = false
-            val replyText = result.getOrElse { err ->
-                if (err.message == "API_KEY_MISSING") {
-                    "Add your free Gemini API key in Chat Settings (top-right sliders) to chat with live AI."
-                } else {
-                    "Couldn't reach AI right now: ${err.message ?: "network error"}"
-                }
+        val taskType = if (clean.length > 80) AiTaskType.CHAT_COMPLEX else AiTaskType.CHAT_SIMPLE
+        val router = HybridAiRouter(
+            freeGeminiClient = RemoteModelClient { cleanPrompt, _ ->
+                AiChatService.chat(
+                    apiKey = apiKeySnapshot,
+                    userPrompt = cleanPrompt,
+                    profile = userProfile,
+                    jobs = jobs.toList(),
+                    history = priorHistory
+                )
             }
-            chatMessages.add(ChatMessage("a_${chatMessages.size}", replyText, isUser = false))
+        )
+
+        scope.launch {
+            try {
+                val result = router.execute(
+                    request = AiRequest(taskType = taskType, prompt = clean),
+                    config = AiRoutingConfig(
+                        isOnline = isOnline,
+                        freeGeminiApiKey = apiKeySnapshot
+                    ),
+                    localFallback = {
+                        when {
+                            !isOnline -> "You're offline. Saved jobs and CV tools still work."
+                            apiKeySnapshot.isBlank() -> "Add your free Gemini API key in Chat Settings to chat with live AI."
+                            else -> "Couldn't reach AI right now. Try again shortly."
+                        }
+                    }
+                )
+                chatMessages.add(ChatMessage("a_${chatMessages.size}", result.text, isUser = false))
+            } finally {
+                isAiTyping = false
+            }
         }
     }
 

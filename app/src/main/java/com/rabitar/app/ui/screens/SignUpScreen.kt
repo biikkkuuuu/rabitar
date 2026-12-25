@@ -203,7 +203,10 @@ fun SignUpScreen(
                         .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.lg)
                 ) {
-                    AuthTopBar(onBack = onBack, onSkip = handleSkip)
+                    AuthTopBar(
+                        onBack = { if (selectedMethod == null) onBack() },
+                        onSkip = handleSkip
+                    )
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),

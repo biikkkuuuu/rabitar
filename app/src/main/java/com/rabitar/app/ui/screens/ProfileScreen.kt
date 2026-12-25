@@ -308,6 +308,7 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
 
     // "Get urgent matches on WhatsApp" modal (from video 00:06)
     if (showWhatsAppModal) {
+        BackHandler { showWhatsAppModal = false }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -327,14 +328,23 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(26.dp))
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(26.dp))
+                    }
+                    AppIconTile(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        onClick = { showWhatsAppModal = false }
+                    )
                 }
                 Text(
                     text = "Get urgent matches on WhatsApp",

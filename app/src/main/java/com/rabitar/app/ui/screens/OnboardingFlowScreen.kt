@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.domain.usecase.ParsedResume
 import com.rabitar.app.domain.usecase.ResumeParser
+import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
 import com.rabitar.app.ui.components.PrimaryButton
@@ -81,7 +84,8 @@ private fun resolveResumeFileName(context: Context, uri: Uri): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingFlowScreen(
-    onFinished: () -> Unit
+    onFinished: () -> Unit,
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -113,6 +117,37 @@ fun OnboardingFlowScreen(
     }
 
     val listState = rememberLazyListState()
+
+    fun handleBack() {
+        when {
+            step >= 4 -> {
+                isParsing = false
+                isParsed = false
+                selectedResumeUri = null
+                pickerMessage = null
+                usedFallbackSkills = false
+                stage = ""
+                step = 3
+            }
+            step == 3 -> {
+                location = ""
+                step = 2
+            }
+            step == 2 -> {
+                field = ""
+                step = 1
+            }
+            step == 1 -> {
+                workType = ""
+                step = 0
+            }
+            else -> onBack()
+        }
+    }
+
+    BackHandler(enabled = true) {
+        handleBack()
+    }
 
     LaunchedEffect(step, isParsing, isParsed, pickerMessage) {
         val last = listState.layoutInfo.totalItemsCount - 1
@@ -157,7 +192,19 @@ fun OnboardingFlowScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        RabitarLogoHeader("Rabitar")
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
+        ) {
+            RabitarLogoHeader("Rabitar")
+            AppIconTile(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                modifier = Modifier.align(Alignment.CenterStart),
+                onClick = ::handleBack
+            )
+        }
 
         LazyColumn(
             state = listState,

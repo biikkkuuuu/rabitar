@@ -58,11 +58,11 @@ data class ResumeVersion(
 )
 
 data class UserProfile(
-    val name: String = "Vikash Rana",
+    val name: String = "",
     val role: String = "Android Developer",
     val phone: String = "",
     val location: String = "",
-    val email: String = "vikash@rabitar.app",
+    val email: String = "",
     val workType: String = "",
     val field: String = "",
     val preferredLocation: String = "",

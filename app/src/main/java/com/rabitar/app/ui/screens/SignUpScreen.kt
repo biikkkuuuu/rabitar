@@ -2,9 +2,12 @@ package com.rabitar.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WorkOutline
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,13 +96,27 @@ fun SignUpScreen(
     fun selectMethod(method: AuthMethod) {
         focusManager.clearFocus()
         clearErrors()
-        fullName = if (method == AuthMethod.Google) "Vikash Rana" else ""
-        email = if (method == AuthMethod.Google) "vikash@rabitar.app" else ""
+        fullName = ""
+        email = ""
         phone = ""
         password = ""
         otpCode = ""
         showPassword = false
         selectedMethod = method
+    }
+
+    val handleSkip: (() -> Unit)? = onSkip?.let { skip ->
+        {
+            focusManager.clearFocus()
+            clearErrors()
+            fullName = ""
+            email = ""
+            phone = ""
+            password = ""
+            otpCode = ""
+            showPassword = false
+            skip()
+        }
     }
 
     fun returnToAuthGate() {
@@ -157,7 +175,21 @@ fun SignUpScreen(
         AnimatedContent(
             targetState = selectedMethod,
             transitionSpec = {
-                fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                when {
+                    initialState == null && targetState != null -> {
+                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 6 } +
+                            fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -it / 8 } +
+                                fadeOut(tween(140)))
+                    }
+                    initialState != null && targetState == null -> {
+                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 6 } +
+                            fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 8 } +
+                                fadeOut(tween(140)))
+                    }
+                    else -> fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                }
             },
             label = "authStep"
         ) { method ->
@@ -171,7 +203,7 @@ fun SignUpScreen(
                         .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.lg)
                 ) {
-                    AuthTopBar(onBack = onBack, onSkip = onSkip)
+                    AuthTopBar(onBack = onBack, onSkip = handleSkip)
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -195,6 +227,27 @@ fun SignUpScreen(
                             text = "Continue with Google",
                             onClick = { selectMethod(AuthMethod.Google) }
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                        ) {
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                thickness = 1.dp,
+                                color = colors.outline
+                            )
+                            Text(
+                                text = "or",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSurfaceVariant
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                thickness = 1.dp,
+                                color = colors.outline
+                            )
+                        }
                         SecondaryButton(
                             text = "Continue with Phone",
                             onClick = { selectMethod(AuthMethod.Phone) }
@@ -215,7 +268,7 @@ fun SignUpScreen(
                         .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.lg)
                 ) {
-                    AuthTopBar(onBack = { returnToAuthGate() }, onSkip = onSkip)
+                    AuthTopBar(onBack = { returnToAuthGate() }, onSkip = handleSkip)
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -255,7 +308,7 @@ fun SignUpScreen(
                                 if (nameError != null) nameError = null
                             },
                             label = "Full name",
-                            placeholder = "Enter your full name",
+                            placeholder = "Your full name",
                             errorMessage = nameError,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Words,
@@ -270,7 +323,7 @@ fun SignUpScreen(
                                 if (emailError != null) emailError = null
                             },
                             label = "Email",
-                            placeholder = "you@domain.com",
+                            placeholder = "name@email.com",
                             errorMessage = emailError,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Email,
@@ -285,7 +338,7 @@ fun SignUpScreen(
                                 if (phoneError != null) phoneError = null
                             },
                             label = "Mobile number",
-                            placeholder = "9876543210",
+                            placeholder = "10-digit number",
                             errorMessage = phoneError,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Phone,

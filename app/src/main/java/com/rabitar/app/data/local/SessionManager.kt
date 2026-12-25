@@ -9,7 +9,10 @@ import com.rabitar.app.data.model.UserProfile
 import org.json.JSONArray
 import org.json.JSONObject
 
-class SessionManager(context: Context) {
+class SessionManager(
+    context: Context,
+    private val secureStorage: SecureStorage = SecureStorage(context)
+) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     var isOnboardingDone: Boolean
@@ -21,8 +24,45 @@ class SessionManager(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_DARK_MODE, value).apply()
 
     var geminiApiKey: String
-        get() = prefs.getString(KEY_GEMINI_API_KEY, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_GEMINI_API_KEY, value.trim()).apply()
+        get() {
+            val encrypted = secureStorage.getString(KEY_GEMINI_API_KEY)
+            if (!encrypted.isNullOrBlank()) {
+                if (prefs.contains(KEY_GEMINI_API_KEY)) {
+                    prefs.edit().remove(KEY_GEMINI_API_KEY).apply()
+                }
+                return encrypted
+            }
+            if (prefs.contains(KEY_GEMINI_API_KEY)) {
+                val legacy = prefs.getString(KEY_GEMINI_API_KEY, null)?.trim().orEmpty()
+                if (legacy.isNotEmpty()) {
+                    secureStorage.putString(KEY_GEMINI_API_KEY, legacy)
+                }
+                prefs.edit().remove(KEY_GEMINI_API_KEY).apply()
+                return legacy
+            }
+            return ""
+        }
+        set(value) {
+            val trimmed = value.trim()
+            secureStorage.putString(KEY_GEMINI_API_KEY, trimmed.ifEmpty { null })
+            if (prefs.contains(KEY_GEMINI_API_KEY)) {
+                prefs.edit().remove(KEY_GEMINI_API_KEY).apply()
+            }
+        }
+
+    var authToken: String
+        get() = secureStorage.getString(KEY_AUTH_TOKEN) ?: ""
+        set(value) {
+            val trimmed = value.trim()
+            secureStorage.putString(KEY_AUTH_TOKEN, trimmed.ifEmpty { null })
+        }
+
+    var gmailRefreshToken: String
+        get() = secureStorage.getString(KEY_GMAIL_REFRESH_TOKEN) ?: ""
+        set(value) {
+            val trimmed = value.trim()
+            secureStorage.putString(KEY_GMAIL_REFRESH_TOKEN, trimmed.ifEmpty { null })
+        }
 
     var resumeUploaded: Boolean
         get() = prefs.getBoolean(KEY_RESUME_UPLOADED, false)
@@ -32,12 +72,43 @@ class SessionManager(context: Context) {
         get() = readJson(KEY_USER_PROFILE_JSON) { raw ->
             val obj = JSONObject(raw)
             val defaults = UserProfile()
+
+            val storedEmail = secureStorage.getString(KEY_USER_EMAIL)
+            val hasLegacyEmail = obj.has("email")
+            val legacyEmail = if (hasLegacyEmail) obj.optString("email", "") else ""
+            val email = if (!storedEmail.isNullOrEmpty()) {
+                storedEmail
+            } else if (legacyEmail.isNotEmpty()) {
+                secureStorage.putString(KEY_USER_EMAIL, legacyEmail)
+                legacyEmail
+            } else {
+                defaults.email
+            }
+
+            val storedPhone = secureStorage.getString(KEY_USER_PHONE)
+            val hasLegacyPhone = obj.has("phone")
+            val legacyPhone = if (hasLegacyPhone) obj.optString("phone", "") else ""
+            val phone = if (!storedPhone.isNullOrEmpty()) {
+                storedPhone
+            } else if (legacyPhone.isNotEmpty()) {
+                secureStorage.putString(KEY_USER_PHONE, legacyPhone)
+                legacyPhone
+            } else {
+                defaults.phone
+            }
+
+            if (hasLegacyEmail || hasLegacyPhone) {
+                obj.remove("email")
+                obj.remove("phone")
+                writeJson(KEY_USER_PROFILE_JSON, obj.toString())
+            }
+
             UserProfile(
                 name = obj.optString("name", defaults.name),
                 role = obj.optString("role", defaults.role),
-                phone = obj.optString("phone", defaults.phone),
+                phone = phone,
                 location = obj.optString("location", defaults.location),
-                email = obj.optString("email", defaults.email),
+                email = email,
                 workType = obj.optString("workType", defaults.workType),
                 field = obj.optString("field", defaults.field),
                 preferredLocation = obj.optString("preferredLocation", defaults.preferredLocation),
@@ -49,24 +120,33 @@ class SessionManager(context: Context) {
                 education = obj.optJSONArray("education")?.toStringList() ?: defaults.education
             )
         }
-        set(value) = writeJson(KEY_USER_PROFILE_JSON, value?.let { profile ->
-            JSONObject().apply {
-                put("name", profile.name)
-                put("role", profile.role)
-                put("phone", profile.phone)
-                put("location", profile.location)
-                put("email", profile.email)
-                put("workType", profile.workType)
-                put("field", profile.field)
-                put("preferredLocation", profile.preferredLocation)
-                put("stage", profile.stage)
-                put("preferredCvFormat", profile.preferredCvFormat)
-                put("resumeName", profile.resumeName)
-                put("skills", profile.skills.toJsonArray())
-                put("experience", profile.experience.toJsonArray())
-                put("education", profile.education.toJsonArray())
-            }.toString()
-        })
+        set(value) {
+            if (value == null) {
+                secureStorage.remove(KEY_USER_EMAIL)
+                secureStorage.remove(KEY_USER_PHONE)
+                writeJson(KEY_USER_PROFILE_JSON, null)
+                return
+            }
+            secureStorage.putString(KEY_USER_EMAIL, value.email.ifEmpty { null })
+            secureStorage.putString(KEY_USER_PHONE, value.phone.ifEmpty { null })
+            writeJson(
+                KEY_USER_PROFILE_JSON,
+                JSONObject().apply {
+                    put("name", value.name)
+                    put("role", value.role)
+                    put("location", value.location)
+                    put("workType", value.workType)
+                    put("field", value.field)
+                    put("preferredLocation", value.preferredLocation)
+                    put("stage", value.stage)
+                    put("preferredCvFormat", value.preferredCvFormat)
+                    put("resumeName", value.resumeName)
+                    put("skills", value.skills.toJsonArray())
+                    put("experience", value.experience.toJsonArray())
+                    put("education", value.education.toJsonArray())
+                }.toString()
+            )
+        }
 
     var applications: List<ApplicationItem>?
         get() = readJson(KEY_APPLICATIONS_JSON) { raw ->
@@ -244,6 +324,10 @@ class SessionManager(context: Context) {
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_DARK_MODE = "dark_mode"
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
+        private const val KEY_AUTH_TOKEN = "auth_token"
+        private const val KEY_GMAIL_REFRESH_TOKEN = "gmail_refresh_token"
+        private const val KEY_USER_EMAIL = "user_email"
+        private const val KEY_USER_PHONE = "user_phone"
         private const val KEY_RESUME_UPLOADED = "resume_uploaded"
         private const val KEY_USER_PROFILE_JSON = "user_profile_json"
         private const val KEY_APPLICATIONS_JSON = "applications_json"

@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,8 +40,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -775,4 +780,92 @@ fun SegmentedPillBar(
             }
         }
     }
+}
+
+@Composable
+fun OfflineStatusPill(
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val offlineLabel = stringResource(R.string.status_offline)
+    val retryLabel = stringResource(R.string.action_retry)
+
+    Surface(
+        modifier = modifier.semantics {
+            liveRegion = LiveRegionMode.Polite
+        },
+        shape = PillShape,
+        color = colors.surfaceVariant,
+        border = BorderStroke(1.dp, colors.outline),
+        shadowElevation = 2.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .defaultMinSize(minHeight = if (onRetry != null) 48.dp else 36.dp)
+                .padding(
+                    start = Spacing.lg,
+                    end = if (onRetry != null) Spacing.xs else Spacing.lg,
+                    top = Spacing.xs,
+                    bottom = Spacing.xs
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CloudOff,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = offlineLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (onRetry != null) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(18.dp)
+                        .background(colors.outline)
+                )
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clip(PillShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onRetry
+                        )
+                        .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = retryLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PaginationFooter(
+    hasMore: Boolean,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!hasMore) return
+    SecondaryButton(
+        text = stringResource(R.string.action_load_more),
+        onClick = onLoadMore,
+        modifier = modifier
+    )
 }

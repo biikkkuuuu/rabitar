@@ -57,6 +57,7 @@ private enum class RabitarTab(@DrawableRes val iconRes: Int, val label: String) 
 }
 
 private enum class EntryStage {
+    Splash,
     Welcome,
     SignUp,
     QuestionsAndResume,
@@ -85,7 +86,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             RabitarTheme(darkTheme = isDark) {
-                var entryStage by remember { mutableStateOf(EntryStage.Welcome) }
+                var entryStage by remember { mutableStateOf(EntryStage.Splash) }
                 var currentTab by remember { mutableStateOf(RabitarTab.Home) }
                 var activeSheetJob by remember { mutableStateOf<Job?>(null) }
                 var showBatchSheet by remember { mutableStateOf(false) }
@@ -103,11 +104,23 @@ class MainActivity : ComponentActivity() {
                     AnimatedContent(
                         targetState = entryStage,
                         transitionSpec = {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                            fadeIn(tween(220)) togetherWith fadeOut(tween(180))
                         },
                         label = "entryStage"
                     ) { stage ->
                         when (stage) {
+                            EntryStage.Splash -> {
+                                AnimatedSplashScreen(
+                                    onFinished = {
+                                        entryStage = if (JobRepository.isOnboardingDone) {
+                                            EntryStage.Main
+                                        } else {
+                                            EntryStage.Welcome
+                                        }
+                                    }
+                                )
+                            }
+
                             EntryStage.Welcome -> {
                                 OnboardingScreen(
                                     onGetStarted = { entryStage = EntryStage.SignUp }
@@ -147,7 +160,10 @@ class MainActivity : ComponentActivity() {
                                         .navigationBarsPadding()
                                 ) {
                                     OnboardingFlowScreen(
-                                        onFinished = { entryStage = EntryStage.Main }
+                                        onFinished = {
+                                            JobRepository.markOnboardingDone()
+                                            entryStage = EntryStage.Main
+                                        }
                                     )
                                 }
                             }

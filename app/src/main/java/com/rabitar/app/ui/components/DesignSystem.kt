@@ -2,12 +2,21 @@ package com.rabitar.app.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,10 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,9 +59,20 @@ fun PrimaryButton(
     loading: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && enabled && !loading) 0.97f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "primaryButtonScale"
+    )
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
+        interactionSource = interactionSource,
         shape = PillShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
@@ -59,6 +84,10 @@ fun PrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
     ) {
         if (loading) {
             CircularProgressIndicator(
@@ -368,6 +397,173 @@ fun BottomBar(
     }
 }
 
+enum class SkeletonStyle {
+    JobCard,
+    ListRow
+}
+
+@Composable
+private fun rememberShimmerBrush(): Brush {
+    val colors = MaterialTheme.colorScheme
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerOffset"
+    )
+    val baseColor = colors.surfaceVariant
+    val highlightColor = colors.outline.copy(alpha = 0.55f)
+    val x = progress * 1200f
+    return Brush.linearGradient(
+        colors = listOf(baseColor, highlightColor, baseColor),
+        start = Offset(x - 320f, 0f),
+        end = Offset(x, 220f)
+    )
+}
+
+@Composable
+fun JobCardSkeleton(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shimmer = rememberShimmerBrush()
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = "Loading job" },
+        shape = CardShape,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .height(18.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(shimmer)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.52f)
+                            .height(14.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(shimmer)
+                    )
+                }
+                Box(
+                    modifier = Modifier.size(48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(shimmer)
+                    )
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(88.dp)
+                        .height(24.dp)
+                        .clip(PillShape)
+                        .background(shimmer)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(76.dp)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmer)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(PillShape)
+                    .background(shimmer)
+            )
+        }
+    }
+}
+
+@Composable
+fun ListRowSkeleton(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val shimmer = rememberShimmerBrush()
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = "Loading item" },
+        shape = CardShape,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.lg),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.65f)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmer)
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.45f)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmer)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(68.dp)
+                    .height(26.dp)
+                    .clip(PillShape)
+                    .background(shimmer)
+            )
+        }
+    }
+}
+
 enum class UiLoadState {
     Content,
     Loading,
@@ -383,34 +579,23 @@ fun DataStateView(
     modifier: Modifier = Modifier,
     emptyMessage: String = stringResource(R.string.state_empty),
     emptyActionLabel: String? = null,
-    onEmptyAction: (() -> Unit)? = null
+    onEmptyAction: (() -> Unit)? = null,
+    loadingStyle: SkeletonStyle = SkeletonStyle.JobCard
 ) {
-    val colors = MaterialTheme.colorScheme
     when (state) {
         UiLoadState.Content -> Unit
         UiLoadState.Loading -> {
-            Surface(
-                modifier = modifier.fillMaxWidth(),
-                shape = CardShape,
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.xl),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(28.dp),
-                        color = colors.primary
-                    )
-                    Text(
-                        text = "Loading...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
+            when (loadingStyle) {
+                SkeletonStyle.JobCard -> JobCardSkeleton(modifier = modifier)
+                SkeletonStyle.ListRow -> {
+                    Column(
+                        modifier = modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                    ) {
+                        repeat(3) {
+                            ListRowSkeleton()
+                        }
+                    }
                 }
             }
         }
@@ -482,9 +667,20 @@ fun SecondaryButton(
     enabled: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.97f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "secondaryButtonScale"
+    )
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interactionSource,
         shape = PillShape,
         border = BorderStroke(1.dp, colors.outline),
         colors = ButtonDefaults.outlinedButtonColors(
@@ -495,6 +691,10 @@ fun SecondaryButton(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
     ) {
         Text(
             text = text,

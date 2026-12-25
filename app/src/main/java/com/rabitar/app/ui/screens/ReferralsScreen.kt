@@ -32,6 +32,7 @@ import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SegmentedPillBar
+import com.rabitar.app.ui.components.SkeletonStyle
 import com.rabitar.app.ui.components.StateMessageBox
 import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.theme.CardShape
@@ -136,7 +137,8 @@ fun ReferralsScreen(
             item {
                 DataStateView(
                     state = uiLoadState,
-                    onRetry = onRetry
+                    onRetry = onRetry,
+                    loadingStyle = SkeletonStyle.ListRow
                 )
             }
         } else if (visible.isEmpty()) {

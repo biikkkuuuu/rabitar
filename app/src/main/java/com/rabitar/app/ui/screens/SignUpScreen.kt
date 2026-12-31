@@ -209,16 +209,16 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~57% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
+                        // Top ~64% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.57f)
+                                .fillMaxHeight(0.64f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
 
-                        // Bottom smooth vertical dark gradient scrim fading well above the Rabitar brand mark
+                        // Bottom smooth vertical dark gradient scrim fading cleanly above the Rabitar brand mark
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -227,15 +227,15 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.12f to LoginBg.copy(alpha = 0.72f),
-                                            0.22f to LoginBg,
+                                            0.07f to LoginBg.copy(alpha = 0.75f),
+                                            0.13f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
                                 )
                                 .navigationBarsPadding()
                                 .padding(horizontal = 22.dp)
-                                .padding(top = 92.dp, bottom = 20.dp),
+                                .padding(top = 56.dp, bottom = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -554,19 +554,19 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
     val col1 = listOf(
         ShowcaseTileKind.Logo(R.drawable.logo_google),
         ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
-        ShowcaseTileKind.Logo(R.drawable.logo_oracle),
-        ShowcaseTileKind.Logo(R.drawable.logo_paytm)
+        ShowcaseTileKind.Logo(R.drawable.logo_myntra),
+        ShowcaseTileKind.Logo(R.drawable.logo_oracle)
     )
     val col2 = listOf(
         ShowcaseTileKind.Logo(R.drawable.logo_paytm),
         ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
         ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
-        ShowcaseTileKind.Logo(R.drawable.logo_google)
+        ShowcaseTileKind.Logo(R.drawable.logo_nvidia)
     )
     val col3 = listOf(
+        ShowcaseTileKind.Logo(R.drawable.logo_swiggy),
         ShowcaseTileKind.Logo(R.drawable.logo_facebook),
         ShowcaseTileKind.Logo(R.drawable.logo_infosys),
-        ShowcaseTileKind.Logo(R.drawable.logo_nvidia),
         ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge)
     )
 
@@ -576,12 +576,12 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ShowcaseColumn(items = col1, topOffset = 0.dp, modifier = Modifier.weight(1f))
-            ShowcaseColumn(items = col2, topOffset = 26.dp, modifier = Modifier.weight(1f))
-            ShowcaseColumn(items = col3, topOffset = 10.dp, modifier = Modifier.weight(1f))
+            ShowcaseColumn(items = col2, topOffset = 20.dp, modifier = Modifier.weight(1f))
+            ShowcaseColumn(items = col3, topOffset = 8.dp, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -645,24 +645,64 @@ private fun HalftoneLogoTile(
         val decoded = BitmapFactory.decodeResource(context.resources, logoRes) ?: return@remember null
         val srcW = decoded.width
         val srcH = decoded.height
+        val rawPixels = IntArray(srcW * srcH)
+        decoded.getPixels(rawPixels, 0, srcW, 0, 0, srcW, srcH)
+
+        // Detect solid colored background logos (e.g., Swiggy orange background + white pin/wordmark)
+        val corners = intArrayOf(
+            rawPixels[0],
+            rawPixels[(srcW - 1).coerceAtLeast(0)],
+            rawPixels[((srcH - 1).coerceAtLeast(0)) * srcW],
+            rawPixels[((srcH - 1).coerceAtLeast(0)) * srcW + (srcW - 1).coerceAtLeast(0)]
+        )
+        val isColoredBgLogo = corners.count { argb ->
+            val a = android.graphics.Color.alpha(argb) / 255f
+            val r = android.graphics.Color.red(argb)
+            val g = android.graphics.Color.green(argb)
+            val b = android.graphics.Color.blue(argb)
+            val lum = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+            a >= 0.8f && lum < 0.82f
+        } >= 3
+
+        val sourceBitmap: Bitmap = if (isColoredBgLogo) {
+            val normalized = IntArray(rawPixels.size)
+            for (i in rawPixels.indices) {
+                val argb = rawPixels[i]
+                val a = android.graphics.Color.alpha(argb) / 255f
+                val r = android.graphics.Color.red(argb)
+                val g = android.graphics.Color.green(argb)
+                val b = android.graphics.Color.blue(argb)
+                val lum = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+                if (a >= 0.2f && lum > 0.78f) {
+                    val fgAlpha = (((lum - 0.74f) / 0.26f) * 255f).toInt().coerceIn(0, 255)
+                    normalized[i] = android.graphics.Color.argb(fgAlpha, 26, 26, 26)
+                } else {
+                    normalized[i] = android.graphics.Color.TRANSPARENT
+                }
+            }
+            Bitmap.createBitmap(normalized, srcW, srcH, Bitmap.Config.ARGB_8888)
+        } else {
+            decoded
+        }
+
+        val scanPixels = IntArray(srcW * srcH)
+        sourceBitmap.getPixels(scanPixels, 0, srcW, 0, 0, srcW, srcH)
+
         var minX = srcW
         var minY = srcH
         var maxX = -1
         var maxY = -1
-        val rawPixels = IntArray(srcW * srcH)
-        decoded.getPixels(rawPixels, 0, srcW, 0, 0, srcW, srcH)
-
         for (y in 0 until srcH) {
             val rowOffset = y * srcW
             for (x in 0 until srcW) {
-                val argb = rawPixels[rowOffset + x]
+                val argb = scanPixels[rowOffset + x]
                 val alpha = android.graphics.Color.alpha(argb) / 255f
                 if (alpha >= 0.2f) {
                     val r = android.graphics.Color.red(argb)
                     val g = android.graphics.Color.green(argb)
                     val b = android.graphics.Color.blue(argb)
                     val luminance = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
-                    if (luminance <= 0.85f) {
+                    if (luminance <= 0.92f) {
                         if (x < minX) minX = x
                         if (x > maxX) maxX = x
                         if (y < minY) minY = y
@@ -693,7 +733,7 @@ private fun HalftoneLogoTile(
             android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG
         )
         androidCanvas.drawBitmap(
-            decoded,
+            sourceBitmap,
             android.graphics.Rect(minX, minY, maxX + 1, maxY + 1),
             android.graphics.RectF(dstLeft, dstTop, dstLeft + dstW, dstTop + dstH),
             paint
@@ -706,6 +746,9 @@ private fun HalftoneLogoTile(
         stage4x.recycle()
         stage2x.recycle()
         scaledBitmap.recycle()
+        if (sourceBitmap !== decoded) {
+            sourceBitmap.recycle()
+        }
         decoded.recycle()
         sampled
     }
@@ -715,7 +758,7 @@ private fun HalftoneLogoTile(
             .aspectRatio(1f)
             .clip(RoundedCornerShape(20.dp))
             .background(HalftoneTileBg)
-            .padding(18.dp),
+            .padding(14.dp),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -723,7 +766,7 @@ private fun HalftoneLogoTile(
             val cellSize = side / gridSize
             val offsetX = (size.width - side) / 2f
             val offsetY = (size.height - side) / 2f
-            val maxRadius = cellSize * 0.44f
+            val maxRadius = cellSize * 0.45f
             val bgDotColor = HalftoneDotColor.copy(alpha = 0.04f)
             val bgDotRadius = maxRadius * 0.35f
 
@@ -739,14 +782,14 @@ private fun HalftoneLogoTile(
                     val b = android.graphics.Color.blue(pixel)
                     val luminance = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
 
-                    if (alpha < 0.2f || luminance > 0.85f) {
+                    if (alpha < 0.2f || luminance > 0.92f) {
                         drawCircle(
                             color = bgDotColor,
                             radius = bgDotRadius,
                             center = Offset(cx, cy)
                         )
                     } else {
-                        val factor = ((1f - luminance) * alpha).coerceIn(0.45f, 1f)
+                        val factor = ((1f - luminance) * alpha).coerceIn(0.60f, 1f)
                         drawCircle(
                             color = HalftoneDotColor,
                             radius = maxRadius * factor,

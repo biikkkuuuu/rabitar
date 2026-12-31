@@ -6,11 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,12 +37,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -60,7 +52,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.R
@@ -217,16 +208,16 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~62% 3-column infinite vertical marquee of 14 halftone brand logos + real office photos
+                        // Top ~65% static 3-column x 4-row staggered showcase grid matching Hopin reference
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.62f)
+                                .fillMaxHeight(0.65f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
 
-                        // Bottom smooth vertical dark gradient scrim fading cleanly above the Rabitar brand mark
+                        // Bottom smooth vertical dark gradient scrim fading smoothly over Row 4
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -235,8 +226,8 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.08f to LoginBg.copy(alpha = 0.78f),
-                                            0.16f to LoginBg,
+                                            0.10f to LoginBg.copy(alpha = 0.72f),
+                                            0.20f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
@@ -564,9 +555,7 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
             ShowcaseTileKind.Logo(R.drawable.logo_google),
             ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
             ShowcaseTileKind.Logo(R.drawable.logo_myntra),
-            ShowcaseTileKind.Logo(R.drawable.logo_oracle),
-            ShowcaseTileKind.Logo(R.drawable.logo_apple, invert = true),
-            ShowcaseTileKind.Logo(R.drawable.logo_jiomart)
+            ShowcaseTileKind.Logo(R.drawable.logo_swiggy)
         )
     }
     val col2 = remember {
@@ -574,116 +563,55 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
             ShowcaseTileKind.Logo(R.drawable.logo_paytm),
             ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
             ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
-            ShowcaseTileKind.Logo(R.drawable.logo_nvidia),
-            ShowcaseTileKind.Logo(R.drawable.logo_flipkart),
-            ShowcaseTileKind.Logo(R.drawable.logo_asus),
-            ShowcaseTileKind.Logo(R.drawable.logo_tcs)
+            ShowcaseTileKind.Logo(R.drawable.logo_apple, invert = true)
         )
     }
     val col3 = remember {
         listOf(
-            ShowcaseTileKind.Logo(R.drawable.logo_swiggy),
+            ShowcaseTileKind.Logo(R.drawable.logo_flipkart),
             ShowcaseTileKind.Logo(R.drawable.logo_facebook),
             ShowcaseTileKind.Logo(R.drawable.logo_infosys),
-            ShowcaseTileKind.Logo(R.drawable.logo_instamart),
-            ShowcaseTileKind.Logo(R.drawable.logo_blinkit),
-            ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge),
-            ShowcaseTileKind.Logo(R.drawable.logo_capgemini)
+            ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge)
         )
     }
 
-    Row(
-        modifier = modifier
-            .statusBarsPadding()
-            .padding(horizontal = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        MarqueeShowcaseColumn(
-            items = col1,
-            scrollUp = true,
-            durationMillis = 22_000,
-            initialPhase = 0f,
+    Box(modifier = modifier.clipToBounds()) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
-        MarqueeShowcaseColumn(
-            items = col2,
-            scrollUp = false,
-            durationMillis = 26_000,
-            initialPhase = 0.05f,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
-        MarqueeShowcaseColumn(
-            items = col3,
-            scrollUp = true,
-            durationMillis = 24_000,
-            initialPhase = 0.025f,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
+                .fillMaxWidth()
+                .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                .statusBarsPadding()
+                .padding(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            StaticShowcaseColumn(
+                items = col1,
+                modifier = Modifier.weight(1f)
+            )
+            StaticShowcaseColumn(
+                items = col2,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 44.dp)
+            )
+            StaticShowcaseColumn(
+                items = col3,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
 @Composable
-private fun MarqueeShowcaseColumn(
+private fun StaticShowcaseColumn(
     items: List<ShowcaseTileKind>,
-    scrollUp: Boolean,
-    durationMillis: Int,
-    initialPhase: Float,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
-    val spacing = 10.dp
-    val spacingPx = with(density) { spacing.roundToPx() }
-    var cycleHeightPx by remember { mutableIntStateOf(0) }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "marqueeColumn")
-    val rawProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = durationMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "marqueeProgress"
-    )
-    val progress = (rawProgress + initialPhase) % 1f
-
-    Box(modifier = modifier.clipToBounds()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                .graphicsLayer {
-                    if (cycleHeightPx > 0) {
-                        translationY = if (scrollUp) {
-                            -progress * cycleHeightPx
-                        } else {
-                            -(1f - progress) * cycleHeightPx
-                        }
-                    }
-                },
-            verticalArrangement = Arrangement.spacedBy(spacing)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { cycleHeightPx = it.height + spacingPx },
-                verticalArrangement = Arrangement.spacedBy(spacing)
-            ) {
-                items.forEach { ShowcaseTileItem(it) }
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(spacing)
-            ) {
-                items.forEach { ShowcaseTileItem(it) }
-            }
-        }
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items.forEach { ShowcaseTileItem(it) }
     }
 }
 

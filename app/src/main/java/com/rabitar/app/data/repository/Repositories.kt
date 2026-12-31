@@ -67,6 +67,8 @@ object JobRepository {
     var lastSyncMessage by mutableStateOf<String?>(null)
         private set
     var isGmailConnected by mutableStateOf(false)
+    var isRecruiterVisible by mutableStateOf(true)
+    var isWhatsAppConnected by mutableStateOf(false)
     var notifyNewJobs by mutableStateOf(true)
     var notifyUpdates by mutableStateOf(true)
     var activeAutoApplyJobId by mutableStateOf<String?>(null)

@@ -43,8 +43,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.annotation.DrawableRes
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.MiniFillingProgressBar
 import com.rabitar.app.ui.components.OfflineStatusPill
 import com.rabitar.app.ui.screens.*
@@ -226,131 +230,196 @@ class MainActivity : ComponentActivity() {
                                     showFiltersSheet ||
                                     detailJob != null
                                 val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                                val navController = rememberNavController()
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(colors.background)
                                 ) {
-                                    BackHandler(enabled = currentTab != RabitarTab.Home && !hasOpenOverlay) {
-                                        currentTab = RabitarTab.Home
-                                    }
-                                    AnimatedContent(
-                                        targetState = currentTab,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .statusBarsPadding(),
-                                        transitionSpec = {
-                                            val forward = targetState.ordinal > initialState.ordinal
-                                            val enterOffset = { fullWidth: Int -> if (forward) fullWidth / 4 else -fullWidth / 4 }
-                                            val exitOffset = { fullWidth: Int -> if (forward) -fullWidth / 5 else fullWidth / 5 }
-                                            (slideInHorizontally(
+                                    NavHost(
+                                        navController = navController,
+                                        startDestination = RabitarRoutes.MAIN_TABS,
+                                        modifier = Modifier.fillMaxSize(),
+                                        enterTransition = {
+                                            slideInHorizontally(
                                                 animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                                initialOffsetX = enterOffset
-                                            ) + fadeIn(tween(220)))
-                                                .togetherWith(
-                                                    slideOutHorizontally(
-                                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                                        targetOffsetX = exitOffset
-                                                    ) + fadeOut(tween(160))
-                                                )
+                                                initialOffsetX = { it }
+                                            ) + fadeIn(tween(200))
                                         },
-                                        label = "tabContent"
-                                    ) { tab ->
-                                        when (tab) {
-                                            RabitarTab.Home -> HomeScreen(
-                                                onOpenAutoApply = { job ->
-                                                    JobRepository.startAutoApply(job)
-                                                    activeSheetJob = job
-                                                },
-                                                onOpenReferrals = { currentTab = RabitarTab.Referrals },
-                                                onOpenBatchJobs = { showBatchSheet = true },
-                                                onOpenJobDetail = { job -> detailJobId = job.id },
-                                                onOpenConnectGmail = { showConnectGmail = true },
-                                                filters = jobFilters,
-                                                onFiltersChange = { jobFilters = it },
-                                                onOpenFilters = { showFiltersSheet = true },
-                                                isOnline = isOnline,
-                                                isRefreshing = isRefreshing,
-                                                onRefresh = ::handleRefresh,
-                                                uiLoadState = homeLoadState,
-                                                onRetry = ::handleRefresh
-                                            )
-                                            RabitarTab.Applications -> TrackerScreen(
-                                                onOpenAutoApplyFirst = {
-                                                    val first = JobRepository.jobs.firstOrNull()
-                                                    if (first != null) {
-                                                        JobRepository.startAutoApply(first)
-                                                        activeSheetJob = first
-                                                    }
-                                                },
-                                                isRefreshing = isRefreshing,
-                                                onRefresh = ::handleRefresh,
-                                                uiLoadState = trackerLoadState,
-                                                onRetry = ::handleRefresh
-                                            )
-                                            RabitarTab.Referrals -> ReferralsScreen(
-                                                onBrowseJobs = { currentTab = RabitarTab.Home },
-                                                uiLoadState = referralsLoadState,
-                                                onRetry = ::handleRefresh
-                                            )
-                                            RabitarTab.Profile -> ProfileScreen(
-                                                onOpenConnectGmail = { showConnectGmail = true }
-                                            )
+                                        exitTransition = {
+                                            slideOutHorizontally(
+                                                animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                                targetOffsetX = { -it / 4 }
+                                            ) + fadeOut(tween(180))
+                                        },
+                                        popEnterTransition = {
+                                            slideInHorizontally(
+                                                animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                                initialOffsetX = { -it / 4 }
+                                            ) + fadeIn(tween(200))
+                                        },
+                                        popExitTransition = {
+                                            slideOutHorizontally(
+                                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                                targetOffsetX = { it }
+                                            ) + fadeOut(tween(180))
                                         }
-                                    }
-
-                                    // Floating Bottom Navigation with soft bottom gradient scrim so lists never clip harshly
-                                    AnimatedVisibility(
-                                        visible = !isImeVisible,
-                                        enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
-                                        exit = fadeOut(tween(140)) + slideOutVertically { it / 2 },
-                                        modifier = Modifier.align(Alignment.BottomCenter)
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(
-                                                    Brush.verticalGradient(
-                                                        colors = listOf(
-                                                            Color.Transparent,
-                                                            colors.background.copy(alpha = 0.88f),
-                                                            colors.background
-                                                        )
-                                                    )
-                                                )
-                                                .navigationBarsPadding()
-                                                .padding(top = 14.dp)
-                                        ) {
-                                            Column(
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                modifier = Modifier.fillMaxWidth()
+                                        composable(RabitarRoutes.MAIN_TABS) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(colors.background)
                                             ) {
-                                                val fillingApp = JobRepository.activeFillingApp
-                                                AnimatedVisibility(
-                                                    visible = fillingApp != null && activeSheetJob == null,
-                                                    enter = fadeIn(tween(220)) + slideInVertically { it / 2 },
-                                                    exit = fadeOut(tween(180)) + slideOutVertically { it / 2 }
-                                                ) {
-                                                    fillingApp?.let { app ->
-                                                        MiniFillingProgressBar(
-                                                            app = app,
-                                                            onClick = {
-                                                                val target = JobRepository.jobs.firstOrNull {
-                                                                    it.id == app.jobId
+                                                BackHandler(enabled = currentTab != RabitarTab.Home && !hasOpenOverlay) {
+                                                    currentTab = RabitarTab.Home
+                                                }
+                                                AnimatedContent(
+                                                    targetState = currentTab,
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .statusBarsPadding(),
+                                                    transitionSpec = {
+                                                        val forward = targetState.ordinal > initialState.ordinal
+                                                        val enterOffset = { fullWidth: Int -> if (forward) fullWidth / 4 else -fullWidth / 4 }
+                                                        val exitOffset = { fullWidth: Int -> if (forward) -fullWidth / 5 else fullWidth / 5 }
+                                                        (slideInHorizontally(
+                                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                                            initialOffsetX = enterOffset
+                                                        ) + fadeIn(tween(220)))
+                                                            .togetherWith(
+                                                                slideOutHorizontally(
+                                                                    animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                                    targetOffsetX = exitOffset
+                                                                ) + fadeOut(tween(160))
+                                                            )
+                                                    },
+                                                    label = "tabContent"
+                                                ) { tab ->
+                                                    when (tab) {
+                                                        RabitarTab.Home -> HomeScreen(
+                                                            onOpenAutoApply = { job ->
+                                                                JobRepository.startAutoApply(job)
+                                                                activeSheetJob = job
+                                                            },
+                                                            onOpenReferrals = { currentTab = RabitarTab.Referrals },
+                                                            onOpenBatchJobs = { showBatchSheet = true },
+                                                            onOpenJobDetail = { job -> detailJobId = job.id },
+                                                            onOpenConnectGmail = { showConnectGmail = true },
+                                                            filters = jobFilters,
+                                                            onFiltersChange = { jobFilters = it },
+                                                            onOpenFilters = { showFiltersSheet = true },
+                                                            isOnline = isOnline,
+                                                            isRefreshing = isRefreshing,
+                                                            onRefresh = ::handleRefresh,
+                                                            uiLoadState = homeLoadState,
+                                                            onRetry = ::handleRefresh
+                                                        )
+                                                        RabitarTab.Applications -> TrackerScreen(
+                                                            onOpenAutoApplyFirst = {
+                                                                val first = JobRepository.jobs.firstOrNull()
+                                                                if (first != null) {
+                                                                    JobRepository.startAutoApply(first)
+                                                                    activeSheetJob = first
                                                                 }
-                                                                if (target != null) {
-                                                                    activeSheetJob = target
+                                                            },
+                                                            isRefreshing = isRefreshing,
+                                                            onRefresh = ::handleRefresh,
+                                                            uiLoadState = trackerLoadState,
+                                                            onRetry = ::handleRefresh
+                                                        )
+                                                        RabitarTab.Referrals -> ReferralsScreen(
+                                                            onBrowseJobs = { currentTab = RabitarTab.Home },
+                                                            uiLoadState = referralsLoadState,
+                                                            onRetry = ::handleRefresh
+                                                        )
+                                                        RabitarTab.Profile -> ProfileScreen(
+                                                            onNavigateToSetting = { route ->
+                                                                navController.navigate(route) {
+                                                                    launchSingleTop = true
                                                                 }
                                                             }
                                                         )
                                                     }
                                                 }
-                                                RabitarBottomBar(
-                                                    currentTab = currentTab,
-                                                    applicationsBadge = JobRepository.activeBadgeCount,
-                                                    onSelectTab = { currentTab = it }
-                                                )
+
+                                                // Floating Bottom Navigation (visible ONLY on main/tabs, completely hidden on settings/* routes)
+                                                AnimatedVisibility(
+                                                    visible = !isImeVisible,
+                                                    enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
+                                                    exit = fadeOut(tween(140)) + slideOutVertically { it / 2 },
+                                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .background(
+                                                                Brush.verticalGradient(
+                                                                    colors = listOf(
+                                                                        Color.Transparent,
+                                                                        colors.background.copy(alpha = 0.88f),
+                                                                        colors.background
+                                                                    )
+                                                                )
+                                                            )
+                                                            .navigationBarsPadding()
+                                                            .padding(top = 14.dp)
+                                                    ) {
+                                                        Column(
+                                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                            modifier = Modifier.fillMaxWidth()
+                                                        ) {
+                                                            val fillingApp = JobRepository.activeFillingApp
+                                                            AnimatedVisibility(
+                                                                visible = fillingApp != null && activeSheetJob == null,
+                                                                enter = fadeIn(tween(220)) + slideInVertically { it / 2 },
+                                                                exit = fadeOut(tween(180)) + slideOutVertically { it / 2 }
+                                                            ) {
+                                                                fillingApp?.let { app ->
+                                                                    MiniFillingProgressBar(
+                                                                        app = app,
+                                                                        onClick = {
+                                                                            val target = JobRepository.jobs.firstOrNull {
+                                                                                it.id == app.jobId
+                                                                            }
+                                                                            if (target != null) {
+                                                                                activeSheetJob = target
+                                                                            }
+                                                                        }
+                                                                    )
+                                                                }
+                                                            }
+                                                            RabitarBottomBar(
+                                                                currentTab = currentTab,
+                                                                applicationsBadge = JobRepository.activeBadgeCount,
+                                                                onSelectTab = { currentTab = it }
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
+                                        }
+
+                                        composable(RabitarRoutes.SETTINGS_PROFILE) {
+                                            ProfilePreferencesScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_VISIBILITY) {
+                                            RecruiterVisibilityScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_AUTO_APPLY) {
+                                            AutoApplySettingsScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_WHATSAPP) {
+                                            WhatsAppSettingsScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_NOTIFICATIONS) {
+                                            NotificationsSettingsScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_SUPPORT) {
+                                            SupportSettingsScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_ACCOUNT) {
+                                            AccountSettingsScreen(onBack = { navController.popBackStack() })
                                         }
                                     }
 

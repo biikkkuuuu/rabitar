@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Clean Zepto bold angled 'Z' emblem -->
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M4.5,4.5h15v3.2L9.4,16.3h10.1v3.2h-15v-3.2L14.6,7.7H4.5V4.5z" />
+</vector>

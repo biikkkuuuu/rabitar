@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Clean PhonePe circular emblem with 'P' cutout -->
+    <path
+        android:fillColor="#1A1A1A"
+        android:fillType="evenOdd"
+        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13.2,13.8h-2.5v4.2H8.4V6.2h4.8c2.4,0 4,1.5 4,3.8s-1.6,3.8 -4,3.8zM13,8.3h-2.3v3.4H13c1.1,0 1.8,-0.7 1.8,-1.7S14.1,8.3 13,8.3z" />
+</vector>

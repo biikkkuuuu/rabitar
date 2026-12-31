@@ -542,54 +542,45 @@ fun SignUpScreen(
     }
 }
 
-private enum class HalftoneBrand {
-    Google,
-    Zepto,
-    PhonePe,
-    Uber,
-    Microsoft,
-    Razorpay,
-    Stripe,
-    Notion,
-    Linear,
-    Vercel
-}
-
 private sealed interface ShowcaseTileKind {
-    data class Brand(val brand: HalftoneBrand) : ShowcaseTileKind
+    data class Logo(@DrawableRes val resId: Int) : ShowcaseTileKind
     data class Photo(@DrawableRes val resId: Int) : ShowcaseTileKind
 }
 
 @Composable
 private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
     val col1 = listOf(
-        ShowcaseTileKind.Brand(HalftoneBrand.Google),
+        ShowcaseTileKind.Logo(R.drawable.logo_google),
         ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
-        ShowcaseTileKind.Brand(HalftoneBrand.Zepto),
-        ShowcaseTileKind.Brand(HalftoneBrand.Stripe)
+        ShowcaseTileKind.Logo(R.drawable.logo_zepto),
+        ShowcaseTileKind.Logo(R.drawable.logo_amazon)
     )
     val col2 = listOf(
         ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
-        ShowcaseTileKind.Brand(HalftoneBrand.Microsoft),
-        ShowcaseTileKind.Brand(HalftoneBrand.Uber),
-        ShowcaseTileKind.Brand(HalftoneBrand.Linear)
+        ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
+        ShowcaseTileKind.Logo(R.drawable.logo_uber),
+        ShowcaseTileKind.Logo(R.drawable.logo_paytm)
     )
     val col3 = listOf(
-        ShowcaseTileKind.Brand(HalftoneBrand.PhonePe),
-        ShowcaseTileKind.Brand(HalftoneBrand.Razorpay),
+        ShowcaseTileKind.Logo(R.drawable.logo_phonepe),
+        ShowcaseTileKind.Logo(R.drawable.logo_swiggy),
         ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge),
-        ShowcaseTileKind.Brand(HalftoneBrand.Vercel)
+        ShowcaseTileKind.Logo(R.drawable.logo_google)
     )
 
-    Row(
-        modifier = modifier
-            .statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        ShowcaseColumn(items = col1, topOffset = 0.dp, modifier = Modifier.weight(1f))
-        ShowcaseColumn(items = col2, topOffset = 32.dp, modifier = Modifier.weight(1f))
-        ShowcaseColumn(items = col3, topOffset = 12.dp, modifier = Modifier.weight(1f))
+    Box(modifier = modifier.clipToBounds()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ShowcaseColumn(items = col1, topOffset = 0.dp, modifier = Modifier.weight(1f))
+            ShowcaseColumn(items = col2, topOffset = 28.dp, modifier = Modifier.weight(1f))
+            ShowcaseColumn(items = col3, topOffset = 10.dp, modifier = Modifier.weight(1f))
+        }
     }
 }
 
@@ -600,13 +591,16 @@ private fun ShowcaseColumn(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.padding(top = topOffset),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (topOffset > 0.dp) {
+            Spacer(modifier = Modifier.height(topOffset))
+        }
         items.forEach { item ->
             val shape = RoundedCornerShape(20.dp)
             when (item) {
-                is ShowcaseTileKind.Brand -> {
+                is ShowcaseTileKind.Logo -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -615,9 +609,15 @@ private fun ShowcaseColumn(
                             .background(HalftoneTileBg),
                         contentAlignment = Alignment.Center
                     ) {
-                        HalftoneBrandLogo(
-                            brand = item.brand,
-                            modifier = Modifier.fillMaxSize()
+                        // Subtle background halftone texture only (alpha = 0.08f); never distorts logo
+                        SubtleHalftoneTexture(modifier = Modifier.fillMaxSize())
+                        Image(
+                            painter = painterResource(item.resId),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(22.dp)
                         )
                     }
                 }
@@ -647,194 +647,21 @@ private fun ShowcaseColumn(
     }
 }
 
-// 13x13 crisp halftone dot-matrix masks (#1A1A1A dots on #F5F5F0 tile, zero text labels)
-private fun brandMatrix(brand: HalftoneBrand): List<String> = when (brand) {
-    HalftoneBrand.Google -> listOf(
-        "....#####....",
-        "..#########..",
-        ".####...####.",
-        "###.......###",
-        "###..........",
-        "###..........",
-        "###...#######",
-        "###...#######",
-        "###.......###",
-        "###.......###",
-        ".####...####.",
-        "..#########..",
-        "....#####...."
-    )
-    HalftoneBrand.Microsoft -> listOf(
-        ".............",
-        ".#####.#####.",
-        ".#####.#####.",
-        ".#####.#####.",
-        ".#####.#####.",
-        ".#####.#####.",
-        ".............",
-        ".#####.#####.",
-        ".#####.#####.",
-        ".#####.#####.",
-        ".#####.#####.",
-        ".#####.#####.",
-        "............."
-    )
-    HalftoneBrand.Zepto -> listOf(
-        ".###########.",
-        ".###########.",
-        "........####.",
-        ".......####..",
-        "......####...",
-        ".....####....",
-        "....####.....",
-        "...####......",
-        "..####.......",
-        ".####........",
-        "####.........",
-        ".###########.",
-        ".###########."
-    )
-    HalftoneBrand.PhonePe -> listOf(
-        "...########..",
-        "..##########.",
-        "..###....###.",
-        "..###....###.",
-        "..###....###.",
-        "..##########.",
-        "..########...",
-        "..###........",
-        "..###........",
-        "..###........",
-        "..###........",
-        "..###........",
-        "............."
-    )
-    HalftoneBrand.Uber -> listOf(
-        ".............",
-        ".###.....###.",
-        ".###.....###.",
-        ".###.....###.",
-        ".###.....###.",
-        ".###.....###.",
-        ".###.....###.",
-        ".###.....###.",
-        ".###.....###.",
-        "..###...###..",
-        "...#######...",
-        "....#####....",
-        "............."
-    )
-    HalftoneBrand.Razorpay -> listOf(
-        ".........###.",
-        "........####.",
-        ".......####..",
-        "......#####..",
-        ".....#####...",
-        "....#####....",
-        "...#########.",
-        "....#######..",
-        "......####...",
-        ".....####....",
-        "....####.....",
-        "...###.......",
-        "..##........."
-    )
-    HalftoneBrand.Stripe -> listOf(
-        "...#######...",
-        "..#########..",
-        ".###.....###.",
-        ".###.........",
-        "..####.......",
-        "...#######...",
-        ".....######..",
-        ".........###.",
-        ".........###.",
-        ".###.....###.",
-        "..#########..",
-        "...#######...",
-        "............."
-    )
-    HalftoneBrand.Notion -> listOf(
-        ".##.......##.",
-        ".###......##.",
-        ".####.....##.",
-        ".##.##....##.",
-        ".##..##...##.",
-        ".##...##..##.",
-        ".##....##.##.",
-        ".##.....####.",
-        ".##......###.",
-        ".##.......##.",
-        ".##.......##.",
-        ".##.......##.",
-        "............."
-    )
-    HalftoneBrand.Linear -> listOf(
-        "....#####....",
-        "..###...###..",
-        ".##..###..##.",
-        "##..#####..##",
-        "#..###..##..#",
-        "#.###.##.##.#",
-        "#.##..##..#.#",
-        "#.#########.#",
-        "##.#######.##",
-        ".##..###..##.",
-        "..###...###..",
-        "....#####....",
-        "............."
-    )
-    HalftoneBrand.Vercel -> listOf(
-        "......#......",
-        ".....###.....",
-        ".....###.....",
-        "....#####....",
-        "...#######...",
-        "...#######...",
-        "..#########..",
-        "..#########..",
-        ".###########.",
-        ".###########.",
-        "#############",
-        "#############",
-        "............."
-    )
-}
-
 @Composable
-private fun HalftoneBrandLogo(
-    brand: HalftoneBrand,
-    modifier: Modifier = Modifier
-) {
-    val grid = remember(brand) { brandMatrix(brand) }
-    Canvas(modifier = modifier.padding(20.dp)) {
-        val rows = grid.size
-        val cols = grid.first().length
+private fun SubtleHalftoneTexture(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val cols = 10
+        val rows = 10
         val stepX = size.width / cols
         val stepY = size.height / rows
-        val baseRadius = minOf(stepX, stepY) * 0.36f
-
-        for (r in 0 until rows) {
-            val rowStr = grid[r]
-            for (c in 0 until cols) {
-                val cx = (c + 0.5f) * stepX
-                val cy = (r + 0.5f) * stepY
-                if (rowStr[c] == '#') {
-                    // Subtle radial halftone modulation for tactile dot-matrix feel
-                    val edgeFactor = 1f - (kotlin.math.abs(c - cols / 2f) / cols) * 0.14f
-                    drawCircle(
-                        color = HalftoneDotColor,
-                        radius = baseRadius * edgeFactor,
-                        center = Offset(cx, cy)
-                    )
-                } else {
-                    // Ultra-faint background halftone grain
-                    drawCircle(
-                        color = HalftoneDotColor.copy(alpha = 0.06f),
-                        radius = baseRadius * 0.42f,
-                        center = Offset(cx, cy)
-                    )
-                }
+        val r = minOf(stepX, stepY) * 0.18f
+        for (row in 0 until rows) {
+            for (col in 0 until cols) {
+                drawCircle(
+                    color = HalftoneDotColor.copy(alpha = 0.08f),
+                    radius = r,
+                    center = Offset((col + 0.5f) * stepX, (row + 0.5f) * stepY)
+                )
             }
         }
     }

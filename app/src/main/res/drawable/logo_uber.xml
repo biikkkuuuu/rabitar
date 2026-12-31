@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Clean Uber geometric emblem -->
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M5,4v9.2c0,3.9 3.1,6.8 7,6.8s7,-2.9 7,-6.8V4h-3v9.2c0,2.3 -1.8,4 -4,4s-4,-1.7 -4,-4V4H5z" />
+</vector>

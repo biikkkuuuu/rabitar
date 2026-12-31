@@ -115,6 +115,12 @@ class SessionManager(
                 preferredLocation = obj.optString("preferredLocation", defaults.preferredLocation),
                 stage = obj.optString("stage", defaults.stage),
                 availabilityStatus = obj.optString("availabilityStatus", defaults.availabilityStatus),
+                gender = obj.optString("gender", defaults.gender),
+                dateOfBirth = obj.optString("dateOfBirth", defaults.dateOfBirth),
+                expectedAnnualPay = obj.optString("expectedAnnualPay", defaults.expectedAnnualPay),
+                expectedMonthlyStipend = obj.optString("expectedMonthlyStipend", defaults.expectedMonthlyStipend),
+                openToRelocate = obj.optString("openToRelocate", defaults.openToRelocate),
+                preferredJobSource = obj.optString("preferredJobSource", defaults.preferredJobSource),
                 targetRoles = obj.optJSONArray("targetRoles")?.toStringList() ?: defaults.targetRoles,
                 targetLocations = obj.optJSONArray("targetLocations")?.toStringList() ?: defaults.targetLocations,
                 preferredCvFormat = obj.optString("preferredCvFormat", defaults.preferredCvFormat),
@@ -145,6 +151,12 @@ class SessionManager(
                     put("preferredLocation", value.preferredLocation)
                     put("stage", value.stage)
                     put("availabilityStatus", value.availabilityStatus)
+                    put("gender", value.gender)
+                    put("dateOfBirth", value.dateOfBirth)
+                    put("expectedAnnualPay", value.expectedAnnualPay)
+                    put("expectedMonthlyStipend", value.expectedMonthlyStipend)
+                    put("openToRelocate", value.openToRelocate)
+                    put("preferredJobSource", value.preferredJobSource)
                     put("targetRoles", value.targetRoles.toJsonArray())
                     put("targetLocations", value.targetLocations.toJsonArray())
                     put("preferredCvFormat", value.preferredCvFormat)

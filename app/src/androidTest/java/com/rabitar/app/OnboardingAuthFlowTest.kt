@@ -8,7 +8,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rabitar.app.ui.screens.OnboardingScreen
 import com.rabitar.app.ui.screens.SignUpScreen
 import com.rabitar.app.ui.theme.RabitarTheme
 import org.junit.Assert.assertEquals
@@ -24,20 +23,23 @@ class OnboardingAuthFlowTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun onboarding_getStarted_opensAuthGate() {
-        var started = false
+    fun loginScreen_continueWithGoogle_advancesToOnboarding() {
+        var continued = false
 
         composeTestRule.setContent {
-            RabitarTheme {
-                OnboardingScreen(onGetStarted = { started = true })
+            RabitarTheme(darkTheme = true) {
+                SignUpScreen(
+                    onBack = {},
+                    onSignUpSuccess = { _, _, _ -> continued = true }
+                )
             }
         }
 
-        composeTestRule.onNodeWithText("Get started")
-            .performScrollTo()
+        composeTestRule.onNodeWithText("Continue with Google")
+            .assertIsDisplayed()
             .performClick()
 
-        assertTrue(started)
+        assertTrue(continued)
     }
 
     @Test
@@ -47,7 +49,7 @@ class OnboardingAuthFlowTest {
         var submittedPhone: String? = null
 
         composeTestRule.setContent {
-            RabitarTheme {
+            RabitarTheme(darkTheme = true) {
                 SignUpScreen(
                     onBack = {},
                     onSignUpSuccess = { fullName, email, phone ->
@@ -59,8 +61,7 @@ class OnboardingAuthFlowTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Continue with Email")
-            .performScrollTo()
+        composeTestRule.onNodeWithText("Sign in with email")
             .performClick()
 
         composeTestRule.onNodeWithText("Complete profile")
@@ -111,7 +112,7 @@ class OnboardingAuthFlowTest {
         var backCalls = 0
 
         composeTestRule.setContent {
-            RabitarTheme {
+            RabitarTheme(darkTheme = true) {
                 SignUpScreen(
                     onBack = { backCalls++ },
                     onSignUpSuccess = { _, _, _ -> }
@@ -119,8 +120,7 @@ class OnboardingAuthFlowTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Continue with Email")
-            .performScrollTo()
+        composeTestRule.onNodeWithText("Sign in with email")
             .performClick()
 
         composeTestRule.onNodeWithText("Complete profile")
@@ -132,10 +132,8 @@ class OnboardingAuthFlowTest {
             .performClick()
 
         composeTestRule.onNodeWithText("Continue with Google")
-            .performScrollTo()
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Continue with Phone")
-            .performScrollTo()
+        composeTestRule.onNodeWithText("Continue with WhatsApp")
             .assertIsDisplayed()
 
         assertEquals(0, backCalls)

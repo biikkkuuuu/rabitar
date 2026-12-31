@@ -148,58 +148,54 @@ class MainActivity : ComponentActivity() {
                                         entryStage = if (JobRepository.isOnboardingDone) {
                                             EntryStage.Main
                                         } else {
-                                            EntryStage.Welcome
+                                            EntryStage.SignUp
                                         }
                                     }
                                 )
                             }
 
                             EntryStage.Welcome -> {
-                                OnboardingScreen(
-                                    onGetStarted = { entryStage = EntryStage.SignUp }
+                                SignUpScreen(
+                                    onBack = {},
+                                    onSignUpSuccess = { fullName, email, phone ->
+                                        if (fullName.isNotBlank() || email.isNotBlank() || phone.isNotBlank()) {
+                                            JobRepository.userProfile = JobRepository.userProfile.copy(
+                                                name = fullName.ifBlank { JobRepository.userProfile.name },
+                                                email = email.ifBlank { JobRepository.userProfile.email },
+                                                phone = phone.ifBlank { JobRepository.userProfile.phone }
+                                            )
+                                        }
+                                        entryStage = EntryStage.QuestionsAndResume
+                                    },
+                                    onSkip = { entryStage = EntryStage.QuestionsAndResume }
                                 )
                             }
 
                             EntryStage.SignUp -> {
-                                BackHandler { entryStage = EntryStage.Welcome }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .statusBarsPadding()
-                                        .navigationBarsPadding()
-                                ) {
-                                    SignUpScreen(
-                                        onBack = { entryStage = EntryStage.Welcome },
-                                        onSignUpSuccess = { fullName, email, phone ->
+                                SignUpScreen(
+                                    onBack = {},
+                                    onSignUpSuccess = { fullName, email, phone ->
+                                        if (fullName.isNotBlank() || email.isNotBlank() || phone.isNotBlank()) {
                                             JobRepository.userProfile = JobRepository.userProfile.copy(
-                                                name = fullName,
-                                                email = email,
-                                                phone = phone
+                                                name = fullName.ifBlank { JobRepository.userProfile.name },
+                                                email = email.ifBlank { JobRepository.userProfile.email },
+                                                phone = phone.ifBlank { JobRepository.userProfile.phone }
                                             )
-                                            entryStage = EntryStage.QuestionsAndResume
-                                        },
-                                        onSkip = { entryStage = EntryStage.QuestionsAndResume }
-                                    )
-                                }
+                                        }
+                                        entryStage = EntryStage.QuestionsAndResume
+                                    },
+                                    onSkip = { entryStage = EntryStage.QuestionsAndResume }
+                                )
                             }
 
                             EntryStage.QuestionsAndResume -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.background)
-                                        .statusBarsPadding()
-                                        .navigationBarsPadding()
-                                ) {
-                                    OnboardingFlowScreen(
-                                        onFinished = {
-                                            JobRepository.markOnboardingDone()
-                                            entryStage = EntryStage.Main
-                                        },
-                                        onBack = { entryStage = EntryStage.SignUp }
-                                    )
-                                }
+                                OnboardingFlowScreen(
+                                    onFinished = {
+                                        JobRepository.markOnboardingDone()
+                                        entryStage = EntryStage.Main
+                                    },
+                                    onBack = { entryStage = EntryStage.SignUp }
+                                )
                             }
 
                             EntryStage.Main -> {

@@ -4,8 +4,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.rabitar.app.data.repository.JobRepository
 
 // Core Warm Tonal Monochrome Tokens (Hopin Design System)
 val RabitarLime = Color(0xFFD4F637)
@@ -42,19 +43,21 @@ val RabitarTextMuted = Color(0xFF6E6E6A)
 val RabitarDestructiveDarkBg = Color(0xFF331D1D)
 val RabitarDestructiveDarkFg = Color(0xFFE56B6B)
 
+private val LocalRabitarDarkTheme = compositionLocalOf { false }
+
 object RabitarTokens {
     val iconBoxBg: Color
-        @Composable get() = if (JobRepository.isDarkMode) RabitarIconBoxDark else RabitarIconBoxLight
+        @Composable get() = if (LocalRabitarDarkTheme.current) RabitarIconBoxDark else RabitarIconBoxLight
     val segmentedTrackBg: Color
-        @Composable get() = if (JobRepository.isDarkMode) RabitarDarkSurfaceMuted else RabitarSegmentedTrackLight
+        @Composable get() = if (LocalRabitarDarkTheme.current) RabitarDarkSurfaceMuted else RabitarSegmentedTrackLight
     val segmentedActivePillBg: Color
-        @Composable get() = if (JobRepository.isDarkMode) RabitarActivePillDark else RabitarActivePillLight
+        @Composable get() = if (LocalRabitarDarkTheme.current) RabitarActivePillDark else RabitarActivePillLight
     val sectionHeaderColor: Color
-        @Composable get() = if (JobRepository.isDarkMode) RabitarSectionHeader else RabitarLightSectionHeader
+        @Composable get() = if (LocalRabitarDarkTheme.current) RabitarSectionHeader else RabitarLightSectionHeader
     val destructiveBg: Color
-        @Composable get() = if (JobRepository.isDarkMode) RabitarDestructiveDarkBg else RabitarDestructiveLightBg
+        @Composable get() = if (LocalRabitarDarkTheme.current) RabitarDestructiveDarkBg else RabitarDestructiveLightBg
     val destructiveFg: Color
-        @Composable get() = if (JobRepository.isDarkMode) RabitarDestructiveDarkFg else RabitarDestructiveLightFg
+        @Composable get() = if (LocalRabitarDarkTheme.current) RabitarDestructiveDarkFg else RabitarDestructiveLightFg
 }
 
 private val RabitarLightColors = lightColorScheme(
@@ -92,10 +95,12 @@ fun RabitarTheme(
     darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) RabitarDarkColors else RabitarLightColors,
-        typography = RabitarTypography,
-        shapes = RabitarShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalRabitarDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) RabitarDarkColors else RabitarLightColors,
+            typography = RabitarTypography,
+            shapes = RabitarShapes,
+            content = content
+        )
+    }
 }

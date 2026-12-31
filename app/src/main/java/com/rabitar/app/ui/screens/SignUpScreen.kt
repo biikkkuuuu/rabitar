@@ -6,6 +6,11 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,9 +42,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -209,11 +217,11 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~67% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
+                        // Top ~62% 3-column infinite vertical marquee of 14 halftone brand logos + real office photos
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.67f)
+                                .fillMaxHeight(0.62f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
@@ -227,15 +235,15 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.06f to LoginBg.copy(alpha = 0.72f),
-                                            0.12f to LoginBg,
+                                            0.08f to LoginBg.copy(alpha = 0.78f),
+                                            0.16f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
                                 )
                                 .navigationBarsPadding()
                                 .padding(horizontal = 22.dp)
-                                .padding(top = 44.dp, bottom = 12.dp),
+                                .padding(top = 64.dp, bottom = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -545,90 +553,167 @@ fun SignUpScreen(
 }
 
 private sealed interface ShowcaseTileKind {
-    data class Logo(@DrawableRes val resId: Int) : ShowcaseTileKind
+    data class Logo(@DrawableRes val resId: Int, val invert: Boolean = false) : ShowcaseTileKind
     data class Photo(@DrawableRes val resId: Int) : ShowcaseTileKind
 }
 
 @Composable
 private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
-    val col1 = listOf(
-        ShowcaseTileKind.Logo(R.drawable.logo_google),
-        ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
-        ShowcaseTileKind.Logo(R.drawable.logo_myntra),
-        ShowcaseTileKind.Logo(R.drawable.logo_oracle)
+    val col1 = remember {
+        listOf(
+            ShowcaseTileKind.Logo(R.drawable.logo_google),
+            ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
+            ShowcaseTileKind.Logo(R.drawable.logo_myntra),
+            ShowcaseTileKind.Logo(R.drawable.logo_oracle),
+            ShowcaseTileKind.Logo(R.drawable.logo_apple, invert = true)
+        )
+    }
+    val col2 = remember {
+        listOf(
+            ShowcaseTileKind.Logo(R.drawable.logo_paytm),
+            ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
+            ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
+            ShowcaseTileKind.Logo(R.drawable.logo_nvidia),
+            ShowcaseTileKind.Logo(R.drawable.logo_flipkart),
+            ShowcaseTileKind.Logo(R.drawable.logo_asus)
+        )
+    }
+    val col3 = remember {
+        listOf(
+            ShowcaseTileKind.Logo(R.drawable.logo_swiggy),
+            ShowcaseTileKind.Logo(R.drawable.logo_facebook),
+            ShowcaseTileKind.Logo(R.drawable.logo_infosys),
+            ShowcaseTileKind.Logo(R.drawable.logo_instamart),
+            ShowcaseTileKind.Logo(R.drawable.logo_blinkit),
+            ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge)
+        )
+    }
+
+    Row(
+        modifier = modifier
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        MarqueeShowcaseColumn(
+            items = col1,
+            scrollUp = true,
+            durationMillis = 22_000,
+            initialPhase = 0f,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
+        MarqueeShowcaseColumn(
+            items = col2,
+            scrollUp = false,
+            durationMillis = 26_000,
+            initialPhase = 0.05f,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
+        MarqueeShowcaseColumn(
+            items = col3,
+            scrollUp = true,
+            durationMillis = 24_000,
+            initialPhase = 0.025f,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        )
+    }
+}
+
+@Composable
+private fun MarqueeShowcaseColumn(
+    items: List<ShowcaseTileKind>,
+    scrollUp: Boolean,
+    durationMillis: Int,
+    initialPhase: Float,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val spacing = 10.dp
+    val spacingPx = with(density) { spacing.roundToPx() }
+    var cycleHeightPx by remember { mutableIntStateOf(0) }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "marqueeColumn")
+    val rawProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = durationMillis, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "marqueeProgress"
     )
-    val col2 = listOf(
-        ShowcaseTileKind.Logo(R.drawable.logo_paytm),
-        ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
-        ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
-        ShowcaseTileKind.Logo(R.drawable.logo_nvidia)
-    )
-    val col3 = listOf(
-        ShowcaseTileKind.Logo(R.drawable.logo_swiggy),
-        ShowcaseTileKind.Logo(R.drawable.logo_facebook),
-        ShowcaseTileKind.Logo(R.drawable.logo_infosys),
-        ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge)
-    )
+    val progress = (rawProgress + initialPhase) % 1f
 
     Box(modifier = modifier.clipToBounds()) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                .statusBarsPadding()
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .graphicsLayer {
+                    if (cycleHeightPx > 0) {
+                        translationY = if (scrollUp) {
+                            -progress * cycleHeightPx
+                        } else {
+                            -(1f - progress) * cycleHeightPx
+                        }
+                    }
+                },
+            verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
-            ShowcaseColumn(items = col1, topOffset = 0.dp, modifier = Modifier.weight(1f))
-            ShowcaseColumn(items = col2, topOffset = 16.dp, modifier = Modifier.weight(1f))
-            ShowcaseColumn(items = col3, topOffset = 6.dp, modifier = Modifier.weight(1f))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { cycleHeightPx = it.height + spacingPx },
+                verticalArrangement = Arrangement.spacedBy(spacing)
+            ) {
+                items.forEach { ShowcaseTileItem(it) }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing)
+            ) {
+                items.forEach { ShowcaseTileItem(it) }
+            }
         }
     }
 }
 
 @Composable
-private fun ShowcaseColumn(
-    items: List<ShowcaseTileKind>,
-    topOffset: Dp,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (topOffset > 0.dp) {
-            Spacer(modifier = Modifier.height(topOffset))
+private fun ShowcaseTileItem(item: ShowcaseTileKind) {
+    val shape = RoundedCornerShape(20.dp)
+    when (item) {
+        is ShowcaseTileKind.Logo -> {
+            HalftoneLogoTile(
+                logoRes = item.resId,
+                invert = item.invert,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-        items.forEach { item ->
-            val shape = RoundedCornerShape(20.dp)
-            when (item) {
-                is ShowcaseTileKind.Logo -> {
-                    HalftoneLogoTile(
-                        logoRes = item.resId,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                is ShowcaseTileKind.Photo -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(shape)
-                            .background(LoginElevated)
-                    ) {
-                        Image(
-                            painter = painterResource(item.resId),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.14f))
-                        )
-                    }
-                }
+        is ShowcaseTileKind.Photo -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(shape)
+                    .background(LoginElevated)
+            ) {
+                Image(
+                    painter = painterResource(item.resId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.14f))
+                )
             }
         }
     }
@@ -638,24 +723,25 @@ private fun ShowcaseColumn(
 private fun HalftoneLogoTile(
     @DrawableRes logoRes: Int,
     modifier: Modifier = Modifier,
+    invert: Boolean = false,
     gridSize: Int = 28
 ) {
     val context = LocalContext.current
-    val gridPixels = remember(logoRes, gridSize) {
+    val gridPixels = remember(logoRes, invert, gridSize) {
         val decoded = BitmapFactory.decodeResource(context.resources, logoRes) ?: return@remember null
         val srcW = decoded.width
         val srcH = decoded.height
         val rawPixels = IntArray(srcW * srcH)
         decoded.getPixels(rawPixels, 0, srcW, 0, 0, srcW, srcH)
 
-        // Detect solid colored background logos (e.g., Swiggy orange background + white pin/wordmark)
+        // Auto-detect solid colored background logos (e.g., Swiggy orange background + white pin/wordmark)
         val corners = intArrayOf(
             rawPixels[0],
             rawPixels[(srcW - 1).coerceAtLeast(0)],
             rawPixels[((srcH - 1).coerceAtLeast(0)) * srcW],
             rawPixels[((srcH - 1).coerceAtLeast(0)) * srcW + (srcW - 1).coerceAtLeast(0)]
         )
-        val isColoredBgLogo = corners.count { argb ->
+        val isColoredBgLogo = !invert && corners.count { argb ->
             val a = android.graphics.Color.alpha(argb) / 255f
             val r = android.graphics.Color.red(argb)
             val g = android.graphics.Color.green(argb)
@@ -702,7 +788,8 @@ private fun HalftoneLogoTile(
                     val g = android.graphics.Color.green(argb)
                     val b = android.graphics.Color.blue(argb)
                     val luminance = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
-                    if (luminance <= 0.92f) {
+                    val isForeground = if (invert) luminance >= 0.25f else luminance <= 0.92f
+                    if (isForeground) {
                         if (x < minX) minX = x
                         if (x > maxX) maxX = x
                         if (y < minY) minY = y
@@ -729,6 +816,9 @@ private fun HalftoneLogoTile(
 
         val stage4x = Bitmap.createBitmap(stageSize, stageSize, Bitmap.Config.ARGB_8888)
         val androidCanvas = android.graphics.Canvas(stage4x)
+        if (invert) {
+            androidCanvas.drawColor(android.graphics.Color.BLACK)
+        }
         val paint = android.graphics.Paint(
             android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG
         )
@@ -782,14 +872,25 @@ private fun HalftoneLogoTile(
                     val b = android.graphics.Color.blue(pixel)
                     val luminance = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
 
-                    if (alpha < 0.2f || luminance > 0.92f) {
+                    val isBackground = if (invert) {
+                        alpha < 0.2f || luminance < 0.25f
+                    } else {
+                        alpha < 0.2f || luminance > 0.92f
+                    }
+
+                    if (isBackground) {
                         drawCircle(
                             color = bgDotColor,
                             radius = bgDotRadius,
                             center = Offset(cx, cy)
                         )
                     } else {
-                        val factor = ((1f - luminance) * alpha).coerceIn(0.60f, 1f)
+                        val rawStrength = if (invert) {
+                            luminance * alpha
+                        } else {
+                            (1f - luminance * 0.65f) * alpha
+                        }
+                        val factor = rawStrength.coerceIn(0.62f, 1f)
                         drawCircle(
                             color = HalftoneDotColor,
                             radius = maxRadius * factor,

@@ -565,7 +565,8 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
             ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
             ShowcaseTileKind.Logo(R.drawable.logo_myntra),
             ShowcaseTileKind.Logo(R.drawable.logo_oracle),
-            ShowcaseTileKind.Logo(R.drawable.logo_apple, invert = true)
+            ShowcaseTileKind.Logo(R.drawable.logo_apple, invert = true),
+            ShowcaseTileKind.Logo(R.drawable.logo_jiomart)
         )
     }
     val col2 = remember {
@@ -575,7 +576,8 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
             ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
             ShowcaseTileKind.Logo(R.drawable.logo_nvidia),
             ShowcaseTileKind.Logo(R.drawable.logo_flipkart),
-            ShowcaseTileKind.Logo(R.drawable.logo_asus)
+            ShowcaseTileKind.Logo(R.drawable.logo_asus),
+            ShowcaseTileKind.Logo(R.drawable.logo_tcs)
         )
     }
     val col3 = remember {
@@ -585,7 +587,8 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
             ShowcaseTileKind.Logo(R.drawable.logo_infosys),
             ShowcaseTileKind.Logo(R.drawable.logo_instamart),
             ShowcaseTileKind.Logo(R.drawable.logo_blinkit),
-            ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge)
+            ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge),
+            ShowcaseTileKind.Logo(R.drawable.logo_capgemini)
         )
     }
 

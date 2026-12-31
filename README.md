@@ -4,6 +4,8 @@
 
 Rabitar is a mobile-first Android application (Android 7.0+ / API 24+) built with **Kotlin** and **Jetpack Compose**, designed to surface curated jobs, hidden off-campus openings, and internships with a clean, conversational experience.
 
+> **Design System:** See [DESIGN.md](DESIGN.md) for the warm-dark, editorial monochrome tokens, component specs, negative constraints, and Compose motion rules.
+
 ---
 
 ## Current Progress (`v0.1.0` — UI Complete & Build Verified)

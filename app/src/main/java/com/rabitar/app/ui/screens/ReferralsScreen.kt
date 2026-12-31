@@ -1,16 +1,18 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,29 +22,27 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.rabitar.app.R
 import com.rabitar.app.data.model.OutreachPersona
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.DataStateView
+import com.rabitar.app.ui.components.EditorialBanner
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SkeletonStyle
-import com.rabitar.app.ui.components.StateMessageBox
+import com.rabitar.app.ui.components.TwoLineEmptyState
 import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
-import com.rabitar.app.ui.theme.RabitarDark
-import com.rabitar.app.ui.theme.RabitarLimeSoft
+import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun ReferralsScreen(
+    onBrowseJobs: () -> Unit = {},
     uiLoadState: UiLoadState = UiLoadState.Content,
     onRetry: () -> Unit = {}
 ) {
@@ -61,9 +61,9 @@ fun ReferralsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = Spacing.lg),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 124.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
             Text(
@@ -73,7 +73,7 @@ fun ReferralsScreen(
             )
         }
 
-        // Hero "All caught up" card (CardShape 28dp + PillShape)
+        // Compact editorial "All caught up" hero card
         item {
             Surface(
                 shape = CardShape,
@@ -81,24 +81,18 @@ fun ReferralsScreen(
                 border = BorderStroke(1.dp, colors.outline)
             ) {
                 Column {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(72.dp)
-                            .background(colors.surfaceVariant)
-                            .padding(Spacing.md)
-                    ) {
+                    EditorialBanner(height = 92.dp) {
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .clip(PillShape)
-                                .background(colors.surface)
+                                .background(colors.surface.copy(alpha = 0.92f))
                                 .border(1.dp, colors.outline, PillShape)
                                 .padding(horizontal = Spacing.md, vertical = Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                         ) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF22A048), modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = RabitarGreen, modifier = Modifier.size(14.dp))
                             Text("All caught up", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
                         }
                     }
@@ -106,13 +100,25 @@ fun ReferralsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(Spacing.lg),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Text(
-                            text = if (ready.isEmpty()) "0 pending" else "${ready.size} drafts ready",
+                            text = if (ready.isEmpty()) "0 pending drafts" else "${ready.size} outreach drafts ready",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             color = colors.onSurface
+                        )
+                        Text(
+                            text = if (ready.isEmpty()) {
+                                "Swipe right on roles in Home to draft tailored notes for recruiters and referrals."
+                            } else {
+                                "Tailored messages for Recruiter, HR, Hiring Manager, and Referral personas."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -143,7 +149,23 @@ fun ReferralsScreen(
             }
         } else if (visible.isEmpty()) {
             item {
-                StateMessageBox(message = stringResource(R.string.state_empty))
+                AnimatedContent(
+                    targetState = selectedSegment,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                    label = "referrals_empty"
+                ) { seg ->
+                    val (emptyTitle, emptySub, ctaLabel, ctaAction) = when (seg) {
+                        0 -> Quad("No referral drafts ready", "Pick a role from Home to generate personalized outreach notes.", "Browse roles", onBrowseJobs)
+                        1 -> Quad("No outreach in progress", "Messages waiting for a reply or follow-up will appear here.", if (ready.isNotEmpty()) "View ready drafts" else null) { selectedSegment = 0 }
+                        else -> Quad("No sent referrals yet", "Review and approve a draft from Ready to send your first note.", if (ready.isNotEmpty()) "Review drafts" else null) { selectedSegment = 0 }
+                    }
+                    TwoLineEmptyState(
+                        title = emptyTitle,
+                        subtitle = emptySub,
+                        actionLabel = ctaLabel,
+                        onAction = ctaAction
+                    )
+                }
             }
         } else {
             items(visible, key = { it.id }) { draft ->
@@ -172,13 +194,14 @@ fun ReferralsScreen(
                         Box(
                             modifier = Modifier
                                 .clip(PillShape)
-                                .background(if (draft.isSent) RabitarLimeSoft else colors.surfaceVariant)
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.outline, PillShape)
                                 .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
                             Text(
                                 text = if (draft.isSent) "Sent" else "Draft",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = RabitarDark
+                                color = colors.onSurface
                             )
                         }
                     }
@@ -194,11 +217,17 @@ fun ReferralsScreen(
                         }
                     }
 
-                    Text(
-                        text = activeMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
+                    AnimatedContent(
+                        targetState = activeMessage,
+                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(120)) },
+                        label = "persona_message"
+                    ) { msg ->
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
 
                     PrimaryButton(
                         text = if (draft.isSent) "Outreach sent" else "Send to ${selectedPersona.label}",
@@ -210,3 +239,10 @@ fun ReferralsScreen(
         }
     }
 }
+
+private data class Quad(
+    val title: String,
+    val subtitle: String,
+    val actionLabel: String?,
+    val action: () -> Unit
+)

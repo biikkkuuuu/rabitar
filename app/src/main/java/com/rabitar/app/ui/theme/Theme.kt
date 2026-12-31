@@ -17,11 +17,12 @@ val RabitarSurfaceMuted = Color(0xFFECEBE6)
 val RabitarTextPrimary = Color(0xFF141413)
 val RabitarTextSecondary = Color(0xFF6B6A65)
 
-val RabitarDarkBg = Color(0xFF151513)
-val RabitarDarkSurface = Color(0xFF1E1F1D)
-val RabitarDarkSurfaceMuted = Color(0xFF2B2C29)
-val RabitarDarkTextPrimary = Color(0xFFF5F5F2)
-val RabitarDarkTextSecondary = Color(0xFFA2A49E)
+val RabitarDarkBg = Color(0xFF141414)
+val RabitarDarkSurface = Color(0xFF1E1E1E)
+val RabitarDarkSurfaceMuted = Color(0xFF262626)
+val RabitarDarkTextPrimary = Color(0xFFF5F5F0)
+val RabitarDarkTextSecondary = Color(0xFF9A9A95)
+val RabitarTextMuted = Color(0xFF6E6E6A)
 
 private val RabitarLightColors = lightColorScheme(
     primary = RabitarDark,
@@ -39,18 +40,18 @@ private val RabitarLightColors = lightColorScheme(
 )
 
 private val RabitarDarkColors = darkColorScheme(
-    primary = Color(0xFFF2F2EE),
-    onPrimary = RabitarDark,
+    primary = Color(0xFFF2F2ED),
+    onPrimary = Color(0xFF141414),
     secondary = RabitarLime,
-    onSecondary = RabitarDark,
-    tertiary = Color(0xFF26291A),
+    onSecondary = Color(0xFF141414),
+    tertiary = Color(0xFF262626),
     background = RabitarDarkBg,
     onBackground = RabitarDarkTextPrimary,
     surface = RabitarDarkSurface,
     onSurface = RabitarDarkTextPrimary,
     surfaceVariant = RabitarDarkSurfaceMuted,
     onSurfaceVariant = RabitarDarkTextSecondary,
-    outline = Color(0xFF2E302C)
+    outline = Color(0xFF2E2E2E)
 )
 
 @Composable

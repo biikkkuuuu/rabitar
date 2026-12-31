@@ -5,8 +5,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,16 +27,25 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.R
@@ -48,9 +59,11 @@ import com.rabitar.app.ui.components.PaginationFooter
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.StateMessageBox
 import com.rabitar.app.ui.components.SwipeableJobDeck
+import com.rabitar.app.ui.components.TypingDotsBubble
 import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.viewmodel.FeedPaginationState
 import com.rabitar.app.ui.theme.CardShape
+import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.RabitarLime
@@ -76,6 +89,7 @@ fun HomeScreen(
     pageSize: Int = FeedPaginationState.DEFAULT_PAGE_SIZE
 ) {
     val colors = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
     val allDeckJobs = JobRepository.activeDeckJobs
     val quickFilters = listOf("All", "India", "Global", "Visa Sponsored", "Fellowship")
     val jobs = allDeckJobs.filter { filters.matches(it) }
@@ -94,10 +108,12 @@ fun HomeScreen(
     var showNotificationsScreen by remember { mutableStateOf(false) }
     var showSavedToast by remember { mutableStateOf(false) }
     var apiKeyDraft by remember(JobRepository.geminiApiKey) { mutableStateOf(JobRepository.geminiApiKey) }
+    var showApiKey by remember { mutableStateOf(false) }
+    val pullState = rememberPullToRefreshState()
     val listState = rememberLazyListState()
     val showScrollDown by remember {
         derivedStateOf {
-            listState.canScrollForward
+            listState.canScrollForward && chatMessages.isNotEmpty()
         }
     }
 
@@ -212,157 +228,287 @@ fun HomeScreen(
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
-                modifier = Modifier.weight(1f)
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 20.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                // Short intro
-                item {
-                    ChatBubble("Swipe right to apply, left to skip.")
-                }
-
-                // Filters sheet trigger + India / Global / Visa / Fellowship quick filter pills
-                item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        item {
-                            RabitarFilterChip(
-                                label = if (filters.activeCount > 0) "Filters (${filters.activeCount})" else "Filters",
-                                selected = filters.activeCount > 0,
-                                onClick = onOpenFilters
-                            )
-                        }
-                        items(quickFilters) { filter ->
-                            val isSelected = when (filter) {
-                                "All" -> filters.region == "All" && filters.perk == "All"
-                                "India", "Global" -> filters.region.equals(filter, ignoreCase = true)
-                                else -> filters.perk.equals(filter, ignoreCase = true)
-                            }
-                            RabitarFilterChip(
-                                label = filter,
-                                selected = isSelected,
-                                onClick = {
-                                    val next = when (filter) {
-                                        "All" -> filters.copy(region = "All", perk = "All")
-                                        "India", "Global" -> filters.copy(
-                                            region = if (filters.region.equals(filter, ignoreCase = true)) "All" else filter
-                                        )
-                                        else -> filters.copy(
-                                            perk = if (filters.perk.equals(filter, ignoreCase = true)) "All" else filter
-                                        )
-                                    }
-                                    onFiltersChange(next)
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Tinder-style Swipeable Job Deck (or Loading/Empty/Error/Offline state)
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        when {
-                            uiLoadState != UiLoadState.Content -> {
-                                DataStateView(
-                                    state = uiLoadState,
-                                    onRetry = onRetry
-                                )
-                            }
-                            jobs.isEmpty() && allDeckJobs.isNotEmpty() -> {
-                                StateMessageBox(
-                                    message = stringResource(R.string.state_empty),
-                                    actionLabel = "Reset filters",
-                                    onAction = { onFiltersChange(JobFilters()) }
-                                )
-                            }
-                            else -> {
-                                SwipeableJobDeck(
-                                    jobs = visibleDeckJobs,
-                                    activeFillingJobId = activeFilling?.jobId,
-                                    onSwipeMatch = { job -> onOpenAutoApply(job) },
-                                    onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
-                                    onShowLink = { visibleDeckJobs.firstOrNull()?.let(onOpenJobDetail) },
-                                    onReferral = onOpenReferrals,
-                                    onResetDeck = { JobRepository.resetDeck() }
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "${jobs.size} left · ${JobRepository.jobs.size} total",
-                                color = colors.onSurfaceVariant,
-                                fontSize = 12.sp
-                            )
-                            Text(
-                                text = "See all ${JobRepository.jobs.size} >",
-                                color = colors.onSurface,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clickable { onOpenBatchJobs() }
-                            )
-                        }
-
-                        PaginationFooter(
-                            hasMore = hasMoreDeckJobs,
-                            onLoadMore = {
-                                visibleDeckCount = (visibleDeckCount + safePageSize).coerceAtMost(jobs.size)
-                            }
+                state = pullState,
+                indicator = {
+                    if (isRefreshing || pullState.distanceFraction > 0.02f) {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullState,
+                            isRefreshing = isRefreshing,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                            containerColor = colors.surface,
+                            color = colors.onSurface
                         )
                     }
-                }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .clipToBounds()
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = Spacing.lg),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 56.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        // Hide swipe hint when deck is empty
+                        if (jobs.isNotEmpty()) {
+                            item {
+                                ChatBubble("Swipe right to apply, left to skip.")
+                            }
+                        }
 
-                // Live AI Chat Messages with "Today" divider
-                if (chatMessages.isNotEmpty() || isAiTyping) {
-                    item {
+                        // Distinct tonal Filters button + single active #F2F2ED category chip + horizontal edge fade
+                        item {
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                    contentPadding = PaddingValues(end = 24.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    item {
+                                        Surface(
+                                            shape = PillShape,
+                                            color = colors.surfaceVariant,
+                                            border = BorderStroke(1.dp, colors.outline),
+                                            modifier = Modifier
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .clip(PillShape)
+                                                .clickable {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    onOpenFilters()
+                                                }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Tune,
+                                                    contentDescription = "Filters",
+                                                    tint = colors.onSurface,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(
+                                                    text = if (filters.activeCount > 0) "Filters (${filters.activeCount})" else "Filters",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = colors.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
+                                    items(quickFilters) { filter ->
+                                        val isSelected = when (filter) {
+                                            "All" -> filters.region == "All" && filters.perk == "All"
+                                            "India", "Global" -> filters.region.equals(filter, ignoreCase = true)
+                                            else -> filters.perk.equals(filter, ignoreCase = true)
+                                        }
+                                        RabitarFilterChip(
+                                            label = filter,
+                                            selected = isSelected,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                val next = when (filter) {
+                                                    "All" -> filters.copy(region = "All", perk = "All")
+                                                    "India", "Global" -> filters.copy(
+                                                        region = if (filters.region.equals(filter, ignoreCase = true)) "All" else filter
+                                                    )
+                                                    else -> filters.copy(
+                                                        perk = if (filters.perk.equals(filter, ignoreCase = true)) "All" else filter
+                                                    )
+                                                }
+                                                onFiltersChange(next)
+                                            }
+                                        )
+                                    }
+                                }
+
+                                // Subtle horizontal right-edge fade
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .width(24.dp)
+                                        .height(48.dp)
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(Color.Transparent, colors.background)
+                                            )
+                                        )
+                                )
+                            }
+                        }
+
+                        // Tinder-style Swipeable Job Deck (or Loading/Empty/Error/Offline state)
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                when {
+                                    uiLoadState != UiLoadState.Content -> {
+                                        DataStateView(
+                                            state = uiLoadState,
+                                            onRetry = onRetry
+                                        )
+                                    }
+                                    jobs.isEmpty() && allDeckJobs.isNotEmpty() -> {
+                                        StateMessageBox(
+                                            message = stringResource(R.string.state_empty),
+                                            actionLabel = "Reset filters",
+                                            onAction = { onFiltersChange(JobFilters()) }
+                                        )
+                                    }
+                                    else -> {
+                                        SwipeableJobDeck(
+                                            jobs = visibleDeckJobs,
+                                            activeFillingJobId = activeFilling?.jobId,
+                                            onSwipeMatch = { job -> onOpenAutoApply(job) },
+                                            onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
+                                            onShowLink = { visibleDeckJobs.firstOrNull()?.let(onOpenJobDetail) },
+                                            onReferral = onOpenReferrals,
+                                            onResetDeck = { JobRepository.resetDeck() }
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val footerLeft = if (jobs.isEmpty()) {
+                                        "0 of ${JobRepository.jobs.size} in this batch"
+                                    } else {
+                                        val remaining = (jobs.size - 1).coerceAtLeast(0)
+                                        "1 of ${jobs.size} · $remaining more in this batch"
+                                    }
+                                    Text(
+                                        text = footerLeft,
+                                        color = colors.onSurfaceVariant,
+                                        fontSize = 12.sp
+                                    )
+                                    Text(
+                                        text = "See all ${JobRepository.jobs.size} >",
+                                        color = colors.onSurface,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .clickable { onOpenBatchJobs() }
+                                            .wrapContentHeight(Alignment.CenterVertically)
+                                    )
+                                }
+
+                                PaginationFooter(
+                                    hasMore = hasMoreDeckJobs,
+                                    onLoadMore = {
+                                        visibleDeckCount = (visibleDeckCount + safePageSize).coerceAtMost(jobs.size)
+                                    }
+                                )
+                            }
+                        }
+
+                        // Live AI Chat Messages with "Today" divider
+                        if (chatMessages.isNotEmpty() || isAiTyping) {
+                            item {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Today",
+                                        color = colors.onSurfaceVariant,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+
+                        val filteredMessages = if (chatSearchQuery.isBlank()) {
+                            chatMessages
+                        } else {
+                            chatMessages.filter { it.text.contains(chatSearchQuery, ignoreCase = true) }
+                        }
+
+                        items(filteredMessages, key = { it.id }) { msg ->
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = true,
+                                enter = fadeIn(tween(180)) + expandVertically()
+                            ) {
+                                ChatBubble(text = msg.text, isUser = msg.isUser)
+                            }
+                        }
+
+                        if (isAiTyping) {
+                            item {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = true,
+                                    enter = fadeIn(tween(180)) + expandVertically()
+                                ) {
+                                    TypingDotsBubble()
+                                }
+                            }
+                        }
+                    }
+
+                    // Soft bottom gradient scrim so scrolled content never clips harshly above chat bar
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(36.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, colors.background)
+                                )
+                            )
+                    )
+
+                    // Scroll-to-bottom floating chevron inside list viewport (never overlaps Message Rabitar)
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showScrollDown && !showChatSettings && !showNotificationsScreen,
+                        enter = fadeIn(tween(150)),
+                        exit = fadeOut(tween(150)),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 12.dp)
+                    ) {
                         Box(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(colors.surface)
+                                .border(1.dp, colors.outline, CircleShape)
+                                .clickable {
+                                    val last = listState.layoutInfo.totalItemsCount - 1
+                                    if (last >= 0) {
+                                        scope.launch { listState.animateScrollToItem(last) }
+                                    }
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "Today",
-                                color = colors.onSurfaceVariant,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Scroll to bottom", tint = colors.onSurface)
                         }
                     }
                 }
-
-                val filteredMessages = if (chatSearchQuery.isBlank()) {
-                    chatMessages
-                } else {
-                    chatMessages.filter { it.text.contains(chatSearchQuery, ignoreCase = true) }
-                }
-
-                items(filteredMessages, key = { it.id }) { msg ->
-                    ChatBubble(text = msg.text, isUser = msg.isUser)
-                }
-
-                if (isAiTyping) {
-                    item {
-                        ChatBubble(text = "• • •", isUser = false)
-                    }
-                }
-            }
             }
 
-            // Bottom "Message Rabitar" AI Chat Composer
+            // Bottom "Message Rabitar" AI Chat Composer sitting above floating bottom bar
+            val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        top = 4.dp,
+                        bottom = if (isImeVisible) 8.dp else 90.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -422,7 +568,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(RabitarLime)
+                                .background(colors.primary)
                                 .clickable {
                                     JobRepository.sendUserChat(inputText, scope, isOnline)
                                     inputText = ""
@@ -432,7 +578,7 @@ fun HomeScreen(
                             Icon(
                                 Icons.AutoMirrored.Rounded.Send,
                                 contentDescription = "Send",
-                                tint = RabitarDark,
+                                tint = colors.onPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -525,7 +671,20 @@ fun HomeScreen(
                             onValueChange = { apiKeyDraft = it },
                             singleLine = true,
                             placeholder = { Text("Paste free Gemini API key", fontSize = 12.sp) },
-                            visualTransformation = PasswordVisualTransformation(),
+                            visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { showApiKey = !showApiKey },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = if (showApiKey) "Hide API key" else "Show API key",
+                                        tint = colors.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Box(
@@ -553,34 +712,7 @@ fun HomeScreen(
             }
         }
 
-        // Scroll-to-bottom floating chevron button (from video 00:01, 00:35)
-        AnimatedVisibility(
-            visible = showScrollDown && !showChatSettings && !showNotificationsScreen,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(150)),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 68.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(colors.surface)
-                    .border(1.dp, colors.outline, CircleShape)
-                    .clickable {
-                        val last = listState.layoutInfo.totalItemsCount - 1
-                        if (last >= 0) {
-                            scope.launch { listState.animateScrollToItem(last) }
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Scroll to bottom", tint = colors.onSurface)
-            }
-        }
-
-        // Top "✓ Saved" pill toast (from video 00:28)
+        // Top "✓ Saved" pill toast
         AnimatedVisibility(
             visible = showSavedToast,
             enter = fadeIn(tween(150)),
@@ -708,9 +840,14 @@ private fun SleekToggle(
 ) {
     val colors = MaterialTheme.colorScheme
     val trackColor by animateColorAsState(
-        targetValue = if (checked) RabitarGreen else colors.outline,
+        targetValue = if (checked) colors.primary else colors.outline,
         animationSpec = tween(180),
         label = "track"
+    )
+    val thumbColor by animateColorAsState(
+        targetValue = if (checked) colors.onPrimary else colors.onSurfaceVariant,
+        animationSpec = tween(180),
+        label = "thumbColor"
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 20.dp else 2.dp,
@@ -731,7 +868,7 @@ private fun SleekToggle(
                 .offset(x = thumbOffset)
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(androidx.compose.ui.graphics.Color.White)
+                .background(thumbColor)
         )
     }
 }

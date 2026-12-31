@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -93,9 +94,9 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(horizontal = Spacing.lg),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 124.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
             Text(
@@ -105,66 +106,87 @@ fun ProfileScreen(onOpenConnectGmail: () -> Unit = {}) {
             )
         }
 
-        // Membership ID Card Banner (Unified CardShape 28dp)
+        // Clean compact Profile Header Card (avatar/initials, Name, role badge, edit action)
         item {
+            val displayName = profile.name.trim().ifBlank { "Rabitar member" }
+            val initials = displayName
+                .split(" ")
+                .filter { it.isNotBlank() }
+                .take(2)
+                .joinToString("") { it.first().uppercaseChar().toString() }
+                .ifBlank { "R" }
+            val roleLabel = profile.field.ifBlank { profile.role }.ifBlank { "Candidate" }
+
             Surface(
                 shape = CardShape,
                 color = colors.surface,
                 border = BorderStroke(1.dp, colors.outline)
             ) {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(152.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    androidx.compose.ui.graphics.Color(0xFF5A5B54),
-                                    androidx.compose.ui.graphics.Color(0xFF343531),
-                                    androidx.compose.ui.graphics.Color(0xFF232421)
-                                )
-                            )
-                        )
+                        .padding(Spacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
-                    Row(
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.outline, CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("R", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                        }
-                        Text("rabitar", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(
+                            text = initials,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface
+                        )
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.28f))
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
                         Text(
-                            text = profile.name.substringBefore(" "),
-                            color = androidx.compose.ui.graphics.Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 20.sp
+                            text = displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = profile.field.ifBlank { profile.role },
-                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Normal
+                        Box(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.outline, PillShape)
+                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                        ) {
+                            Text(
+                                text = roleLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = {
+                            draftFullName = profile.name
+                            fullNameError = null
+                            showResumeVersionsSheet = true
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = "Edit profile",
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -1041,7 +1063,7 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
-            .height(128.dp)
+            .height(124.dp)
             .clip(CardShape)
             .background(colors.surface)
             .border(1.dp, colors.outline, CardShape)
@@ -1060,7 +1082,12 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
                 fontSize = 24.sp,
                 style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum")
             )
-            Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1073,44 +1100,18 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Box(
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
+                    .weight(1f)
+                    .padding(end = Spacing.xs)
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
         }
-    }
-}
-
-@Composable
-private fun AppearancePill(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val activeBg = if (JobRepository.isDarkMode) androidx.compose.ui.graphics.Color(0xFF333531) else colors.surface
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (selected) activeBg else androidx.compose.ui.graphics.Color.Transparent)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-        )
     }
 }
 
@@ -1127,19 +1128,25 @@ private fun PreferenceRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = Spacing.lg, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        AppIconTile(icon = icon, contentDescription = title)
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(subtitle, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
         Icon(
-            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = colors.onSurfaceVariant
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

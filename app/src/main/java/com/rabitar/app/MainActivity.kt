@@ -35,7 +35,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -223,17 +225,105 @@ class MainActivity : ComponentActivity() {
                                     activeSheetJob != null ||
                                     showFiltersSheet ||
                                     detailJob != null
+                                val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .background(colors.background)
                                 ) {
-                                    Scaffold(
-                                        containerColor = colors.background,
-                                        bottomBar = {
+                                    BackHandler(enabled = currentTab != RabitarTab.Home && !hasOpenOverlay) {
+                                        currentTab = RabitarTab.Home
+                                    }
+                                    AnimatedContent(
+                                        targetState = currentTab,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .statusBarsPadding(),
+                                        transitionSpec = {
+                                            val forward = targetState.ordinal > initialState.ordinal
+                                            val enterOffset = { fullWidth: Int -> if (forward) fullWidth / 4 else -fullWidth / 4 }
+                                            val exitOffset = { fullWidth: Int -> if (forward) -fullWidth / 5 else fullWidth / 5 }
+                                            (slideInHorizontally(
+                                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                                initialOffsetX = enterOffset
+                                            ) + fadeIn(tween(220)))
+                                                .togetherWith(
+                                                    slideOutHorizontally(
+                                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                        targetOffsetX = exitOffset
+                                                    ) + fadeOut(tween(160))
+                                                )
+                                        },
+                                        label = "tabContent"
+                                    ) { tab ->
+                                        when (tab) {
+                                            RabitarTab.Home -> HomeScreen(
+                                                onOpenAutoApply = { job ->
+                                                    JobRepository.startAutoApply(job)
+                                                    activeSheetJob = job
+                                                },
+                                                onOpenReferrals = { currentTab = RabitarTab.Referrals },
+                                                onOpenBatchJobs = { showBatchSheet = true },
+                                                onOpenJobDetail = { job -> detailJobId = job.id },
+                                                onOpenConnectGmail = { showConnectGmail = true },
+                                                filters = jobFilters,
+                                                onFiltersChange = { jobFilters = it },
+                                                onOpenFilters = { showFiltersSheet = true },
+                                                isOnline = isOnline,
+                                                isRefreshing = isRefreshing,
+                                                onRefresh = ::handleRefresh,
+                                                uiLoadState = homeLoadState,
+                                                onRetry = ::handleRefresh
+                                            )
+                                            RabitarTab.Applications -> TrackerScreen(
+                                                onOpenAutoApplyFirst = {
+                                                    val first = JobRepository.jobs.firstOrNull()
+                                                    if (first != null) {
+                                                        JobRepository.startAutoApply(first)
+                                                        activeSheetJob = first
+                                                    }
+                                                },
+                                                isRefreshing = isRefreshing,
+                                                onRefresh = ::handleRefresh,
+                                                uiLoadState = trackerLoadState,
+                                                onRetry = ::handleRefresh
+                                            )
+                                            RabitarTab.Referrals -> ReferralsScreen(
+                                                onBrowseJobs = { currentTab = RabitarTab.Home },
+                                                uiLoadState = referralsLoadState,
+                                                onRetry = ::handleRefresh
+                                            )
+                                            RabitarTab.Profile -> ProfileScreen(
+                                                onOpenConnectGmail = { showConnectGmail = true }
+                                            )
+                                        }
+                                    }
+
+                                    // Floating Bottom Navigation with soft bottom gradient scrim so lists never clip harshly
+                                    AnimatedVisibility(
+                                        visible = !isImeVisible,
+                                        enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
+                                        exit = fadeOut(tween(140)) + slideOutVertically { it / 2 },
+                                        modifier = Modifier.align(Alignment.BottomCenter)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        colors = listOf(
+                                                            Color.Transparent,
+                                                            colors.background.copy(alpha = 0.88f),
+                                                            colors.background
+                                                        )
+                                                    )
+                                                )
+                                                .navigationBarsPadding()
+                                                .padding(top = 14.dp)
+                                        ) {
                                             Column(
                                                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                modifier = Modifier.navigationBarsPadding()
+                                                modifier = Modifier.fillMaxWidth()
                                             ) {
                                                 val fillingApp = JobRepository.activeFillingApp
                                                 AnimatedVisibility(
@@ -259,71 +349,6 @@ class MainActivity : ComponentActivity() {
                                                     currentTab = currentTab,
                                                     applicationsBadge = JobRepository.activeBadgeCount,
                                                     onSelectTab = { currentTab = it }
-                                                )
-                                            }
-                                        }
-                                    ) { innerPadding ->
-                                        BackHandler(enabled = currentTab != RabitarTab.Home && !hasOpenOverlay) {
-                                            currentTab = RabitarTab.Home
-                                        }
-                                        AnimatedContent(
-                                            targetState = currentTab,
-                                            modifier = Modifier.padding(innerPadding),
-                                            transitionSpec = {
-                                                val forward = targetState.ordinal > initialState.ordinal
-                                                val enterOffset = { fullWidth: Int -> if (forward) fullWidth / 4 else -fullWidth / 4 }
-                                                val exitOffset = { fullWidth: Int -> if (forward) -fullWidth / 5 else fullWidth / 5 }
-                                                (slideInHorizontally(
-                                                    animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                                    initialOffsetX = enterOffset
-                                                ) + fadeIn(tween(220)))
-                                                    .togetherWith(
-                                                        slideOutHorizontally(
-                                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                                            targetOffsetX = exitOffset
-                                                        ) + fadeOut(tween(160))
-                                                    )
-                                            },
-                                            label = "tabContent"
-                                        ) { tab ->
-                                            when (tab) {
-                                                RabitarTab.Home -> HomeScreen(
-                                                    onOpenAutoApply = { job ->
-                                                        JobRepository.startAutoApply(job)
-                                                        activeSheetJob = job
-                                                    },
-                                                    onOpenReferrals = { currentTab = RabitarTab.Referrals },
-                                                    onOpenBatchJobs = { showBatchSheet = true },
-                                                    onOpenJobDetail = { job -> detailJobId = job.id },
-                                                    onOpenConnectGmail = { showConnectGmail = true },
-                                                    filters = jobFilters,
-                                                    onFiltersChange = { jobFilters = it },
-                                                    onOpenFilters = { showFiltersSheet = true },
-                                                    isOnline = isOnline,
-                                                    isRefreshing = isRefreshing,
-                                                    onRefresh = ::handleRefresh,
-                                                    uiLoadState = homeLoadState,
-                                                    onRetry = ::handleRefresh
-                                                )
-                                                RabitarTab.Applications -> TrackerScreen(
-                                                    onOpenAutoApplyFirst = {
-                                                        val first = JobRepository.jobs.firstOrNull()
-                                                        if (first != null) {
-                                                            JobRepository.startAutoApply(first)
-                                                            activeSheetJob = first
-                                                        }
-                                                    },
-                                                    isRefreshing = isRefreshing,
-                                                    onRefresh = ::handleRefresh,
-                                                    uiLoadState = trackerLoadState,
-                                                    onRetry = ::handleRefresh
-                                                )
-                                                RabitarTab.Referrals -> ReferralsScreen(
-                                                    uiLoadState = referralsLoadState,
-                                                    onRetry = ::handleRefresh
-                                                )
-                                                RabitarTab.Profile -> ProfileScreen(
-                                                    onOpenConnectGmail = { showConnectGmail = true }
                                                 )
                                             }
                                         }
@@ -478,11 +503,10 @@ private fun RabitarBottomBar(
     onSelectTab: (RabitarTab) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val isDark = JobRepository.isDarkMode
-    val barBg = if (isDark) Color(0xFF1D1E1C) else colors.surface
-    val barBorder = if (isDark) Color(0xFF2E302C) else colors.outline
-    val pillBg = if (isDark) Color(0xFF333531) else colors.surfaceVariant
-    val pillBorder = if (isDark) Color(0xFF454742) else colors.outline
+    val barBg = colors.surface
+    val barBorder = colors.outline
+    val pillBg = colors.surfaceVariant
+    val pillBorder = colors.outline
 
     Surface(
         modifier = Modifier
@@ -490,7 +514,7 @@ private fun RabitarBottomBar(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         shape = RoundedCornerShape(34.dp),
         color = barBg,
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(1.dp, barBorder)
     ) {
         BoxWithConstraints(
@@ -561,12 +585,12 @@ private fun RabitarBottomBar(
                                         .offset(x = 8.dp, y = (-5).dp)
                                         .size(16.dp)
                                         .clip(CircleShape)
-                                        .background(if (isDark) Color(0xFF6B6D68) else colors.primary),
+                                        .background(colors.primary),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = applicationsBadge.toString(),
-                                        color = if (isDark) Color.White else colors.onPrimary,
+                                        color = colors.onPrimary,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )

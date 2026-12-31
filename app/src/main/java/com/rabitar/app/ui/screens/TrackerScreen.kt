@@ -1,6 +1,11 @@
 package com.rabitar.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,7 +17,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,16 +39,15 @@ import com.rabitar.app.R
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.DataStateView
+import com.rabitar.app.ui.components.EditorialBanner
 import com.rabitar.app.ui.components.PaginationFooter
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SkeletonStyle
-import com.rabitar.app.ui.components.StateMessageBox
+import com.rabitar.app.ui.components.TwoLineEmptyState
 import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
-import com.rabitar.app.ui.theme.RabitarDark
-import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.Spacing
 import com.rabitar.app.ui.viewmodel.FeedPaginationState
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -101,9 +107,9 @@ fun TrackerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(top = 18.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = Spacing.lg),
+        contentPadding = PaddingValues(top = 18.dp, bottom = 124.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // Header: Applications  Inbox
         item {
@@ -126,7 +132,7 @@ fun TrackerScreen(
             }
         }
 
-        // Hero "Needs you" card (CardShape 28dp + PillShape tags)
+        // Compact editorial "Needs you" hero card
         item {
             Surface(
                 shape = CardShape,
@@ -134,18 +140,12 @@ fun TrackerScreen(
                 border = BorderStroke(1.dp, colors.outline)
             ) {
                 Column {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(72.dp)
-                            .background(colors.surfaceVariant)
-                            .padding(Spacing.md)
-                    ) {
+                    EditorialBanner(height = 92.dp) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .clip(PillShape)
-                                .background(colors.surface)
+                                .background(colors.surface.copy(alpha = 0.92f))
                                 .border(1.dp, colors.outline, PillShape)
                                 .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
@@ -156,12 +156,13 @@ fun TrackerScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
                         Text(
                             text = "1 question",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             color = colors.onSurface
                         )
                         Row(
@@ -170,10 +171,12 @@ fun TrackerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Celer Commerce · Mobile number",
+                                text = "Celer Commerce · Confirm mobile number to complete submission.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceVariant,
-                                modifier = Modifier.weight(1f).padding(end = Spacing.sm)
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(end = Spacing.md)
                             )
                             Box(
                                 modifier = Modifier
@@ -187,6 +190,7 @@ fun TrackerScreen(
                                 Text(
                                     text = "Answer",
                                     style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = colors.onPrimary
                                 )
                             }
@@ -220,10 +224,39 @@ fun TrackerScreen(
             }
         } else if (visibleApps.isEmpty()) {
             item {
-                StateMessageBox(message = stringResource(R.string.state_empty))
+                AnimatedContent(
+                    targetState = selectedSegment,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                    label = "tracker_empty"
+                ) { seg ->
+                    val (emptyTitle, emptySub) = when (seg) {
+                        0 -> "No applications queued" to "Swipe right on roles in Home to queue tailored applications."
+                        1 -> "Nothing in progress" to "Active interviews, tasks, and auto-fill forms show up here."
+                        else -> "No sent applications yet" to "Approve a draft in Auto apply to send your first application."
+                    }
+                    TwoLineEmptyState(
+                        title = emptyTitle,
+                        subtitle = emptySub,
+                        actionLabel = if (JobRepository.jobs.isNotEmpty()) "Open Auto apply" else null,
+                        onAction = if (JobRepository.jobs.isNotEmpty()) onOpenAutoApplyFirst else null
+                    )
+                }
             }
         } else {
             items(pagedApps, key = { it.id }) { app ->
+                val isInterview = app.stage.equals("Interview", ignoreCase = true)
+                val isFilling = app.stage.equals("Filling", ignoreCase = true)
+                val isTask = app.stage.equals("Task", ignoreCase = true)
+                val badgeBg = when {
+                    isInterview || isFilling -> colors.primary
+                    else -> colors.surfaceVariant
+                }
+                val badgeFg = when {
+                    isInterview || isFilling -> colors.onPrimary
+                    isTask -> colors.onSurfaceVariant
+                    else -> colors.onSurface
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -231,23 +264,54 @@ fun TrackerScreen(
                         .background(colors.surface)
                         .border(1.dp, colors.outline, CardShape)
                         .padding(Spacing.lg),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        Text(app.jobTitle, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                        Text("${app.company} · ${app.date} · ${app.cvVersionTag}", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(PillShape)
-                            .background(if (app.stage == "Filling") RabitarLime else colors.surfaceVariant)
-                            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                    ) {
                         Text(
-                            text = if (app.stage == "Filling") "${app.filledCount}/${app.totalQuestions}" else app.stage,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (app.stage == "Filling") RabitarDark else colors.onSurface
+                            text = app.jobTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${app.company} · ${app.date} · ${app.cvVersionTag}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .background(badgeBg)
+                                .then(
+                                    if (!isInterview && !isFilling) {
+                                        Modifier.border(1.dp, colors.outline, PillShape)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                        ) {
+                            Text(
+                                text = if (isFilling) "${app.filledCount}/${app.totalQuestions}" else app.stage,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isInterview || isFilling) FontWeight.SemiBold else FontWeight.Medium,
+                                color = badgeFg
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

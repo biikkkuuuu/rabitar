@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rabitar.app.R
@@ -422,7 +423,8 @@ private fun rememberShimmerBrush(): Brush {
         label = "shimmerOffset"
     )
     val baseColor = colors.surfaceVariant
-    val highlightColor = colors.outline.copy(alpha = 0.55f)
+    val highlightColor = Color(0xFF333333).takeIf { colors.background == Color(0xFF141414) }
+        ?: colors.outline.copy(alpha = 0.55f)
     val x = progress * 1200f
     return Brush.linearGradient(
         colors = listOf(baseColor, highlightColor, baseColor),
@@ -633,6 +635,53 @@ fun DataStateView(
 }
 
 @Composable
+fun TwoLineEmptyState(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!actionLabel.isNullOrBlank() && onAction != null) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                SecondaryButton(
+                    text = actionLabel,
+                    onClick = onAction
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun StateMessageBox(
     message: String,
     actionLabel: String? = null,
@@ -768,7 +817,7 @@ fun SegmentedPillBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = PillShape,
-        color = colors.surfaceVariant,
+        color = colors.surface,
         border = BorderStroke(1.dp, colors.outline)
     ) {
         Row(
@@ -784,7 +833,7 @@ fun SegmentedPillBar(
                         .weight(1f)
                         .defaultMinSize(minHeight = 40.dp)
                         .clip(PillShape)
-                        .background(if (selected) colors.surface else Color.Transparent)
+                        .background(if (selected) colors.outline else Color.Transparent)
                         .clickable { onSelect(index) }
                         .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
                     contentAlignment = Alignment.Center

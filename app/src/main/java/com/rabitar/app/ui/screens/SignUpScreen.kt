@@ -208,16 +208,16 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~65% static 3-column x 4-row staggered showcase grid matching Hopin reference
+                        // Top ~62% static 3-column x 4-row staggered showcase grid matching Hopin reference
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.65f)
+                                .fillMaxHeight(0.62f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
 
-                        // Bottom smooth vertical dark gradient scrim fading smoothly over Row 4
+                        // Bottom smooth vertical dark gradient scrim fading smoothly over Row 4 well above Rabitar mark
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -226,15 +226,15 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.10f to LoginBg.copy(alpha = 0.72f),
-                                            0.20f to LoginBg,
+                                            0.07f to LoginBg.copy(alpha = 0.76f),
+                                            0.13f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
                                 )
                                 .navigationBarsPadding()
                                 .padding(horizontal = 22.dp)
-                                .padding(top = 64.dp, bottom = 14.dp),
+                                .padding(top = 56.dp, bottom = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -581,7 +581,7 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .statusBarsPadding()
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             StaticShowcaseColumn(
@@ -592,7 +592,7 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                 items = col2,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(top = 44.dp)
+                    .padding(top = 40.dp)
             )
             StaticShowcaseColumn(
                 items = col3,

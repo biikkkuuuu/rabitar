@@ -363,7 +363,6 @@ fun OnboardingFlowScreen(
                                     .fillMaxWidth()
                                     .clip(CardShape)
                                     .background(colors.surface)
-                                    .border(1.dp, colors.outline, CardShape)
                                     .padding(Spacing.lg)
                             ) {
                                 Row(
@@ -400,7 +399,6 @@ fun OnboardingFlowScreen(
                                         .fillMaxWidth()
                                         .clip(CardShape)
                                         .background(colors.surface)
-                                        .border(1.dp, colors.outline, CardShape)
                                         .padding(Spacing.lg)
                                 ) {
                                     Row(

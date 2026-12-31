@@ -22,10 +22,11 @@ val RabitarTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
         letterSpacing = (-0.4).sp
     ),
+    // Main Tab Screen Titles ("Applications", "Referrals", "Profile")
     headlineSmall = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.SemiBold,
@@ -33,6 +34,15 @@ val RabitarTypography = Typography(
         lineHeight = 32.sp,
         letterSpacing = (-0.3).sp
     ),
+    // Top Bar / Sub-page Title
+    titleLarge = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.2).sp
+    ),
+    // Card / Role Titles
     titleMedium = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Medium,
@@ -40,6 +50,14 @@ val RabitarTypography = Typography(
         lineHeight = 22.sp,
         letterSpacing = (-0.1).sp
     ),
+    // Row Titles & Key-Value Values
+    bodyLarge = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 20.sp
+    ),
+    // Row Labels & Subtitles
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Normal,
@@ -52,6 +70,7 @@ val RabitarTypography = Typography(
         fontSize = 12.sp,
         lineHeight = 16.sp
     ),
+    // Uppercase Section Headers
     labelSmall = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Medium,

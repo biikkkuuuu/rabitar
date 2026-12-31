@@ -44,8 +44,7 @@ fun OnboardingScreen(onGetStarted: () -> Unit) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = CardShape,
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline)
+            color = colors.surface
         ) {
             Column(
                 modifier = Modifier

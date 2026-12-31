@@ -104,7 +104,6 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
                 .fillMaxWidth()
                 .clip(CardShape)
                 .background(colors.surface)
-                .border(1.dp, colors.outline, CardShape)
                 .padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {

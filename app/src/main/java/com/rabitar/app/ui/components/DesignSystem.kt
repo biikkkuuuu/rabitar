@@ -48,15 +48,109 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rabitar.app.R
 import com.rabitar.app.data.model.Job
+import com.rabitar.app.ui.theme.ButtonShape
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
+import com.rabitar.app.ui.theme.RabitarTokens
+import com.rabitar.app.ui.theme.SegmentedPillShape
+import com.rabitar.app.ui.theme.SegmentedTrackShape
 import com.rabitar.app.ui.theme.Spacing
+
+@Composable
+fun TonalGroupedCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = CardShape,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun TonalDivider(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.outline,
+        thickness = 0.5.dp
+    )
+}
+
+@Composable
+fun KeyValueRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    isPlaceholder: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    val clickMod = if (onClick != null) Modifier.clickable { onClick() } else Modifier
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .then(clickMod)
+            .padding(horizontal = Spacing.lg, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (isPlaceholder) colors.onSurfaceVariant.copy(alpha = 0.72f) else colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = Spacing.md)
+        )
+    }
+}
+
+@Composable
+fun InlineActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    filled: Boolean = true
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .clip(ButtonShape)
+            .background(if (filled) colors.primary else colors.surfaceVariant)
+            .clickable { onClick() }
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (filled) colors.onPrimary else colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 @Composable
 fun PrimaryButton(
@@ -81,7 +175,7 @@ fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = interactionSource,
-        shape = PillShape,
+        shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
             contentColor = colors.onPrimary,
@@ -91,7 +185,7 @@ fun PrimaryButton(
         contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = 0.dp),
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(46.dp)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
@@ -106,7 +200,7 @@ fun PrimaryButton(
         } else {
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -161,9 +255,9 @@ fun AppTextField(
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = colors.primary,
-                unfocusedBorderColor = colors.outline,
-                focusedContainerColor = colors.surface,
-                unfocusedContainerColor = colors.surface,
+                unfocusedBorderColor = Color.Transparent,
+                focusedContainerColor = colors.surfaceVariant,
+                unfocusedContainerColor = colors.surfaceVariant,
                 errorBorderColor = colors.error
             ),
             keyboardOptions = keyboardOptions,
@@ -193,7 +287,7 @@ fun RabitarFilterChip(
 ) {
     val colors = MaterialTheme.colorScheme
     val bg by animateColorAsState(
-        targetValue = if (selected) colors.primary else colors.surface,
+        targetValue = if (selected) colors.primary else colors.surfaceVariant,
         animationSpec = tween(160),
         label = "chipBg"
     )
@@ -205,12 +299,11 @@ fun RabitarFilterChip(
 
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(PillShape)
+            .defaultMinSize(minHeight = 36.dp)
+            .clip(ButtonShape)
             .background(bg)
-            .border(1.dp, colors.outline, PillShape)
             .clickable { onClick() }
-            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -234,8 +327,7 @@ fun JobCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+        color = colors.surface
     ) {
         Column(
             modifier = Modifier
@@ -443,8 +535,7 @@ fun JobCardSkeleton(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = "Loading job" },
         shape = CardShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+        color = colors.surface
     ) {
         Column(
             modifier = Modifier
@@ -531,8 +622,7 @@ fun ListRowSkeleton(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clearAndSetSemantics { contentDescription = "Loading item" },
         shape = CardShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+        color = colors.surface
     ) {
         Row(
             modifier = Modifier
@@ -647,8 +737,7 @@ fun TwoLineEmptyState(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
+        color = colors.surface
     ) {
         Column(
             modifier = Modifier
@@ -693,8 +782,7 @@ fun StateMessageBox(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+        color = colors.surface
     ) {
         Column(
             modifier = Modifier
@@ -733,15 +821,16 @@ fun SecondaryButton(
         ),
         label = "secondaryButtonScale"
     )
-    OutlinedButton(
+    Button(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = PillShape,
-        border = BorderStroke(1.dp, colors.outline),
-        colors = ButtonDefaults.outlinedButtonColors(
+        shape = ButtonShape,
+        colors = ButtonDefaults.buttonColors(
             containerColor = colors.surfaceVariant,
-            contentColor = colors.onSurface
+            contentColor = colors.onSurface,
+            disabledContainerColor = colors.surfaceVariant.copy(alpha = 0.6f),
+            disabledContentColor = colors.onSurfaceVariant
         ),
         contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 0.dp),
         modifier = modifier
@@ -754,7 +843,7 @@ fun SecondaryButton(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -766,7 +855,7 @@ fun SettingsIconBox(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    containerColor: Color = RabitarTokens.iconBoxBg,
     tintColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Box(
@@ -780,7 +869,7 @@ fun SettingsIconBox(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tintColor,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
     }
 }
@@ -793,12 +882,12 @@ fun RabitarToggle(
 ) {
     val colors = MaterialTheme.colorScheme
     val trackColor by animateColorAsState(
-        targetValue = if (checked) colors.primary else colors.outline,
+        targetValue = if (checked) colors.primary else RabitarTokens.iconBoxBg,
         animationSpec = tween(180),
         label = "rabitarToggleTrack"
     )
     val thumbColor by animateColorAsState(
-        targetValue = if (checked) colors.onPrimary else colors.primary,
+        targetValue = if (checked) colors.onPrimary else Color.White,
         animationSpec = tween(180),
         label = "rabitarToggleThumb"
     )
@@ -837,10 +926,9 @@ fun AppIconTile(
     val clickMod = if (onClick != null) Modifier.clickable { onClick() } else Modifier
     Box(
         modifier = modifier
-            .size(48.dp)
-            .clip(CircleShape)
+            .size(44.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(colors.surfaceVariant)
-            .border(1.dp, colors.outline, CircleShape)
             .then(clickMod),
         contentAlignment = Alignment.Center
     ) {
@@ -848,7 +936,7 @@ fun AppIconTile(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = colors.onSurface,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
     }
 }
@@ -880,33 +968,35 @@ fun SegmentedPillBar(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = PillShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
+    val trackBg = RabitarTokens.segmentedTrackBg
+    val activePillBg = RabitarTokens.segmentedActivePillBg
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(SegmentedTrackShape)
+            .background(trackBg)
+            .padding(3.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             labels.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 40.dp)
-                        .clip(PillShape)
-                        .background(if (selected) colors.outline else Color.Transparent)
+                        .height(36.dp)
+                        .clip(SegmentedPillShape)
+                        .background(if (selected) activePillBg else Color.Transparent)
                         .clickable { onSelect(index) }
-                        .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+                        .padding(horizontal = Spacing.sm),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                         color = if (selected) colors.onSurface else colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -932,7 +1022,6 @@ fun OfflineStatusPill(
         },
         shape = PillShape,
         color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outline),
         shadowElevation = 2.dp
     ) {
         Row(

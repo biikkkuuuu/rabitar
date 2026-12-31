@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.model.ApplicationItem
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.theme.ButtonShape
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarDark
@@ -80,7 +81,6 @@ fun ChatBubble(
     } else {
         RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 18.dp)
     }
-    val borderMod = if (isUser) Modifier else Modifier.border(1.dp, colors.outline, shape)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -91,7 +91,6 @@ fun ChatBubble(
                 .widthIn(max = 305.dp)
                 .clip(shape)
                 .background(bg)
-                .then(borderMod)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Text(
@@ -119,7 +118,6 @@ fun TypingDotsBubble(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .clip(shape)
                 .background(colors.surface)
-                .border(1.dp, colors.outline, shape)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -273,8 +271,7 @@ fun RabitarJobCard(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 368.dp),
         shape = CardShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
+        color = colors.surface
     ) {
         Column {
             // 120.dp editorial textured banner + overlapping 48.dp rounded-square company logo
@@ -290,7 +287,6 @@ fun RabitarJobCard(
                             .align(Alignment.TopStart)
                             .clip(PillShape)
                             .background(colors.surface.copy(alpha = 0.92f))
-                            .border(1.dp, colors.outline, PillShape)
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
@@ -306,8 +302,7 @@ fun RabitarJobCard(
                             .align(Alignment.TopEnd)
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(colors.surface.copy(alpha = 0.52f))
-                            .border(1.dp, colors.outline.copy(alpha = 0.6f), CircleShape),
+                            .background(colors.surface.copy(alpha = 0.6f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -350,7 +345,7 @@ fun RabitarJobCard(
                         text = job.title,
                         fontSize = 17.sp,
                         lineHeight = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = colors.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -448,7 +443,7 @@ private fun ActionPillButton(
     Row(
         modifier = modifier
             .height(38.dp)
-            .clip(PillShape)
+            .clip(ButtonShape)
             .background(bg)
             .clickable { onClick() }
             .padding(horizontal = Spacing.sm),
@@ -503,9 +498,8 @@ fun MiniFillingProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(CardShape)
             .background(colors.surface)
-            .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -781,10 +775,9 @@ fun SwipeableJobDeck(
                         }
                         .clip(RoundedCornerShape(10.dp))
                         .background(colors.surfaceVariant)
-                        .border(1.dp, colors.outline, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("SKIP", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("SKIP", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
             }
         }

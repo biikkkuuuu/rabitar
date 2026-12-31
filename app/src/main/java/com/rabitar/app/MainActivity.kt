@@ -55,6 +55,7 @@ import com.rabitar.app.ui.screens.*
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
 import com.rabitar.app.ui.theme.RabitarTheme
+import com.rabitar.app.ui.theme.RabitarTokens
 import com.rabitar.app.ui.theme.Spacing
 import com.rabitar.app.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.delay
@@ -601,19 +602,15 @@ private fun RabitarBottomBar(
     onSelectTab: (RabitarTab) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val barBg = colors.surface
-    val barBorder = colors.outline
-    val pillBg = colors.surfaceVariant
-    val pillBorder = colors.outline
+    val pillBg = RabitarTokens.segmentedActivePillBg
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        shape = RoundedCornerShape(34.dp),
-        color = barBg,
-        shadowElevation = 0.dp,
-        border = BorderStroke(1.dp, barBorder)
+        shape = RoundedCornerShape(30.dp),
+        color = colors.surface,
+        shadowElevation = 0.dp
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -631,15 +628,14 @@ private fun RabitarBottomBar(
                 label = "navPillSlide"
             )
 
-            // Smooth sliding glass active pill
+            // Borderless sliding tonal pill
             Box(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
                     .width(slotWidth)
                     .height(54.dp)
-                    .clip(RoundedCornerShape(29.dp))
+                    .clip(RoundedCornerShape(25.dp))
                     .background(pillBg)
-                    .border(1.dp, pillBorder, RoundedCornerShape(29.dp))
             )
 
             Row(

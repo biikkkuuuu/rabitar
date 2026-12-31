@@ -1,8 +1,6 @@
 package com.rabitar.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,11 +10,9 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,10 +27,11 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SettingsIconBox
+import com.rabitar.app.ui.components.TonalDivider
+import com.rabitar.app.ui.components.TonalGroupedCard
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
-import com.rabitar.app.ui.theme.RabitarLightSectionHeader
-import com.rabitar.app.ui.theme.RabitarSectionHeader
+import com.rabitar.app.ui.theme.RabitarTokens
 import com.rabitar.app.ui.theme.Spacing
 
 @Composable
@@ -47,7 +44,7 @@ fun ProfileScreen(
     val fillingCount = JobRepository.applications.count { it.stage == "Filling" }
     val isRecruiterVisible = JobRepository.isRecruiterVisible
     val isWhatsAppConnected = JobRepository.isWhatsAppConnected
-    val sectionColor = if (JobRepository.isDarkMode) RabitarSectionHeader else RabitarLightSectionHeader
+    val sectionColor = RabitarTokens.sectionHeaderColor
 
     LazyColumn(
         modifier = Modifier
@@ -65,7 +62,7 @@ fun ProfileScreen(
             )
         }
 
-        // Clean compact Profile Header Card (avatar/initials, Name, role badge, edit action)
+        // Borderless tonal Profile Header Card
         item {
             val displayName = profile.name.trim().ifBlank { "Rabitar member" }
             val initials = displayName
@@ -76,11 +73,7 @@ fun ProfileScreen(
                 .ifBlank { "R" }
             val roleLabel = profile.field.ifBlank { profile.role }.ifBlank { "Candidate" }
 
-            Surface(
-                shape = CardShape,
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.outline)
-            ) {
+            TonalGroupedCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -90,16 +83,15 @@ fun ProfileScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(50.dp)
                             .clip(CircleShape)
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, CircleShape),
+                            .background(RabitarTokens.iconBoxBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = initials,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = colors.onSurface
                         )
                     }
@@ -111,7 +103,6 @@ fun ProfileScreen(
                         Text(
                             text = displayName,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = colors.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -120,7 +111,6 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .clip(PillShape)
                                 .background(colors.surfaceVariant)
-                                .border(1.dp, colors.outline, PillShape)
                                 .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
                             Text(
@@ -148,13 +138,12 @@ fun ProfileScreen(
             }
         }
 
-        // Your stats 2x2 Grid
+        // Your stats 2x2 Grid (borderless tonal cards)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Your stats",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = colors.onBackground
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -176,23 +165,22 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = sectionColor
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(CardShape)
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, CardShape)
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Appearance", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                    Box(modifier = Modifier.width(148.dp)) {
-                        SegmentedPillBar(
-                            labels = listOf("Light", "Dark"),
-                            selectedIndex = if (JobRepository.isDarkMode) 1 else 0,
-                            onSelect = { JobRepository.updateDarkMode(it == 1) }
-                        )
+                TonalGroupedCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Appearance", style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+                        Box(modifier = Modifier.width(148.dp)) {
+                            SegmentedPillBar(
+                                labels = listOf("Light", "Dark"),
+                                selectedIndex = if (JobRepository.isDarkMode) 1 else 0,
+                                onSelect = { JobRepository.updateDarkMode(it == 1) }
+                            )
+                        }
                     }
                 }
             }
@@ -206,41 +194,35 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = sectionColor
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(CardShape)
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, CardShape)
-                ) {
+                TonalGroupedCard {
                     PreferenceRow(
                         icon = Icons.Outlined.PersonOutline,
                         title = "Profile & Preferences",
                         subtitle = "${profile.preferredCvFormat} CV · ${JobRepository.resumeVersions.size} versions",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_PROFILE) }
                     )
-                    HorizontalDivider(color = colors.outline)
+                    TonalDivider()
                     PreferenceRow(
                         icon = Icons.Outlined.Visibility,
                         title = "Recruiter Visibility",
                         subtitle = if (isRecruiterVisible) "Public" else "Hidden",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_VISIBILITY) }
                     )
-                    HorizontalDivider(color = colors.outline)
+                    TonalDivider()
                     PreferenceRow(
                         icon = Icons.Outlined.MailOutline,
                         title = "Auto apply",
                         subtitle = if (JobRepository.isGmailConnected) "Gmail connected" else "Gmail not connected",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_AUTO_APPLY) }
                     )
-                    HorizontalDivider(color = colors.outline)
+                    TonalDivider()
                     PreferenceRow(
                         icon = Icons.Outlined.ChatBubbleOutline,
                         title = "WhatsApp",
                         subtitle = if (isWhatsAppConnected) "Connected" else "Not connected",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_WHATSAPP) }
                     )
-                    HorizontalDivider(color = colors.outline)
+                    TonalDivider()
                     PreferenceRow(
                         icon = Icons.Outlined.Notifications,
                         title = "Notifications",
@@ -259,20 +241,14 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = sectionColor
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(CardShape)
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, CardShape)
-                ) {
+                TonalGroupedCard {
                     PreferenceRow(
                         icon = Icons.AutoMirrored.Outlined.HelpOutline,
                         title = "Support",
                         subtitle = "Help & feedback",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_SUPPORT) }
                     )
-                    HorizontalDivider(color = colors.outline)
+                    TonalDivider()
                     PreferenceRow(
                         icon = Icons.Outlined.Shield,
                         title = "Account",
@@ -293,7 +269,6 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
             .height(124.dp)
             .clip(CardShape)
             .background(colors.surface)
-            .border(1.dp, colors.outline, CardShape)
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -323,9 +298,8 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
         ) {
             Text(
                 text = label,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -364,7 +338,7 @@ private fun PreferenceRow(
             contentDescription = title
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
         Icon(

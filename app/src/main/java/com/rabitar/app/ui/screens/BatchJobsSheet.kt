@@ -146,8 +146,7 @@ fun BatchJobsSheet(
                             .fillMaxWidth()
                             .clickable { onOpenJobDetail(job) },
                         shape = CardShape,
-                        color = colors.surface,
-                        border = BorderStroke(1.dp, colors.outline)
+                        color = colors.surface
                     ) {
                         Column(
                             modifier = Modifier

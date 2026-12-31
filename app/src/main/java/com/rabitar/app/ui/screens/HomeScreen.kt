@@ -61,13 +61,16 @@ import com.rabitar.app.ui.components.PaginationFooter
 import com.rabitar.app.ui.components.RabitarToggle
 import com.rabitar.app.ui.components.StateMessageBox
 import com.rabitar.app.ui.components.SwipeableJobDeck
+import com.rabitar.app.ui.components.TonalDivider
+import com.rabitar.app.ui.components.TonalGroupedCard
 import com.rabitar.app.ui.components.TypingDotsBubble
 import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.viewmodel.FeedPaginationState
+import com.rabitar.app.ui.theme.ButtonShape
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarGreen
-import com.rabitar.app.ui.theme.RabitarSectionHeader
+import com.rabitar.app.ui.theme.RabitarTokens
 import com.rabitar.app.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -167,8 +170,7 @@ fun HomeScreen(
                             .weight(1f)
                             .height(48.dp)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
+                            .background(colors.surfaceVariant)
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -235,8 +237,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(22.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(colors.surfaceVariant)
-                                .border(1.dp, colors.outline, RoundedCornerShape(6.dp)),
+                                .background(colors.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -454,8 +455,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(colors.surface)
-                                .border(1.dp, colors.outline, CircleShape)
+                                .background(colors.surfaceVariant)
                                 .clickable {
                                     val last = listState.layoutInfo.totalItemsCount - 1
                                     if (last >= 0) {
@@ -491,7 +491,6 @@ fun HomeScreen(
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(colors.surfaceVariant)
-                        .border(1.dp, colors.outline, CircleShape)
                         .clickable { onOpenBatchJobs() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -503,8 +502,7 @@ fun HomeScreen(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.72f))
-                        .border(1.dp, colors.outline, RoundedCornerShape(24.dp))
+                        .background(colors.surface)
                         .padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -574,9 +572,8 @@ fun HomeScreen(
                     modifier = Modifier
                         .padding(horizontal = 24.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
+                        .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(26.dp))
                         .clickable(enabled = false) {}
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -584,7 +581,7 @@ fun HomeScreen(
                     Text(
                         text = "Rabitar chat",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = colors.onSurface
                     )
                     Text(
@@ -664,8 +661,8 @@ fun HomeScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(21.dp))
+                                .height(46.dp)
+                                .clip(ButtonShape)
                                 .background(colors.primary)
                                 .clickable {
                                     JobRepository.saveGeminiApiKey(apiKeyDraft)
@@ -697,9 +694,8 @@ fun HomeScreen(
         ) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.surface)
-                    .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
+                    .clip(PillShape)
+                    .background(colors.surfaceVariant)
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -709,7 +705,7 @@ fun HomeScreen(
             }
         }
 
-        // Dedicated Notifications screen (from video 00:32)
+        // Dedicated Notifications screen
         if (showNotificationsScreen) {
             Column(
                 modifier = Modifier
@@ -726,46 +722,34 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                 ) {
                     BackNavButton(onClick = { showNotificationsScreen = false })
-                    Text("Notifications", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+                    Text("Notifications", style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("Notifications are on", color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("Rabitar can reach you on this phone.", color = colors.onSurfaceVariant, fontSize = 12.sp)
+                TonalGroupedCard(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+                    Column(
+                        modifier = Modifier.padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Notifications are on", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        Text("Rabitar can reach you on this phone.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
                 }
 
                 Text(
                     "NOTIFY ME ABOUT",
                     style = MaterialTheme.typography.labelSmall,
-                    color = RabitarSectionHeader,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    color = RabitarTokens.sectionHeaderColor,
+                    modifier = Modifier.padding(horizontal = Spacing.lg)
                 )
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(colors.surface)
-                        .border(1.dp, colors.outline, RoundedCornerShape(22.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                TonalGroupedCard(modifier = Modifier.padding(horizontal = Spacing.lg)) {
                     ChatSettingToggleRow(
                         title = "New jobs",
                         subtitle = "When new roles match you, in the app and on WhatsApp",
                         checked = JobRepository.notifyNewJobs,
                         onCheckedChange = { JobRepository.notifyNewJobs = it }
                     )
+                    TonalDivider()
                     ChatSettingToggleRow(
                         title = "Application updates",
                         subtitle = "When a referral email is ready, or an application is sent",
@@ -789,14 +773,12 @@ private fun ChatSettingToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(colors.surfaceVariant)
-            .padding(14.dp),
+            .padding(horizontal = Spacing.lg, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
         RabitarToggle(

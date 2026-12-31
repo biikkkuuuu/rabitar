@@ -27,6 +27,7 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.domain.usecase.CvGenerator
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.BackNavButton
+import com.rabitar.app.ui.components.InlineActionButton
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.RabitarGreen
@@ -111,11 +112,10 @@ fun AutoApplySheet(
                 fontSize = 14.sp
             )
 
-        // Checklist Card (CardShape 18dp + AppIconTile)
+        // Checklist Card (borderless tonal)
         Surface(
             shape = CardShape,
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+            color = colors.surface
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -136,7 +136,7 @@ fun AutoApplySheet(
                     Icon(Icons.Rounded.CheckCircle, contentDescription = "Ready", tint = RabitarGreen, modifier = Modifier.size(22.dp))
                 }
 
-                HorizontalDivider(color = colors.outline)
+                HorizontalDivider(color = colors.outline, thickness = 0.5.dp)
 
                 Row(
                     modifier = Modifier
@@ -160,17 +160,10 @@ fun AutoApplySheet(
                     if (gmailConnected) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = "Connected", tint = RabitarGreen, modifier = Modifier.size(22.dp))
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(colors.primary)
-                                .clickable { onConnectGmail() }
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Connect", color = colors.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
+                        InlineActionButton(
+                            text = "Connect",
+                            onClick = onConnectGmail
+                        )
                     }
                 }
             }
@@ -201,8 +194,7 @@ fun AutoApplySheet(
 
         Surface(
             shape = CardShape,
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.7f))
+            color = colors.surface
         ) {
             Column(
                 modifier = Modifier
@@ -225,7 +217,7 @@ fun AutoApplySheet(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                HorizontalDivider(color = colors.outline)
+                HorizontalDivider(color = colors.outline, thickness = 0.5.dp)
                 Text(
                     text = "Hi Hiring Team,\n\nI came across the ${job.title} role at ${job.company} and would love to be considered. My ${profile.skills.take(3).joinToString(", ")} background aligns closely with this role. Attached is my ${job.countryFormat}-formatted CV.",
                     color = colors.onSurface,

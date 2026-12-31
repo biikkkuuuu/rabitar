@@ -45,17 +45,20 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.domain.usecase.ResumeParser
 import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.AppTextField
+import com.rabitar.app.ui.components.InlineActionButton
+import com.rabitar.app.ui.components.KeyValueRow
+import com.rabitar.app.ui.components.PrimaryButton
+import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.RabitarToggle
+import com.rabitar.app.ui.components.SecondaryButton
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SettingsIconBox
+import com.rabitar.app.ui.components.TonalDivider
+import com.rabitar.app.ui.components.TonalGroupedCard
 import com.rabitar.app.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-@Composable
-private fun sectionHeaderColor(): Color =
-    if (JobRepository.isDarkMode) RabitarSectionHeader else RabitarLightSectionHeader
 
 @Composable
 private fun SettingsPageScaffold(
@@ -95,14 +98,13 @@ private fun SettingsPageScaffold(
                     }
                     Text(
                         text = title,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                TonalDivider()
             }
         }
     ) { innerPadding ->
@@ -129,20 +131,10 @@ private fun SettingsSection(
             Text(
                 text = header,
                 style = MaterialTheme.typography.labelSmall,
-                color = sectionHeaderColor()
+                color = RabitarTokens.sectionHeaderColor
             )
         }
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = CardShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                content = content
-            )
-        }
+        TonalGroupedCard(content = content)
     }
 }
 
@@ -151,54 +143,12 @@ private fun SettingsButton(
     text: String,
     onClick: () -> Unit,
     isTonal: Boolean = false,
-    enabled: Boolean = true,
-    leadingIcon: ImageVector? = null
+    enabled: Boolean = true
 ) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(14.dp)
     if (isTonal) {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            shape = shape,
-            border = BorderStroke(1.dp, colors.outline),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = colors.surfaceVariant,
-                contentColor = colors.onSurface
-            ),
-            contentPadding = PaddingValues(horizontal = Spacing.lg),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        ) {
-            if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(text = text, style = MaterialTheme.typography.titleMedium)
-        }
+        SecondaryButton(text = text, onClick = onClick, enabled = enabled)
     } else {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            shape = shape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-                disabledContainerColor = colors.surfaceVariant,
-                disabledContentColor = colors.onSurfaceVariant
-            ),
-            contentPadding = PaddingValues(horizontal = Spacing.lg),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        ) {
-            if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(text = text, style = MaterialTheme.typography.titleMedium)
-        }
+        PrimaryButton(text = text, onClick = onClick, enabled = enabled)
     }
 }
 
@@ -208,24 +158,7 @@ private fun CompactInlineButton(
     onClick: () -> Unit,
     filled: Boolean = true
 ) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .height(36.dp)
-            .clip(PillShape)
-            .background(if (filled) colors.primary else colors.surfaceVariant)
-            .then(if (!filled) Modifier.border(1.dp, colors.outline, PillShape) else Modifier)
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (filled) colors.onPrimary else colors.onSurface
-        )
-    }
+    InlineActionButton(text = text, onClick = onClick, filled = filled)
 }
 
 @Composable
@@ -253,7 +186,7 @@ private fun SettingsSwitchRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
             Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
         RabitarToggle(checked = checked, onCheckedChange = onCheckedChange)
@@ -271,9 +204,8 @@ private fun SettingsActionRow(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val isDark = JobRepository.isDarkMode
-    val destructiveBg = if (isDark) RabitarDestructiveDarkBg else RabitarDestructiveLightBg
-    val destructiveFg = if (isDark) RabitarDestructiveDarkFg else RabitarDestructiveLightFg
+    val destructiveBg = RabitarTokens.destructiveBg
+    val destructiveFg = RabitarTokens.destructiveFg
     val titleColor = if (isDestructive) destructiveFg else colors.onSurface
 
     Row(
@@ -289,12 +221,12 @@ private fun SettingsActionRow(
             SettingsIconBox(
                 icon = icon,
                 contentDescription = title,
-                containerColor = if (isDestructive) destructiveBg else colors.surfaceVariant,
+                containerColor = if (isDestructive) destructiveBg else RabitarTokens.iconBoxBg,
                 tintColor = if (isDestructive) destructiveFg else colors.onSurface
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, color = titleColor)
+            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
             if (!subtitle.isNullOrBlank()) {
                 Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
@@ -303,7 +235,6 @@ private fun SettingsActionRow(
             Text(
                 text = trailingActionText,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface
             )
         } else if (showChevron) {
@@ -323,22 +254,11 @@ private fun SettingsChoiceChip(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .clip(PillShape)
-            .background(if (selected) colors.primary else colors.surfaceVariant)
-            .border(1.dp, if (selected) colors.primary else colors.outline, PillShape)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) colors.onPrimary else colors.onSurface
-        )
-    }
+    RabitarFilterChip(
+        label = label,
+        selected = selected,
+        onClick = onClick
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -460,7 +380,7 @@ fun ProfilePreferencesScreen(
                     }
                 }
 
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                TonalDivider()
 
                 Row(
                     modifier = Modifier
@@ -513,7 +433,7 @@ fun ProfilePreferencesScreen(
                 icon = Icons.Outlined.ChatBubbleOutline,
                 onClick = { onNavigateTo(RabitarRoutes.SETTINGS_WHATSAPP) }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -652,7 +572,7 @@ fun ProfilePreferencesScreen(
                 )
             }
 
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             Column(
                 modifier = Modifier
@@ -688,7 +608,7 @@ fun ProfilePreferencesScreen(
                 }
             }
 
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             Column(
                 modifier = Modifier
@@ -709,7 +629,7 @@ fun ProfilePreferencesScreen(
                 )
             }
 
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             Column(
                 modifier = Modifier
@@ -745,7 +665,7 @@ fun ProfilePreferencesScreen(
                 }
             }
 
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             Column(
                 modifier = Modifier
@@ -850,7 +770,7 @@ fun RecruiterVisibilityScreen(onBack: () -> Unit) {
                     }
                 }
                 if (idx < statuses.lastIndex) {
-                    HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                    TonalDivider()
                 }
             }
         }
@@ -866,27 +786,12 @@ fun RecruiterVisibilityScreen(onBack: () -> Unit) {
                 previewRows.forEachIndexed { idx, (key, value) ->
                     val isCollegeRow = key == "College"
                     val isPlaceholder = isCollegeRow && profile.college.isBlank()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp)
-                            .then(
-                                if (isCollegeRow) Modifier.clickable { editingCollege = !editingCollege } else Modifier
-                            )
-                            .padding(horizontal = Spacing.lg, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(key, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isPlaceholder) colors.onSurfaceVariant.copy(alpha = 0.7f) else colors.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = Spacing.md)
-                        )
-                    }
+                    KeyValueRow(
+                        label = key,
+                        value = value,
+                        isPlaceholder = isPlaceholder,
+                        onClick = if (isCollegeRow) { { editingCollege = !editingCollege } } else null
+                    )
                     if (isCollegeRow) {
                         AnimatedVisibility(visible = editingCollege) {
                             Box(
@@ -915,7 +820,7 @@ fun RecruiterVisibilityScreen(onBack: () -> Unit) {
                         }
                     }
                     if (idx < previewRows.lastIndex) {
-                        HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                        TonalDivider()
                     }
                 }
             }
@@ -957,7 +862,7 @@ fun AutoApplySettingsScreen(
                 icon = Icons.Outlined.Description,
                 onClick = { onNavigateTo(RabitarRoutes.SETTINGS_PROFILE) }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
             SettingsActionRow(
                 title = "Your Gmail",
                 subtitle = if (JobRepository.isGmailConnected) {
@@ -979,7 +884,7 @@ fun AutoApplySettingsScreen(
                 checked = JobRepository.autoApplyViaEmail,
                 onCheckedChange = { JobRepository.autoApplyViaEmail = it }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
             SettingsSwitchRow(
                 title = "Forms",
                 subtitle = "Fills application forms for you, any kind",
@@ -997,7 +902,7 @@ fun AutoApplySettingsScreen(
                     subtitle = "${app.jobTitle} · ${app.stage}",
                     onClick = {}
                 )
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                TonalDivider()
             }
             SettingsActionRow(
                 title = "Unlimited applications with Premium",
@@ -1020,7 +925,7 @@ fun AutoApplySettingsScreen(
                         .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                    TonalDivider()
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Subject: Application for Android Engineer — ${profile.name.ifBlank { "Candidate" }}",
@@ -1099,7 +1004,7 @@ fun NotificationsSettingsScreen(onBack: () -> Unit) {
                 checked = JobRepository.notifyNewJobs,
                 onCheckedChange = { JobRepository.notifyNewJobs = it }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
             SettingsSwitchRow(
                 title = "Application updates",
                 subtitle = "Status updates, replies, and draft approvals",
@@ -1107,7 +1012,7 @@ fun NotificationsSettingsScreen(onBack: () -> Unit) {
                 checked = JobRepository.notifyUpdates,
                 onCheckedChange = { JobRepository.notifyUpdates = it }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
             SettingsSwitchRow(
                 title = "Weekly summary",
                 subtitle = "A digest of your weekly outreach and stats",
@@ -1150,7 +1055,7 @@ fun SupportSettingsScreen(
                     modifier = Modifier.padding(start = 64.dp, end = Spacing.lg, bottom = Spacing.md)
                 )
             }
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             SettingsActionRow(
                 title = "Report a bug",
@@ -1158,7 +1063,7 @@ fun SupportSettingsScreen(
                 icon = Icons.Outlined.BugReport,
                 onClick = { onNavigateTo(RabitarRoutes.SETTINGS_SUPPORT_BUG) }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             SettingsActionRow(
                 title = "Improve Rabitar",
@@ -1166,7 +1071,7 @@ fun SupportSettingsScreen(
                 icon = Icons.Outlined.Lightbulb,
                 onClick = { onNavigateTo(RabitarRoutes.SETTINGS_SUPPORT_FEEDBACK) }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             SettingsActionRow(
                 title = "Contact us",
@@ -1182,7 +1087,7 @@ fun SupportSettingsScreen(
                     modifier = Modifier.padding(start = 64.dp, end = Spacing.lg, bottom = Spacing.md)
                 )
             }
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             SettingsActionRow(
                 title = "What's new",
@@ -1404,12 +1309,7 @@ fun AccountSettingsScreen(
 
     SettingsPageScaffold(title = "Account", onBack = onBack) {
         if (!statusNotice.isNullOrBlank()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = CardShape,
-                color = colors.surfaceVariant,
-                border = BorderStroke(1.dp, colors.outline)
-            ) {
+            TonalGroupedCard {
                 Text(
                     text = statusNotice.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
@@ -1429,7 +1329,7 @@ fun AccountSettingsScreen(
                     statusNotice = "Prepared local export (${count} applications, resume profile & preferences)."
                 }
             )
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             SettingsActionRow(
                 title = "What we store",
@@ -1444,7 +1344,7 @@ fun AccountSettingsScreen(
                     modifier = Modifier.padding(start = 64.dp, end = Spacing.lg, bottom = Spacing.md)
                 )
             }
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            TonalDivider()
 
             SettingsActionRow(
                 title = if (confirmClearHistory) "Tap again to confirm clearing history" else "Clear application history",
@@ -1499,7 +1399,7 @@ fun AccountSettingsScreen(
                     }
                 }
                 if (idx < legalDocs.lastIndex) {
-                    HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                    TonalDivider()
                 }
             }
         }

@@ -40,12 +40,15 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.EditorialBanner
+import com.rabitar.app.ui.components.InlineActionButton
 import com.rabitar.app.ui.components.PaginationFooter
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SkeletonStyle
+import com.rabitar.app.ui.components.TonalGroupedCard
 import com.rabitar.app.ui.components.TwoLineEmptyState
 import com.rabitar.app.ui.components.UiLoadState
+import com.rabitar.app.ui.theme.ButtonShape
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.Spacing
@@ -132,69 +135,49 @@ fun TrackerScreen(
             }
         }
 
-        // Compact editorial "Needs you" hero card
+        // Compact editorial "Needs you" hero card (borderless tonal)
         item {
-            Surface(
-                shape = CardShape,
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.outline)
-            ) {
-                Column {
-                    EditorialBanner(height = 92.dp) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .clip(PillShape)
-                                .background(colors.surface.copy(alpha = 0.92f))
-                                .border(1.dp, colors.outline, PillShape)
-                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                        ) {
-                            Text("Needs you", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
-                        }
-                    }
-
-                    Column(
+            TonalGroupedCard {
+                EditorialBanner(height = 92.dp) {
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                            .align(Alignment.TopStart)
+                            .clip(PillShape)
+                            .background(colors.surfaceVariant)
+                            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                    ) {
+                        Text("Needs you", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    Text(
+                        text = "1 question",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "1 question",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onSurface
+                            text = "Celer Commerce · Confirm mobile number to complete submission.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(end = Spacing.md)
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Celer Commerce · Confirm mobile number to complete submission.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(end = Spacing.md)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .height(38.dp)
-                                    .clip(PillShape)
-                                    .background(colors.primary)
-                                    .clickable { showQuickQuestion = true }
-                                    .padding(horizontal = Spacing.lg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Answer",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.onPrimary
-                                )
-                            }
-                        }
+                        InlineActionButton(
+                            text = "Answer",
+                            onClick = { showQuickQuestion = true }
+                        )
                     }
                 }
             }
@@ -262,7 +245,6 @@ fun TrackerScreen(
                         .fillMaxWidth()
                         .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, CardShape)
                         .padding(Spacing.lg),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
@@ -291,19 +273,12 @@ fun TrackerScreen(
                             modifier = Modifier
                                 .clip(PillShape)
                                 .background(badgeBg)
-                                .then(
-                                    if (!isInterview && !isFilling) {
-                                        Modifier.border(1.dp, colors.outline, PillShape)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
                                 .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
                             Text(
                                 text = if (isFilling) "${app.filledCount}/${app.totalQuestions}" else app.stage,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isInterview || isFilling) FontWeight.SemiBold else FontWeight.Medium,
+                                fontWeight = if (isInterview || isFilling) FontWeight.Medium else FontWeight.Normal,
                                 color = badgeFg
                             )
                         }

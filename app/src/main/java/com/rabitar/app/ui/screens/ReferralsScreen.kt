@@ -33,6 +33,7 @@ import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SkeletonStyle
+import com.rabitar.app.ui.components.TonalGroupedCard
 import com.rabitar.app.ui.components.TwoLineEmptyState
 import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.theme.CardShape
@@ -73,54 +74,46 @@ fun ReferralsScreen(
             )
         }
 
-        // Compact editorial "All caught up" hero card
+        // Compact editorial "All caught up" hero card (borderless tonal)
         item {
-            Surface(
-                shape = CardShape,
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.outline)
-            ) {
-                Column {
-                    EditorialBanner(height = 92.dp) {
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .clip(PillShape)
-                                .background(colors.surface.copy(alpha = 0.92f))
-                                .border(1.dp, colors.outline, PillShape)
-                                .padding(horizontal = Spacing.md, vertical = Spacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                        ) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, tint = RabitarGreen, modifier = Modifier.size(14.dp))
-                            Text("All caught up", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
-                        }
-                    }
-
-                    Column(
+            TonalGroupedCard {
+                EditorialBanner(height = 92.dp) {
+                    Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                            .align(Alignment.TopStart)
+                            .clip(PillShape)
+                            .background(colors.surfaceVariant)
+                            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
                     ) {
-                        Text(
-                            text = if (ready.isEmpty()) "0 pending drafts" else "${ready.size} outreach drafts ready",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onSurface
-                        )
-                        Text(
-                            text = if (ready.isEmpty()) {
-                                "Swipe right on roles in Home to draft tailored notes for recruiters and referrals."
-                            } else {
-                                "Tailored messages for Recruiter, HR, Hiring Manager, and Referral personas."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Icon(Icons.Rounded.Check, contentDescription = null, tint = RabitarGreen, modifier = Modifier.size(14.dp))
+                        Text("All caught up", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
                     }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    Text(
+                        text = if (ready.isEmpty()) "0 pending drafts" else "${ready.size} outreach drafts ready",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface
+                    )
+                    Text(
+                        text = if (ready.isEmpty()) {
+                            "Swipe right on roles in Home to draft tailored notes for recruiters and referrals."
+                        } else {
+                            "Tailored messages for Recruiter, HR, Hiring Manager, and Referral personas."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -178,7 +171,6 @@ fun ReferralsScreen(
                         .fillMaxWidth()
                         .clip(CardShape)
                         .background(colors.surface)
-                        .border(1.dp, colors.outline, CardShape)
                         .padding(Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
@@ -195,7 +187,6 @@ fun ReferralsScreen(
                             modifier = Modifier
                                 .clip(PillShape)
                                 .background(colors.surfaceVariant)
-                                .border(1.dp, colors.outline, PillShape)
                                 .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                         ) {
                             Text(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
@@ -32,6 +33,7 @@ import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SettingsIconBox
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
+import com.rabitar.app.ui.theme.RabitarLightSectionHeader
 import com.rabitar.app.ui.theme.RabitarSectionHeader
 import com.rabitar.app.ui.theme.Spacing
 
@@ -45,6 +47,7 @@ fun ProfileScreen(
     val fillingCount = JobRepository.applications.count { it.stage == "Filling" }
     val isRecruiterVisible = JobRepository.isRecruiterVisible
     val isWhatsAppConnected = JobRepository.isWhatsAppConnected
+    val sectionColor = if (JobRepository.isDarkMode) RabitarSectionHeader else RabitarLightSectionHeader
 
     LazyColumn(
         modifier = Modifier
@@ -171,7 +174,7 @@ fun ProfileScreen(
                 Text(
                     text = "LOOK",
                     style = MaterialTheme.typography.labelSmall,
-                    color = RabitarSectionHeader
+                    color = sectionColor
                 )
                 Row(
                     modifier = Modifier
@@ -201,7 +204,7 @@ fun ProfileScreen(
                 Text(
                     text = "PREFERENCES",
                     style = MaterialTheme.typography.labelSmall,
-                    color = RabitarSectionHeader
+                    color = sectionColor
                 )
                 Column(
                     modifier = Modifier
@@ -254,7 +257,7 @@ fun ProfileScreen(
                 Text(
                     text = "MORE",
                     style = MaterialTheme.typography.labelSmall,
-                    color = RabitarSectionHeader
+                    color = sectionColor
                 )
                 Column(
                     modifier = Modifier
@@ -264,7 +267,7 @@ fun ProfileScreen(
                         .border(1.dp, colors.outline, CardShape)
                 ) {
                     PreferenceRow(
-                        icon = Icons.Outlined.HelpOutline,
+                        icon = Icons.AutoMirrored.Outlined.HelpOutline,
                         title = "Support",
                         subtitle = "Help & feedback",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_SUPPORT) }

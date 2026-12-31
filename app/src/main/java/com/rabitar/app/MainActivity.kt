@@ -402,13 +402,23 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         composable(RabitarRoutes.SETTINGS_PROFILE) {
-                                            ProfilePreferencesScreen(onBack = { navController.popBackStack() })
+                                            ProfilePreferencesScreen(
+                                                onBack = { navController.popBackStack() },
+                                                onNavigateTo = { route ->
+                                                    navController.navigate(route) { launchSingleTop = true }
+                                                }
+                                            )
                                         }
                                         composable(RabitarRoutes.SETTINGS_VISIBILITY) {
                                             RecruiterVisibilityScreen(onBack = { navController.popBackStack() })
                                         }
                                         composable(RabitarRoutes.SETTINGS_AUTO_APPLY) {
-                                            AutoApplySettingsScreen(onBack = { navController.popBackStack() })
+                                            AutoApplySettingsScreen(
+                                                onBack = { navController.popBackStack() },
+                                                onNavigateTo = { route ->
+                                                    navController.navigate(route) { launchSingleTop = true }
+                                                }
+                                            )
                                         }
                                         composable(RabitarRoutes.SETTINGS_WHATSAPP) {
                                             WhatsAppSettingsScreen(onBack = { navController.popBackStack() })
@@ -417,10 +427,27 @@ class MainActivity : ComponentActivity() {
                                             NotificationsSettingsScreen(onBack = { navController.popBackStack() })
                                         }
                                         composable(RabitarRoutes.SETTINGS_SUPPORT) {
-                                            SupportSettingsScreen(onBack = { navController.popBackStack() })
+                                            SupportSettingsScreen(
+                                                onBack = { navController.popBackStack() },
+                                                onNavigateTo = { route ->
+                                                    navController.navigate(route) { launchSingleTop = true }
+                                                }
+                                            )
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_SUPPORT_BUG) {
+                                            ReportBugScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_SUPPORT_FEEDBACK) {
+                                            FeedbackScreen(onBack = { navController.popBackStack() })
                                         }
                                         composable(RabitarRoutes.SETTINGS_ACCOUNT) {
-                                            AccountSettingsScreen(onBack = { navController.popBackStack() })
+                                            AccountSettingsScreen(
+                                                onBack = { navController.popBackStack() },
+                                                onSignedOut = {
+                                                    currentTab = RabitarTab.Home
+                                                    entryStage = EntryStage.Welcome
+                                                }
+                                            )
                                         }
                                     }
 

@@ -109,10 +109,14 @@ class SessionManager(
                 phone = phone,
                 location = obj.optString("location", defaults.location),
                 email = email,
+                college = obj.optString("college", defaults.college),
                 workType = obj.optString("workType", defaults.workType),
                 field = obj.optString("field", defaults.field),
                 preferredLocation = obj.optString("preferredLocation", defaults.preferredLocation),
                 stage = obj.optString("stage", defaults.stage),
+                availabilityStatus = obj.optString("availabilityStatus", defaults.availabilityStatus),
+                targetRoles = obj.optJSONArray("targetRoles")?.toStringList() ?: defaults.targetRoles,
+                targetLocations = obj.optJSONArray("targetLocations")?.toStringList() ?: defaults.targetLocations,
                 preferredCvFormat = obj.optString("preferredCvFormat", defaults.preferredCvFormat),
                 resumeName = obj.optString("resumeName", defaults.resumeName),
                 skills = obj.optJSONArray("skills")?.toStringList() ?: defaults.skills,
@@ -135,10 +139,14 @@ class SessionManager(
                     put("name", value.name)
                     put("role", value.role)
                     put("location", value.location)
+                    put("college", value.college)
                     put("workType", value.workType)
                     put("field", value.field)
                     put("preferredLocation", value.preferredLocation)
                     put("stage", value.stage)
+                    put("availabilityStatus", value.availabilityStatus)
+                    put("targetRoles", value.targetRoles.toJsonArray())
+                    put("targetLocations", value.targetLocations.toJsonArray())
                     put("preferredCvFormat", value.preferredCvFormat)
                     put("resumeName", value.resumeName)
                     put("skills", value.skills.toJsonArray())
@@ -285,6 +293,15 @@ class SessionManager(
     var matchedJobIds: List<String>?
         get() = readJson(KEY_MATCHED_JOB_IDS_JSON) { raw -> JSONArray(raw).toStringList() }
         set(value) = writeJson(KEY_MATCHED_JOB_IDS_JSON, value?.toJsonArray()?.toString())
+
+    fun clearSession() {
+        secureStorage.remove(KEY_GEMINI_API_KEY)
+        secureStorage.remove(KEY_AUTH_TOKEN)
+        secureStorage.remove(KEY_GMAIL_REFRESH_TOKEN)
+        secureStorage.remove(KEY_USER_EMAIL)
+        secureStorage.remove(KEY_USER_PHONE)
+        prefs.edit().clear().apply()
+    }
 
     private fun <T> readJson(key: String, decode: (String) -> T): T? {
         if (!prefs.contains(key)) return null

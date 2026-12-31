@@ -8,5 +8,7 @@ object RabitarRoutes {
     const val SETTINGS_WHATSAPP = "settings/whatsapp"
     const val SETTINGS_NOTIFICATIONS = "settings/notifications"
     const val SETTINGS_SUPPORT = "settings/support"
+    const val SETTINGS_SUPPORT_BUG = "settings/support/bug"
+    const val SETTINGS_SUPPORT_FEEDBACK = "settings/support/feedback"
     const val SETTINGS_ACCOUNT = "settings/account"
 }

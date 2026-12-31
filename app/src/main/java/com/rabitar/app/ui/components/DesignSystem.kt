@@ -765,20 +765,21 @@ fun SecondaryButton(
 fun SettingsIconBox(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    tintColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .size(36.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(colors.surfaceVariant),
+            .background(containerColor),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = colors.onSurface,
+            tint = tintColor,
             modifier = Modifier.size(20.dp)
         )
     }

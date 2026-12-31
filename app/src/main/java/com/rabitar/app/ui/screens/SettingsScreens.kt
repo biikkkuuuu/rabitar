@@ -1,12 +1,15 @@
 package com.rabitar.app.ui.screens
 
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,10 +18,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
@@ -27,12 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -41,21 +42,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.domain.usecase.CvGenerator
+import com.rabitar.app.domain.usecase.ResumeParser
+import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.AppTextField
-import com.rabitar.app.ui.components.PrimaryButton
-import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.RabitarToggle
+import com.rabitar.app.ui.components.SegmentedPillBar
 import com.rabitar.app.ui.components.SettingsIconBox
-import com.rabitar.app.ui.theme.CardShape
-import com.rabitar.app.ui.theme.PillShape
-import com.rabitar.app.ui.theme.RabitarGreen
-import com.rabitar.app.ui.theme.RabitarSectionHeader
-import com.rabitar.app.ui.theme.Spacing
-import kotlinx.coroutines.CancellationException
+import com.rabitar.app.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+@Composable
+private fun sectionHeaderColor(): Color =
+    if (JobRepository.isDarkMode) RabitarSectionHeader else RabitarLightSectionHeader
 
 @Composable
 private fun SettingsPageScaffold(
@@ -120,19 +120,110 @@ private fun SettingsPageScaffold(
 }
 
 @Composable
-private fun SettingsGroupedCard(
+private fun SettingsSection(
+    header: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CardShape,
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outline)
-    ) {
-        Column(
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!header.isNullOrBlank()) {
+            Text(
+                text = header,
+                style = MaterialTheme.typography.labelSmall,
+                color = sectionHeaderColor()
+            )
+        }
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            content = content
+            shape = CardShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsButton(
+    text: String,
+    onClick: () -> Unit,
+    isTonal: Boolean = false,
+    enabled: Boolean = true,
+    leadingIcon: ImageVector? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    if (isTonal) {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            shape = shape,
+            border = BorderStroke(1.dp, colors.outline),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = colors.surfaceVariant,
+                contentColor = colors.onSurface
+            ),
+            contentPadding = PaddingValues(horizontal = Spacing.lg),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(text = text, style = MaterialTheme.typography.titleMedium)
+        }
+    } else {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary,
+                disabledContainerColor = colors.surfaceVariant,
+                disabledContentColor = colors.onSurfaceVariant
+            ),
+            contentPadding = PaddingValues(horizontal = Spacing.lg),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(text = text, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun CompactInlineButton(
+    text: String,
+    onClick: () -> Unit,
+    filled: Boolean = true
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(PillShape)
+            .background(if (filled) colors.primary else colors.surfaceVariant)
+            .then(if (!filled) Modifier.border(1.dp, colors.outline, PillShape) else Modifier)
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (filled) colors.onPrimary else colors.onSurface
         )
     }
 }
@@ -142,7 +233,8 @@ private fun SettingsSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    leadingIcon: ImageVector? = null
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -150,114 +242,447 @@ private fun SettingsSwitchRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            .padding(horizontal = Spacing.lg, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (leadingIcon != null) {
+            SettingsIconBox(icon = leadingIcon, contentDescription = title)
+        }
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant
-            )
+            Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
-        RabitarToggle(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
+        RabitarToggle(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
 @Composable
-fun ProfilePreferencesScreen(onBack: () -> Unit) {
+private fun SettingsActionRow(
+    title: String,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    isDestructive: Boolean = false,
+    showChevron: Boolean = true,
+    trailingActionText: String? = null,
+    onClick: () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
-    val focusManager = LocalFocusManager.current
-    val profile = JobRepository.userProfile
-    val cvFormats = listOf("India", "US", "UK", "EU")
-    val context = LocalContext.current
-    val cvScope = rememberCoroutineScope()
+    val isDark = JobRepository.isDarkMode
+    val destructiveBg = if (isDark) RabitarDestructiveDarkBg else RabitarDestructiveLightBg
+    val destructiveFg = if (isDark) RabitarDestructiveDarkFg else RabitarDestructiveLightFg
+    val titleColor = if (isDestructive) destructiveFg else colors.onSurface
 
-    var draftFullName by rememberSaveable(profile.name) { mutableStateOf(profile.name) }
-    var fullNameError by rememberSaveable { mutableStateOf<String?>(null) }
-    var nameSavedFeedback by remember { mutableStateOf(false) }
-    var generatingVersionId by remember { mutableStateOf<String?>(null) }
-    var cvFeedback by remember { mutableStateOf<String?>(null) }
-
-    fun saveProfileName() {
-        val trimmed = draftFullName.trim()
-        if (trimmed.length < 2) {
-            fullNameError = "Enter your full name"
-            return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable { onClick() }
+            .padding(horizontal = Spacing.lg, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (icon != null) {
+            SettingsIconBox(
+                icon = icon,
+                contentDescription = title,
+                containerColor = if (isDestructive) destructiveBg else colors.surfaceVariant,
+                tintColor = if (isDestructive) destructiveFg else colors.onSurface
+            )
         }
-        focusManager.clearFocus()
-        fullNameError = null
-        JobRepository.userProfile = JobRepository.userProfile.copy(name = trimmed)
-        nameSavedFeedback = true
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium, color = titleColor)
+            if (!subtitle.isNullOrBlank()) {
+                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        }
+        if (!trailingActionText.isNullOrBlank()) {
+            Text(
+                text = trailingActionText,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface
+            )
+        } else if (showChevron) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .clip(PillShape)
+            .background(if (selected) colors.primary else colors.surfaceVariant)
+            .border(1.dp, if (selected) colors.primary else colors.outline, PillShape)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) colors.onPrimary else colors.onSurface
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ProfilePreferencesScreen(
+    onBack: () -> Unit,
+    onNavigateTo: (String) -> Unit = {}
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val profile = JobRepository.userProfile
+
+    var editingName by remember { mutableStateOf(false) }
+    var nameDraft by remember(profile.name) { mutableStateOf(profile.name) }
+    var editingEmail by remember { mutableStateOf(false) }
+    var emailDraft by remember(profile.email) { mutableStateOf(profile.email) }
+    var renamingResume by remember { mutableStateOf(false) }
+    var resumeNameDraft by remember(profile.resumeName) { mutableStateOf(profile.resumeName) }
+    var resumeStatusNote by remember { mutableStateOf("Ready to send") }
+
+    val resumePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val resolvedName = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                }
+            }.getOrNull() ?: uri.lastPathSegment ?: "Resume.pdf"
+
+            resumeStatusNote = "Parsing skills..."
+            scope.launch {
+                val parsed = withContext(Dispatchers.IO) {
+                    ResumeParser.parse(context, uri, resolvedName)
+                }
+                JobRepository.userProfile = JobRepository.userProfile.copy(
+                    resumeName = resolvedName,
+                    skills = parsed.skills
+                )
+                JobRepository.resumeUploaded = true
+                resumeStatusNote = "Ready to send · ${parsed.skills.size} skills"
+            }
+        }
     }
 
-    SettingsPageScaffold(
-        title = "Profile & Preferences",
-        onBack = {
-            focusManager.clearFocus()
-            onBack()
+    val targetRolesCatalog = listOf(
+        "Software Engineering", "Data Science", "Product Management", "Consulting",
+        "Finance", "Accounting", "Investment Banking", "Sales", "Marketing",
+        "Design", "Human Resources", "Operations", "Research", "Legal"
+    )
+    val locationsCatalog = listOf(
+        "Delhi NCR", "Bangalore", "Mumbai", "Hyderabad", "Pune",
+        "Chennai", "Kolkata", "Gurgaon", "Noida", "Remote", "Any"
+    )
+    val currentCities = locationsCatalog.filter { it != "Any" }
+    val lookingForOptions = listOf("Full-time", "Internship", "Both")
+    val expOptions = listOf("Fresher", "0–1 yr", "1–2 yr")
+
+    SettingsPageScaffold(title = "Profile & Preferences", onBack = onBack) {
+        // BASIC INFO
+        SettingsSection(header = "BASIC INFO") {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable { editingName = !editingName }
+                        .padding(horizontal = Spacing.lg, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Name", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        Text(
+                            text = profile.name.ifBlank { "Add name" },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = editingName) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        AppTextField(
+                            value = nameDraft,
+                            onValueChange = {
+                                nameDraft = it
+                                val trimmed = it.trim()
+                                if (trimmed.length >= 2) {
+                                    JobRepository.userProfile = JobRepository.userProfile.copy(name = trimmed)
+                                }
+                            },
+                            label = "Full name",
+                            placeholder = "Enter your full name",
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(onDone = {
+                                focusManager.clearFocus()
+                                editingName = false
+                            })
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable { editingEmail = !editingEmail }
+                        .padding(horizontal = Spacing.lg, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Email", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                    Text(
+                        text = profile.email.ifBlank { "Add email" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                AnimatedVisibility(visible = editingEmail) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md)
+                    ) {
+                        AppTextField(
+                            value = emailDraft,
+                            onValueChange = {
+                                emailDraft = it
+                                JobRepository.userProfile = JobRepository.userProfile.copy(email = it.trim())
+                            },
+                            label = "Email address",
+                            placeholder = "you@example.com",
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                focusManager.clearFocus()
+                                editingEmail = false
+                            })
+                        )
+                    }
+                }
+            }
         }
-    ) {
-        SettingsGroupedCard {
+
+        // CONNECTED ACCOUNTS
+        SettingsSection(header = "CONNECTED ACCOUNTS") {
+            SettingsActionRow(
+                title = "WhatsApp",
+                subtitle = if (JobRepository.isWhatsAppConnected) "Connected" else "Not connected",
+                icon = Icons.Outlined.ChatBubbleOutline,
+                onClick = { onNavigateTo(RabitarRoutes.SETTINGS_WHATSAPP) }
+            )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(horizontal = Spacing.lg, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SettingsIconBox(icon = Icons.Outlined.MailOutline, contentDescription = "Gmail")
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Gmail", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                    Text("Sends your applications", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+                CompactInlineButton(
+                    text = if (JobRepository.isGmailConnected) "Connected" else "Connect",
+                    filled = !JobRepository.isGmailConnected,
+                    onClick = { JobRepository.isGmailConnected = !JobRepository.isGmailConnected }
+                )
+            }
+        }
+
+        // RESUMES
+        SettingsSection(header = "RESUMES") {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.lg, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SettingsIconBox(icon = Icons.Outlined.Description, contentDescription = "Resume")
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${profile.resumeName} · Default",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = resumeStatusNote,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = if (renamingResume) "Done" else "Rename",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 36.dp)
+                            .clip(PillShape)
+                            .clickable {
+                                if (renamingResume) {
+                                    val trimmed = resumeNameDraft.trim()
+                                    if (trimmed.isNotEmpty()) {
+                                        JobRepository.userProfile = JobRepository.userProfile.copy(resumeName = trimmed)
+                                    }
+                                    focusManager.clearFocus()
+                                }
+                                renamingResume = !renamingResume
+                            }
+                            .padding(horizontal = 8.dp)
+                            .wrapContentHeight(Alignment.CenterVertically)
+                    )
+                }
+
+                AnimatedVisibility(visible = renamingResume) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md)
+                    ) {
+                        AppTextField(
+                            value = resumeNameDraft,
+                            onValueChange = {
+                                resumeNameDraft = it
+                                val trimmed = it.trim()
+                                if (trimmed.isNotEmpty()) {
+                                    JobRepository.userProfile = JobRepository.userProfile.copy(resumeName = trimmed)
+                                }
+                            },
+                            label = "Resume label",
+                            placeholder = "My resume",
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                focusManager.clearFocus()
+                                renamingResume = false
+                            })
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg)
+                ) {
+                    SettingsButton(
+                        text = "↑ Add resume",
+                        isTonal = true,
+                        onClick = {
+                            resumePicker.launch(
+                                arrayOf(
+                                    "application/pdf",
+                                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                    "text/plain"
+                                )
+                            )
+                        }
+                    )
+                }
+            }
+        }
+
+        // JOB PREFERENCES (single grouped card)
+        SettingsSection(header = "JOB PREFERENCES") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
-                AppTextField(
-                    value = draftFullName,
-                    onValueChange = {
-                        draftFullName = it
-                        if (fullNameError != null) fullNameError = null
-                        if (nameSavedFeedback) nameSavedFeedback = false
-                    },
-                    label = "Full name",
-                    placeholder = "Enter your full name",
-                    errorMessage = fullNameError,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { saveProfileName() })
-                )
-                PrimaryButton(
-                    text = if (nameSavedFeedback) "Saved" else "Save",
-                    onClick = { saveProfileName() }
+                Text("Looking for", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                val lookingIdx = lookingForOptions.indexOfFirst {
+                    it.equals(profile.workType, ignoreCase = true)
+                }.let { if (it >= 0) it else 0 }
+                SegmentedPillBar(
+                    labels = lookingForOptions,
+                    selectedIndex = lookingIdx,
+                    onSelect = { idx ->
+                        JobRepository.userProfile = JobRepository.userProfile.copy(workType = lookingForOptions[idx])
+                    }
                 )
             }
-        }
 
-        SettingsGroupedCard {
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
-                Text(
-                    text = "Country CV & Version History",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    items(cvFormats) { fmt ->
-                        RabitarFilterChip(
-                            label = fmt,
-                            selected = profile.preferredCvFormat == fmt,
-                            onClick = { JobRepository.setPreferredCvFormat(fmt) }
+                Text("Roles I'm targeting", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    targetRolesCatalog.forEach { roleName ->
+                        val isSelected = profile.targetRoles.contains(roleName)
+                        SettingsChoiceChip(
+                            label = roleName,
+                            selected = isSelected,
+                            onClick = {
+                                val next = if (isSelected && profile.targetRoles.size > 1) {
+                                    profile.targetRoles - roleName
+                                } else if (!isSelected) {
+                                    profile.targetRoles + roleName
+                                } else {
+                                    profile.targetRoles
+                                }
+                                JobRepository.userProfile = JobRepository.userProfile.copy(
+                                    targetRoles = next,
+                                    field = next.firstOrNull().orEmpty()
+                                )
+                            }
                         )
                     }
                 }
@@ -265,94 +690,103 @@ fun ProfilePreferencesScreen(onBack: () -> Unit) {
 
             HorizontalDivider(color = colors.outline, thickness = 1.dp)
 
-            JobRepository.resumeVersions.forEachIndexed { index, version ->
-                val isGenerating = generatingVersionId == version.id
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clickable(enabled = generatingVersionId == null) {
-                            cvFeedback = null
-                            generatingVersionId = version.id
-                            cvScope.launch {
-                                try {
-                                    val file = withContext(Dispatchers.IO) {
-                                        CvGenerator.generateForVersion(context, profile, version)
-                                    }
-                                    CvGenerator.openOrShareCv(context, file, share = false).onFailure {
-                                        cvFeedback = "Couldn't open PDF on this device."
-                                    }
-                                } catch (ce: CancellationException) {
-                                    throw ce
-                                } catch (_: Exception) {
-                                    cvFeedback = "Couldn't generate CV PDF right now."
-                                } finally {
-                                    generatingVersionId = null
-                                }
-                            }
-                        }
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Text("Experience level", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                val expIdx = expOptions.indexOfFirst {
+                    it.equals(profile.stage, ignoreCase = true)
+                }.let { if (it >= 0) it else 0 }
+                SegmentedPillBar(
+                    labels = expOptions,
+                    selectedIndex = expIdx,
+                    onSelect = { idx ->
+                        JobRepository.userProfile = JobRepository.userProfile.copy(stage = expOptions[idx])
+                    }
+                )
+            }
+
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Text("Locations", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
-                    if (isGenerating) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = colors.primary
-                        )
-                    } else {
-                        SettingsIconBox(
-                            icon = Icons.Outlined.Description,
-                            contentDescription = "Open CV PDF"
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = version.targetRole,
-                            color = colors.onSurface,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${version.company} · ${version.createdAt}",
-                            color = colors.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    locationsCatalog.forEach { loc ->
+                        val isSelected = profile.targetLocations.contains(loc)
+                        SettingsChoiceChip(
+                            label = loc,
+                            selected = isSelected,
+                            onClick = {
+                                val next = if (isSelected && profile.targetLocations.size > 1) {
+                                    profile.targetLocations - loc
+                                } else if (!isSelected) {
+                                    profile.targetLocations + loc
+                                } else {
+                                    profile.targetLocations
+                                }
+                                JobRepository.userProfile = JobRepository.userProfile.copy(
+                                    targetLocations = next,
+                                    preferredLocation = next.joinToString(", ")
+                                )
+                            }
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = version.versionTag,
-                            color = colors.onSurface,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-                if (index < JobRepository.resumeVersions.lastIndex) {
-                    HorizontalDivider(color = colors.outline, thickness = 1.dp)
                 }
             }
 
-            val feedback = cvFeedback
-            if (!feedback.isNullOrBlank()) {
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
-                Text(
-                    text = feedback,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.error,
-                    modifier = Modifier.padding(Spacing.lg)
-                )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column {
+                        Text("Current location", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        Text(
+                            "Where you're based now. Pick one.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    currentCities.forEach { city ->
+                        val isSelected = profile.location.equals(city, ignoreCase = true)
+                        SettingsChoiceChip(
+                            label = city,
+                            selected = isSelected,
+                            onClick = {
+                                JobRepository.userProfile = JobRepository.userProfile.copy(location = city)
+                            }
+                        )
+                    }
+                }
             }
         }
     }
@@ -360,279 +794,263 @@ fun ProfilePreferencesScreen(onBack: () -> Unit) {
 
 @Composable
 fun RecruiterVisibilityScreen(onBack: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val profile = JobRepository.userProfile
     val isRecruiterVisible = JobRepository.isRecruiterVisible
-    SettingsPageScaffold(
-        title = "Recruiter Visibility",
-        onBack = onBack
-    ) {
-        SettingsGroupedCard {
+    val showResume = JobRepository.showResumeToRecruiters
+    var editingCollege by remember { mutableStateOf(false) }
+    var collegeDraft by remember(profile.college) { mutableStateOf(profile.college) }
+    val focusManager = LocalFocusManager.current
+
+    SettingsPageScaffold(title = "Recruiter Visibility", onBack = onBack) {
+        SettingsSection {
             SettingsSwitchRow(
-                title = "Public profile",
-                subtitle = if (isRecruiterVisible) {
-                    "Recruiters can find your profile."
-                } else {
-                    "Only roles you apply to see you."
-                },
+                title = "Visible to recruiters",
+                subtitle = "Let verified recruiters discover your profile",
                 checked = isRecruiterVisible,
                 onCheckedChange = { JobRepository.isRecruiterVisible = it }
             )
         }
 
-        PrimaryButton(
-            text = "Done",
-            onClick = onBack
-        )
-    }
-}
-
-@Composable
-fun AutoApplySettingsScreen(onBack: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    SettingsPageScaffold(
-        title = "Auto apply",
-        onBack = onBack
-    ) {
-        SettingsGroupedCard {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
+        SettingsSection(header = "STATUS") {
+            val statuses = listOf(
+                Triple("Actively looking", "Ready to interview now", RabitarGreen),
+                Triple("Open to opportunities", "Not urgent, but interested", RabitarAmber)
+            )
+            statuses.forEachIndexed { idx, (label, sub, dotColor) ->
+                val isSelected = profile.availabilityStatus == label
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "R",
-                            color = colors.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
-                        )
-                    }
-                    Text("•••", color = colors.onSurfaceVariant, fontSize = 18.sp)
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MailOutline,
-                            contentDescription = "Gmail",
-                            tint = colors.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = "Connect your Gmail",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "I send your applications from your own Gmail, so recruiters hear from you directly.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = RabitarGreen,
-                    modifier = Modifier.size(22.dp)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Send emails as applications",
-                        color = colors.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        text = "Only the ones you see and approve",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Box(
                     modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant)
-                        .border(1.dp, colors.outline, CircleShape),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable {
+                            JobRepository.userProfile = JobRepository.userProfile.copy(availabilityStatus = label)
+                        }
+                        .padding(horizontal = Spacing.lg, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(dotColor)
                     )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(label, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        Text(sub, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = "Selected",
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Read your emails or drafts",
-                        color = colors.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        text = "I can't open your inbox, ever",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 12.sp
-                    )
+                if (idx < statuses.lastIndex) {
+                    HorizontalDivider(color = colors.outline, thickness = 1.dp)
                 }
             }
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            PrimaryButton(
-                text = if (JobRepository.isGmailConnected) "Gmail Connected" else "Connect Gmail",
-                onClick = {
-                    JobRepository.isGmailConnected = true
-                    onBack()
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsSection(header = "WHAT RECRUITERS SEE") {
+                val previewRows = listOf(
+                    "Name" to profile.name.ifBlank { "Your name" },
+                    "Roles" to profile.targetRoles.joinToString(", ").ifBlank { profile.role },
+                    "College" to profile.college.ifBlank { "Add your college" },
+                    "Status" to profile.availabilityStatus
+                )
+                previewRows.forEachIndexed { idx, (key, value) ->
+                    val isCollegeRow = key == "College"
+                    val isPlaceholder = isCollegeRow && profile.college.isBlank()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .then(
+                                if (isCollegeRow) Modifier.clickable { editingCollege = !editingCollege } else Modifier
+                            )
+                            .padding(horizontal = Spacing.lg, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(key, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        Text(
+                            text = value,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (isPlaceholder) colors.onSurfaceVariant.copy(alpha = 0.7f) else colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = Spacing.md)
+                        )
+                    }
+                    if (isCollegeRow) {
+                        AnimatedVisibility(visible = editingCollege) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md)
+                            ) {
+                                AppTextField(
+                                    value = collegeDraft,
+                                    onValueChange = {
+                                        collegeDraft = it
+                                        JobRepository.userProfile = JobRepository.userProfile.copy(college = it.trim())
+                                    },
+                                    label = "College",
+                                    placeholder = "Add your college",
+                                    keyboardOptions = KeyboardOptions(
+                                        capitalization = KeyboardCapitalization.Words,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    keyboardActions = KeyboardActions(onDone = {
+                                        focusManager.clearFocus()
+                                        editingCollege = false
+                                    })
+                                )
+                            }
+                        }
+                    }
+                    if (idx < previewRows.lastIndex) {
+                        HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                    }
                 }
-            )
+            }
             Text(
-                text = "You only do this once, or connect it later.",
-                style = MaterialTheme.typography.labelMedium,
+                text = "Recruiters only see your public summary and matching roles. Contact details stay hidden until you reply.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clickable { onBack() }
-                    .wrapContentHeight(Alignment.CenterVertically)
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
+        }
+
+        SettingsSection {
+            SettingsSwitchRow(
+                title = "Show my resume",
+                subtitle = "Recruiters can view and download it",
+                checked = showResume,
+                onCheckedChange = { JobRepository.showResumeToRecruiters = it }
+            )
+        }
+    }
+}
+
+@Composable
+fun AutoApplySettingsScreen(
+    onBack: () -> Unit,
+    onNavigateTo: (String) -> Unit = {}
+) {
+    val colors = MaterialTheme.colorScheme
+    val profile = JobRepository.userProfile
+    var showExampleEmail by remember { mutableStateOf(false) }
+    var showPremiumNote by remember { mutableStateOf(false) }
+
+    SettingsPageScaffold(title = "Auto apply", onBack = onBack) {
+        // SENDS FROM
+        SettingsSection(header = "SENDS FROM") {
+            SettingsActionRow(
+                title = "Your resume",
+                subtitle = profile.resumeName,
+                icon = Icons.Outlined.Description,
+                onClick = { onNavigateTo(RabitarRoutes.SETTINGS_PROFILE) }
+            )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            SettingsActionRow(
+                title = "Your Gmail",
+                subtitle = if (JobRepository.isGmailConnected) {
+                    "Connected · Applications send from here."
+                } else {
+                    "Not connected. Applications send from here."
+                },
+                icon = Icons.Outlined.MailOutline,
+                trailingActionText = if (JobRepository.isGmailConnected) "Connected" else "Connect",
+                onClick = { JobRepository.isGmailConnected = !JobRepository.isGmailConnected }
+            )
+        }
+
+        // HOW RABITAR APPLIES
+        SettingsSection(header = "HOW RABITAR APPLIES") {
+            SettingsSwitchRow(
+                title = "Email",
+                subtitle = "For hidden jobs that need an email",
+                checked = JobRepository.autoApplyViaEmail,
+                onCheckedChange = { JobRepository.autoApplyViaEmail = it }
+            )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            SettingsSwitchRow(
+                title = "Forms",
+                subtitle = "Fills application forms for you, any kind",
+                checked = JobRepository.autoApplyViaForms,
+                onCheckedChange = { JobRepository.autoApplyViaForms = it }
+            )
+        }
+
+        // TODAY
+        SettingsSection(header = "TODAY") {
+            val todayApps = JobRepository.applications
+            todayApps.forEach { app ->
+                SettingsActionRow(
+                    title = app.company,
+                    subtitle = "${app.jobTitle} · ${app.stage}",
+                    onClick = {}
+                )
+                HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            }
+            SettingsActionRow(
+                title = "Unlimited applications with Premium",
+                subtitle = if (showPremiumNote) "Early access waitlist is open inside Support." else null,
+                onClick = { showPremiumNote = !showPremiumNote }
+            )
+        }
+
+        // WHAT RECRUITERS GET
+        SettingsSection(header = "WHAT RECRUITERS GET") {
+            SettingsActionRow(
+                title = "See an example email",
+                subtitle = "Every email is written for the role",
+                onClick = { showExampleEmail = !showExampleEmail }
+            )
+            AnimatedVisibility(visible = showExampleEmail) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Subject: Application for Android Engineer — ${profile.name.ifBlank { "Candidate" }}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface
+                    )
+                    Text(
+                        text = "Hi Hiring Team,\n\nI'm excited to apply for this role. My experience with ${profile.skills.take(3).joinToString(", ")} aligns closely with what you're building. I've attached my tailored ${profile.preferredCvFormat}-format CV for review.\n\nBest regards,\n${profile.name.ifBlank { "Candidate" }}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 fun WhatsAppSettingsScreen(onBack: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     val isConnected = JobRepository.isWhatsAppConnected
-    SettingsPageScaffold(
-        title = "WhatsApp",
-        onBack = onBack
-    ) {
-        SettingsGroupedCard {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ChatBubbleOutline,
-                        contentDescription = null,
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Text(
-                    text = "Get urgent matches on WhatsApp",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "When a job that closely matches your resume goes live, I'll message you on WhatsApp so you can apply before others do.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Status",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface
-                )
-                Text(
-                    text = if (isConnected) "Connected" else "Not connected",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
-            PrimaryButton(
-                text = if (isConnected) "Disconnect WhatsApp" else "Connect WhatsApp",
-                onClick = {
-                    JobRepository.isWhatsAppConnected = !isConnected
-                    if (!isConnected) onBack()
-                }
-            )
-            Text(
-                text = "Maybe later",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clickable { onBack() }
-                    .wrapContentHeight(Alignment.CenterVertically)
+    SettingsPageScaffold(title = "WhatsApp", onBack = onBack) {
+        SettingsSection(header = "WHATSAPP") {
+            SettingsActionRow(
+                title = "Status",
+                subtitle = if (isConnected) "Connected" else "Not connected",
+                icon = Icons.Outlined.ChatBubbleOutline,
+                showChevron = false,
+                trailingActionText = if (isConnected) "Disconnect" else "Connect",
+                onClick = { JobRepository.isWhatsAppConnected = !isConnected }
             )
         }
     }
@@ -641,114 +1059,185 @@ fun WhatsAppSettingsScreen(onBack: () -> Unit) {
 @Composable
 fun NotificationsSettingsScreen(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    SettingsPageScaffold(
-        title = "Notifications",
-        onBack = onBack
-    ) {
-        SettingsGroupedCard {
-            Row(
+    SettingsPageScaffold(title = "Notifications", onBack = onBack) {
+        SettingsSection {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(Spacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                SettingsIconBox(
-                    icon = Icons.Outlined.Notifications,
-                    contentDescription = null
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(RabitarGreen)
+                    )
                     Text(
                         text = "Notifications are on",
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurface
                     )
-                    Text(
-                        text = "Rabitar can reach you on this phone.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
                 }
+                Text(
+                    text = "You'll receive alerts when new matching roles go live or an application moves forward.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text(
-                text = "NOTIFY ME ABOUT",
-                style = MaterialTheme.typography.labelSmall,
-                color = RabitarSectionHeader
+        SettingsSection(header = "NOTIFY ME ABOUT") {
+            SettingsSwitchRow(
+                title = "New jobs",
+                subtitle = "Fresh matches based on your resume and filters",
+                leadingIcon = Icons.Outlined.WorkOutline,
+                checked = JobRepository.notifyNewJobs,
+                onCheckedChange = { JobRepository.notifyNewJobs = it }
             )
-            SettingsGroupedCard {
-                SettingsSwitchRow(
-                    title = "New jobs",
-                    subtitle = "When new roles match you, in the app and on WhatsApp",
-                    checked = JobRepository.notifyNewJobs,
-                    onCheckedChange = { JobRepository.notifyNewJobs = it }
-                )
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
-                SettingsSwitchRow(
-                    title = "Application updates",
-                    subtitle = "When a referral email is ready, or an application is sent",
-                    checked = JobRepository.notifyUpdates,
-                    onCheckedChange = { JobRepository.notifyUpdates = it }
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            SettingsSwitchRow(
+                title = "Application updates",
+                subtitle = "Status updates, replies, and draft approvals",
+                leadingIcon = Icons.Outlined.Notifications,
+                checked = JobRepository.notifyUpdates,
+                onCheckedChange = { JobRepository.notifyUpdates = it }
+            )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+            SettingsSwitchRow(
+                title = "Weekly summary",
+                subtitle = "A digest of your weekly outreach and stats",
+                leadingIcon = Icons.Outlined.CalendarToday,
+                checked = JobRepository.notifyWeeklySummary,
+                onCheckedChange = { JobRepository.notifyWeeklySummary = it }
+            )
+        }
+
+        Text(
+            text = "You can pause or customize alerts anytime. Important outreach drafts always appear in your Rabitar inbox.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun SupportSettingsScreen(
+    onBack: () -> Unit,
+    onNavigateTo: (String) -> Unit = {}
+) {
+    val colors = MaterialTheme.colorScheme
+    var expandedItem by remember { mutableStateOf<String?>(null) }
+
+    SettingsPageScaffold(title = "Support", onBack = onBack) {
+        SettingsSection {
+            SettingsActionRow(
+                title = "Help Center / FAQ",
+                subtitle = "Answers about auto-apply, resumes, and outreach",
+                icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                onClick = { expandedItem = if (expandedItem == "faq") null else "faq" }
+            )
+            AnimatedVisibility(visible = expandedItem == "faq") {
+                Text(
+                    text = "Rabitar never sends an email without your review. Connect Gmail inside Auto apply and upload a PDF or DOCX resume to unlock tailored CVs.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 64.dp, end = Spacing.lg, bottom = Spacing.md)
                 )
             }
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            SettingsActionRow(
+                title = "Report a bug",
+                subtitle = "Tell us what broke so we can fix it",
+                icon = Icons.Outlined.BugReport,
+                onClick = { onNavigateTo(RabitarRoutes.SETTINGS_SUPPORT_BUG) }
+            )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            SettingsActionRow(
+                title = "Improve Rabitar",
+                subtitle = "Share ideas and feature requests",
+                icon = Icons.Outlined.Lightbulb,
+                onClick = { onNavigateTo(RabitarRoutes.SETTINGS_SUPPORT_FEEDBACK) }
+            )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            SettingsActionRow(
+                title = "Contact us",
+                subtitle = "help@rabitar.app",
+                icon = Icons.Outlined.MailOutline,
+                onClick = { expandedItem = if (expandedItem == "contact") null else "contact" }
+            )
+            AnimatedVisibility(visible = expandedItem == "contact") {
+                Text(
+                    text = "Email help@rabitar.app anytime and we typically reply within 24 hours.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 64.dp, end = Spacing.lg, bottom = Spacing.md)
+                )
+            }
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            SettingsActionRow(
+                title = "What's new",
+                subtitle = "Version 1.0.5 highlights",
+                icon = Icons.Outlined.AutoAwesome,
+                onClick = { expandedItem = if (expandedItem == "new") null else "new" }
+            )
+            AnimatedVisibility(visible = expandedItem == "new") {
+                Text(
+                    text = "v1.0.5 adds full-screen preferences, live backend job sync, country-specific CV export, and multi-persona referral notes.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 64.dp, end = Spacing.lg, bottom = Spacing.md)
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "help@rabitar.app",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
+            Text(
+                text = "Rabitar v1.0.5",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant.copy(alpha = 0.75f)
+            )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SupportSettingsScreen(onBack: () -> Unit) {
+fun ReportBugScreen(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
-    val categories = listOf("Bug", "Feedback", "Other")
-    var category by rememberSaveable { mutableStateOf("Bug") }
-    var message by rememberSaveable { mutableStateOf("") }
-    var messageError by rememberSaveable { mutableStateOf<String?>(null) }
-    var submitted by rememberSaveable { mutableStateOf(false) }
+    var reportText by rememberSaveable { mutableStateOf("") }
+    var errorMsg by rememberSaveable { mutableStateOf<String?>(null) }
+    var sent by rememberSaveable { mutableStateOf(false) }
 
     SettingsPageScaffold(
-        title = "Support",
+        title = "Report a Bug",
         onBack = {
             focusManager.clearFocus()
             onBack()
         }
     ) {
-        if (!submitted) {
-            SettingsGroupedCard {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    Text(
-                        text = "Category",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                    ) {
-                        categories.forEach { option ->
-                            val isSelected = category == option
-                            RabitarFilterChip(
-                                label = option,
-                                selected = isSelected,
-                                onClick = { category = option },
-                                modifier = Modifier.semantics {
-                                    role = Role.RadioButton
-                                    selected = isSelected
-                                }
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
-
+        if (!sent) {
+            SettingsSection {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -756,39 +1245,34 @@ fun SupportSettingsScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
                     AppTextField(
-                        value = message,
+                        value = reportText,
                         onValueChange = {
-                            message = it
-                            if (messageError != null) messageError = null
+                            reportText = it
+                            if (errorMsg != null) errorMsg = null
                         },
-                        label = "Message",
-                        placeholder = when (category) {
-                            "Bug" -> "Describe what went wrong..."
-                            "Feedback" -> "Share what could be better..."
-                            else -> "How can we help?"
-                        },
-                        errorMessage = messageError,
+                        label = "What went wrong?",
+                        placeholder = "Describe the screen and what happened...",
+                        errorMessage = errorMsg,
                         singleLine = false,
-                        minLines = 3,
-                        maxLines = 6,
-                        shape = CardShape,
+                        minLines = 5,
+                        maxLines = 8,
+                        shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Sentences,
                             imeAction = ImeAction.Default
                         )
                     )
-
-                    PrimaryButton(
-                        text = "Submit",
+                    SettingsButton(
+                        text = "Send Report",
                         onClick = {
-                            val trimmed = message.trim()
+                            val trimmed = reportText.trim()
                             when {
-                                trimmed.isEmpty() -> messageError = "Please enter a message"
-                                trimmed.length < 10 -> messageError = "Please share at least 10 characters"
+                                trimmed.isEmpty() -> errorMsg = "Please describe what went wrong"
+                                trimmed.length < 10 -> errorMsg = "Please share at least 10 characters"
                                 else -> {
                                     focusManager.clearFocus()
-                                    messageError = null
-                                    submitted = true
+                                    errorMsg = null
+                                    sent = true
                                 }
                             }
                         }
@@ -796,7 +1280,7 @@ fun SupportSettingsScreen(onBack: () -> Unit) {
                 }
             }
         } else {
-            SettingsGroupedCard {
+            SettingsSection {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -804,35 +1288,17 @@ fun SupportSettingsScreen(onBack: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(PillShape)
-                            .background(colors.surfaceVariant)
-                            .border(1.dp, colors.outline, PillShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            tint = RabitarGreen,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Text(
-                        text = "Thanks for the note",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurface
+                    SettingsIconBox(
+                        icon = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tintColor = RabitarGreen
                     )
+                    Text("Report received", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                     Text(
-                        text = "Got your $category note. Saved locally on this device.",
+                        text = "Thanks for helping make Rabitar more reliable.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant,
                         textAlign = TextAlign.Center
-                    )
-                    PrimaryButton(
-                        text = "Done",
-                        onClick = onBack
                     )
                 }
             }
@@ -841,102 +1307,230 @@ fun SupportSettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun AccountSettingsScreen(onBack: () -> Unit) {
+fun FeedbackScreen(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val profile = JobRepository.userProfile
-    val legalItems = listOf(
-        "Privacy Policy" to "Your profile and CV stay on this device until cloud sync is enabled.",
-        "Terms of Service" to "Applications and outreach are drafted for review and sent only after your approval.",
-        "Data & CV Storage" to "Master and tailored CV versions are currently stored locally on this phone."
-    )
-    var selectedLegalItem by remember { mutableStateOf<String?>(null) }
+    val focusManager = LocalFocusManager.current
+    var feedbackText by rememberSaveable { mutableStateOf("") }
+    var errorMsg by rememberSaveable { mutableStateOf<String?>(null) }
+    var sent by rememberSaveable { mutableStateOf(false) }
 
     SettingsPageScaffold(
-        title = "Account",
-        onBack = onBack
+        title = "Feedback",
+        onBack = {
+            focusManager.clearFocus()
+            onBack()
+        }
     ) {
-        SettingsGroupedCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(Spacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                SettingsIconBox(
-                    icon = Icons.Outlined.PersonOutline,
-                    contentDescription = null
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = profile.name.ifBlank { "Rabitar member" },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurface
+        if (!sent) {
+            SettingsSection {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    AppTextField(
+                        value = feedbackText,
+                        onValueChange = {
+                            feedbackText = it
+                            if (errorMsg != null) errorMsg = null
+                        },
+                        label = "How can we improve Rabitar?",
+                        placeholder = "Share ideas, polish suggestions, or missing features...",
+                        errorMessage = errorMsg,
+                        singleLine = false,
+                        minLines = 5,
+                        maxLines = 8,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Default
+                        )
                     )
+                    SettingsButton(
+                        text = "Send Feedback",
+                        onClick = {
+                            val trimmed = feedbackText.trim()
+                            when {
+                                trimmed.isEmpty() -> errorMsg = "Please enter your feedback"
+                                trimmed.length < 10 -> errorMsg = "Please share at least 10 characters"
+                                else -> {
+                                    focusManager.clearFocus()
+                                    errorMsg = null
+                                    sent = true
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        } else {
+            SettingsSection {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    SettingsIconBox(
+                        icon = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tintColor = RabitarGreen
+                    )
+                    Text("Thanks for the feedback", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                     Text(
-                        text = profile.email.ifBlank { "No email added yet" },
+                        text = "Your note has been saved and helps guide what we build next.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
         }
+    }
+}
 
-        SettingsGroupedCard {
-            legalItems.forEachIndexed { index, (title, summary) ->
-                val expanded = selectedLegalItem == title
+@Composable
+fun AccountSettingsScreen(
+    onBack: () -> Unit,
+    onSignedOut: () -> Unit = onBack
+) {
+    val colors = MaterialTheme.colorScheme
+    var statusNotice by remember { mutableStateOf<String?>(null) }
+    var expandedLegal by remember { mutableStateOf<String?>(null) }
+    var confirmClearHistory by remember { mutableStateOf(false) }
+    var confirmDeleteAccount by remember { mutableStateOf(false) }
+
+    SettingsPageScaffold(title = "Account", onBack = onBack) {
+        if (!statusNotice.isNullOrBlank()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = CardShape,
+                color = colors.surfaceVariant,
+                border = BorderStroke(1.dp, colors.outline)
+            ) {
+                Text(
+                    text = statusNotice.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier.padding(Spacing.lg)
+                )
+            }
+        }
+
+        // PRIVACY AND DATA
+        SettingsSection(header = "PRIVACY AND DATA") {
+            SettingsActionRow(
+                title = "Download my data",
+                icon = Icons.Outlined.Download,
+                onClick = {
+                    val count = JobRepository.applications.size
+                    statusNotice = "Prepared local export (${count} applications, resume profile & preferences)."
+                }
+            )
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            SettingsActionRow(
+                title = "What we store",
+                icon = Icons.Outlined.Info,
+                onClick = { expandedLegal = if (expandedLegal == "store") null else "store" }
+            )
+            AnimatedVisibility(visible = expandedLegal == "store") {
+                Text(
+                    text = "Your resume, preferences, applications, and API keys are stored encrypted on this device until cloud sync is connected.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 64.dp, end = Spacing.lg, bottom = Spacing.md)
+                )
+            }
+            HorizontalDivider(color = colors.outline, thickness = 1.dp)
+
+            SettingsActionRow(
+                title = if (confirmClearHistory) "Tap again to confirm clearing history" else "Clear application history",
+                icon = Icons.Outlined.DeleteSweep,
+                isDestructive = true,
+                showChevron = false,
+                onClick = {
+                    if (!confirmClearHistory) {
+                        confirmClearHistory = true
+                    } else {
+                        JobRepository.clearApplicationHistory()
+                        confirmClearHistory = false
+                        statusNotice = "Application history cleared."
+                    }
+                }
+            )
+        }
+
+        // LEGAL
+        SettingsSection(header = "LEGAL") {
+            val legalDocs = listOf(
+                "Privacy Policy" to "We collect only the resume and job preferences you provide to match roles and draft outreach.",
+                "Terms of Service" to "Rabitar drafts applications and outreach messages for your review; nothing is sent without approval."
+            )
+            legalDocs.forEachIndexed { idx, (title, summary) ->
+                val isExpanded = expandedLegal == title
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
-                            .clickable {
-                                selectedLegalItem = if (expanded) null else title
-                            }
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                            .clickable { expandedLegal = if (isExpanded) null else title }
+                            .padding(horizontal = Spacing.lg, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurface,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = Spacing.sm)
-                        )
+                        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                         Icon(
-                            imageVector = if (expanded) {
-                                Icons.Rounded.KeyboardArrowUp
-                            } else {
-                                Icons.Rounded.KeyboardArrowDown
-                            },
-                            contentDescription = if (expanded) "Collapse" else "Expand",
-                            tint = colors.onSurfaceVariant
+                            imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    if (expanded) {
+                    AnimatedVisibility(visible = isExpanded) {
                         Text(
                             text = summary,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(
-                                start = Spacing.lg,
-                                end = Spacing.lg,
-                                bottom = Spacing.md
-                            )
+                            modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.md)
                         )
                     }
                 }
-                if (index < legalItems.lastIndex) {
+                if (idx < legalDocs.lastIndex) {
                     HorizontalDivider(color = colors.outline, thickness = 1.dp)
                 }
             }
         }
 
-        PrimaryButton(
-            text = "Done",
-            onClick = onBack
+        // Standalone tonal Sign out button
+        SettingsButton(
+            text = "Sign out",
+            isTonal = true,
+            onClick = {
+                JobRepository.signOutOrDeleteLocalAccount()
+                onSignedOut()
+            }
         )
+
+        // DELETE ACCOUNT
+        SettingsSection(header = "DELETE ACCOUNT") {
+            SettingsActionRow(
+                title = if (confirmDeleteAccount) "Tap again to permanently delete" else "Delete account",
+                subtitle = "Permanently delete your account and data",
+                icon = Icons.Outlined.DeleteForever,
+                isDestructive = true,
+                showChevron = false,
+                onClick = {
+                    if (!confirmDeleteAccount) {
+                        confirmDeleteAccount = true
+                    } else {
+                        JobRepository.signOutOrDeleteLocalAccount()
+                        onSignedOut()
+                    }
+                }
+            )
+        }
     }
 }

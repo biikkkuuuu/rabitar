@@ -68,10 +68,35 @@ object JobRepository {
         private set
     var isGmailConnected by mutableStateOf(false)
     var isRecruiterVisible by mutableStateOf(true)
+    var showResumeToRecruiters by mutableStateOf(true)
     var isWhatsAppConnected by mutableStateOf(false)
+    var autoApplyViaEmail by mutableStateOf(true)
+    var autoApplyViaForms by mutableStateOf(true)
     var notifyNewJobs by mutableStateOf(true)
     var notifyUpdates by mutableStateOf(true)
+    var notifyWeeklySummary by mutableStateOf(false)
     var activeAutoApplyJobId by mutableStateOf<String?>(null)
+
+    fun clearApplicationHistory() {
+        applications.clear()
+        activeAutoApplyJobId = null
+        persistApplications()
+    }
+
+    fun signOutOrDeleteLocalAccount() {
+        applications.clear()
+        referrals.clear()
+        chatMessages.clear()
+        skippedJobIds.clear()
+        matchedJobIds.clear()
+        activeAutoApplyJobId = null
+        isGmailConnected = false
+        isWhatsAppConnected = false
+        _userProfile = UserProfile()
+        _resumeUploaded = false
+        _isOnboardingDone = false
+        session?.clearSession()
+    }
 
     val chatMessages = mutableStateListOf<ChatMessage>()
     val skippedJobIds = mutableStateListOf<String>()

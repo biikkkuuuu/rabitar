@@ -35,6 +35,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -552,18 +554,18 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
     val col1 = listOf(
         ShowcaseTileKind.Logo(R.drawable.logo_google),
         ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
-        ShowcaseTileKind.Logo(R.drawable.logo_zepto),
-        ShowcaseTileKind.Logo(R.drawable.logo_amazon)
+        ShowcaseTileKind.Logo(R.drawable.logo_oracle),
+        ShowcaseTileKind.Logo(R.drawable.logo_paytm)
     )
     val col2 = listOf(
         ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
         ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
-        ShowcaseTileKind.Logo(R.drawable.logo_uber),
-        ShowcaseTileKind.Logo(R.drawable.logo_paytm)
+        ShowcaseTileKind.Logo(R.drawable.logo_nvidia),
+        ShowcaseTileKind.Logo(R.drawable.logo_infosys)
     )
     val col3 = listOf(
-        ShowcaseTileKind.Logo(R.drawable.logo_phonepe),
-        ShowcaseTileKind.Logo(R.drawable.logo_swiggy),
+        ShowcaseTileKind.Logo(R.drawable.logo_facebook),
+        ShowcaseTileKind.Logo(R.drawable.logo_paytm),
         ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge),
         ShowcaseTileKind.Logo(R.drawable.logo_google)
     )
@@ -590,6 +592,9 @@ private fun ShowcaseColumn(
     topOffset: Dp,
     modifier: Modifier = Modifier
 ) {
+    val grayscaleFilter = remember {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -609,15 +614,14 @@ private fun ShowcaseColumn(
                             .background(HalftoneTileBg),
                         contentAlignment = Alignment.Center
                     ) {
-                        // Subtle background halftone texture only (alpha = 0.08f); never distorts logo
-                        SubtleHalftoneTexture(modifier = Modifier.fillMaxSize())
                         Image(
                             painter = painterResource(item.resId),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
+                            colorFilter = grayscaleFilter,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(22.dp)
+                                .padding(18.dp)
                         )
                     }
                 }
@@ -642,26 +646,6 @@ private fun ShowcaseColumn(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SubtleHalftoneTexture(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val cols = 10
-        val rows = 10
-        val stepX = size.width / cols
-        val stepY = size.height / rows
-        val r = minOf(stepX, stepY) * 0.18f
-        for (row in 0 until rows) {
-            for (col in 0 until cols) {
-                drawCircle(
-                    color = HalftoneDotColor.copy(alpha = 0.08f),
-                    radius = r,
-                    center = Offset((col + 0.5f) * stepX, (row + 0.5f) * stepY)
-                )
             }
         }
     }

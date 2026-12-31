@@ -208,11 +208,11 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~63% static 3-column x 4-row staggered showcase grid matching Hopin reference
+                        // Top ~65% static 3-column x 4-row staggered showcase grid matching Hopin reference
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.63f)
+                                .fillMaxHeight(0.65f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
@@ -234,7 +234,7 @@ fun SignUpScreen(
                                 )
                                 .navigationBarsPadding()
                                 .padding(horizontal = 22.dp)
-                                .padding(top = 44.dp, bottom = 10.dp),
+                                .padding(top = 40.dp, bottom = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -543,38 +543,8 @@ fun SignUpScreen(
     }
 }
 
-private sealed interface ShowcaseTileKind {
-    data class Logo(@DrawableRes val resId: Int, val invert: Boolean = false) : ShowcaseTileKind
-    data class Photo(@DrawableRes val resId: Int) : ShowcaseTileKind
-}
-
 @Composable
 private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
-    val col1 = remember {
-        listOf(
-            ShowcaseTileKind.Logo(R.drawable.logo_google),
-            ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
-            ShowcaseTileKind.Logo(R.drawable.logo_myntra),
-            ShowcaseTileKind.Logo(R.drawable.logo_swiggy)
-        )
-    }
-    val col2 = remember {
-        listOf(
-            ShowcaseTileKind.Logo(R.drawable.logo_paytm),
-            ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
-            ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
-            ShowcaseTileKind.Logo(R.drawable.logo_apple, invert = true)
-        )
-    }
-    val col3 = remember {
-        listOf(
-            ShowcaseTileKind.Logo(R.drawable.logo_flipkart),
-            ShowcaseTileKind.Logo(R.drawable.logo_facebook),
-            ShowcaseTileKind.Logo(R.drawable.logo_infosys),
-            ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge)
-        )
-    }
-
     Box(modifier = modifier.clipToBounds()) {
         Row(
             modifier = Modifier
@@ -584,69 +554,102 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                 .padding(horizontal = 26.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            StaticShowcaseColumn(
-                items = col1,
-                modifier = Modifier.weight(1f)
-            )
-            StaticShowcaseColumn(
-                items = col2,
+            // Column 1 (4 explicit tiles)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_google,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                OfficePhotoTile(
+                    photoRes = R.drawable.office_1,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_myntra,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_swiggy,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+            }
+
+            // Column 2 (staggered down 36.dp, 4 explicit tiles)
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(top = 24.dp)
-            )
-            StaticShowcaseColumn(
-                items = col3,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun StaticShowcaseColumn(
-    items: List<ShowcaseTileKind>,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items.forEach { ShowcaseTileItem(it) }
-    }
-}
-
-@Composable
-private fun ShowcaseTileItem(item: ShowcaseTileKind) {
-    val shape = RoundedCornerShape(20.dp)
-    when (item) {
-        is ShowcaseTileKind.Logo -> {
-            HalftoneLogoTile(
-                logoRes = item.resId,
-                invert = item.invert,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        is ShowcaseTileKind.Photo -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(shape)
-                    .background(LoginElevated)
+                    .padding(top = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Image(
-                    painter = painterResource(item.resId),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_paytm,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.14f))
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_microsoft,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                OfficePhotoTile(
+                    photoRes = R.drawable.office_2,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_apple,
+                    invert = true,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+            }
+
+            // Column 3 (4 explicit tiles)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_flipkart,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_facebook,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                HalftoneLogoTile(
+                    logoRes = R.drawable.logo_infosys,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                )
+                OfficePhotoTile(
+                    photoRes = R.drawable.office_3,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f)
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun OfficePhotoTile(
+    @DrawableRes photoRes: Int,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(LoginElevated)
+    ) {
+        Image(
+            painter = painterResource(photoRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.14f))
+        )
     }
 }
 

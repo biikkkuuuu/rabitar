@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -23,10 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -87,10 +88,10 @@ fun PrimaryButton(
             disabledContainerColor = colors.surfaceVariant,
             disabledContentColor = colors.onSurfaceVariant
         ),
-        contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.md),
+        contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = 0.dp),
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .height(48.dp)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
@@ -742,10 +743,10 @@ fun SecondaryButton(
             containerColor = colors.surfaceVariant,
             contentColor = colors.onSurface
         ),
-        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md),
+        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 0.dp),
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .height(46.dp)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
@@ -756,6 +757,70 @@ fun SecondaryButton(
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun SettingsIconBox(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = colors.onSurface,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
+fun RabitarToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) colors.primary else colors.outline,
+        animationSpec = tween(180),
+        label = "rabitarToggleTrack"
+    )
+    val thumbColor by animateColorAsState(
+        targetValue = if (checked) colors.onPrimary else colors.primary,
+        animationSpec = tween(180),
+        label = "rabitarToggleThumb"
+    )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 21.dp else 3.dp,
+        animationSpec = tween(180),
+        label = "rabitarToggleOffset"
+    )
+    Box(
+        modifier = modifier
+            .width(44.dp)
+            .height(26.dp)
+            .clip(PillShape)
+            .background(trackColor)
+            .clickable { onCheckedChange(!checked) },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(thumbColor)
         )
     }
 }
@@ -798,10 +863,10 @@ fun BackNavButton(
         modifier = modifier.size(48.dp)
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -882,7 +947,7 @@ fun OfflineStatusPill(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             Icon(
-                imageVector = Icons.Rounded.CloudOff,
+                imageVector = Icons.Outlined.CloudOff,
                 contentDescription = null,
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)

@@ -22,6 +22,7 @@ val RabitarDarkSurface = Color(0xFF1E1E1E)
 val RabitarDarkSurfaceMuted = Color(0xFF262626)
 val RabitarDarkTextPrimary = Color(0xFFF5F5F0)
 val RabitarDarkTextSecondary = Color(0xFF9A9A95)
+val RabitarSectionHeader = Color(0xFF8A8A85)
 val RabitarTextMuted = Color(0xFF6E6E6A)
 
 private val RabitarLightColors = lightColorScheme(

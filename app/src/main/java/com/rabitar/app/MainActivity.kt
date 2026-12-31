@@ -392,6 +392,7 @@ class MainActivity : ComponentActivity() {
                                                             RabitarBottomBar(
                                                                 currentTab = currentTab,
                                                                 applicationsBadge = JobRepository.activeBadgeCount,
+                                                                referralsBadge = JobRepository.referrals.count { !it.isSent },
                                                                 onSelectTab = { currentTab = it }
                                                             )
                                                         }
@@ -569,6 +570,7 @@ class MainActivity : ComponentActivity() {
 private fun RabitarBottomBar(
     currentTab: RabitarTab,
     applicationsBadge: Int,
+    referralsBadge: Int,
     onSelectTab: (RabitarTab) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -621,7 +623,12 @@ private fun RabitarBottomBar(
             ) {
                 RabitarTab.entries.forEach { tab ->
                     val selected = tab == currentTab
-                    val showBadge = tab == RabitarTab.Applications && applicationsBadge > 0
+                    val badgeCount = when (tab) {
+                        RabitarTab.Applications -> applicationsBadge
+                        RabitarTab.Referrals -> referralsBadge
+                        else -> 0
+                    }
+                    val showBadge = badgeCount > 0
                     val contentTint by animateColorAsState(
                         targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
                         animationSpec = tween(160),
@@ -645,7 +652,7 @@ private fun RabitarBottomBar(
                                 painter = painterResource(tab.iconRes),
                                 contentDescription = tab.label,
                                 tint = contentTint,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             if (showBadge) {
                                 Box(
@@ -658,7 +665,7 @@ private fun RabitarBottomBar(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = applicationsBadge.toString(),
+                                        text = badgeCount.toString(),
                                         color = colors.onPrimary,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.SemiBold

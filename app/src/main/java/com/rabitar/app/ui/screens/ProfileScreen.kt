@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,8 +29,10 @@ import androidx.compose.ui.unit.sp
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.SegmentedPillBar
+import com.rabitar.app.ui.components.SettingsIconBox
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
+import com.rabitar.app.ui.theme.RabitarSectionHeader
 import com.rabitar.app.ui.theme.Spacing
 
 @Composable
@@ -133,7 +135,7 @@ fun ProfileScreen(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Edit,
+                            imageVector = Icons.Outlined.Edit,
                             contentDescription = "Edit profile",
                             tint = colors.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -149,16 +151,16 @@ fun ProfileScreen(
                 Text(
                     text = "Your stats",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = colors.onBackground
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard(sentCount.toString(), "Applications\nsent by you", Icons.AutoMirrored.Rounded.Send, Modifier.weight(1f))
-                    StatCard(fillingCount.toString(), "Sent by\nAuto apply", Icons.Rounded.AutoAwesome, Modifier.weight(1f))
+                    StatCard(sentCount.toString(), "Applications\nsent by you", Icons.AutoMirrored.Outlined.Send, Modifier.weight(1f))
+                    StatCard(fillingCount.toString(), "Sent by\nAuto apply", Icons.Outlined.AutoAwesome, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard("0.0", "Applications/day\n(last 30 days)", Icons.Rounded.CalendarToday, Modifier.weight(1f))
-                    StatCard("1", "Active days\nthis month", Icons.Rounded.Bolt, Modifier.weight(1f))
+                    StatCard("0.0", "Applications/day\n(last 30 days)", Icons.Outlined.CalendarToday, Modifier.weight(1f))
+                    StatCard("1", "Active days\nthis month", Icons.Outlined.Bolt, Modifier.weight(1f))
                 }
             }
         }
@@ -168,10 +170,8 @@ fun ProfileScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "LOOK",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RabitarSectionHeader
                 )
                 Row(
                     modifier = Modifier
@@ -200,10 +200,8 @@ fun ProfileScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "PREFERENCES",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RabitarSectionHeader
                 )
                 Column(
                     modifier = Modifier
@@ -213,35 +211,35 @@ fun ProfileScreen(
                         .border(1.dp, colors.outline, CardShape)
                 ) {
                     PreferenceRow(
-                        icon = Icons.Rounded.PersonOutline,
+                        icon = Icons.Outlined.PersonOutline,
                         title = "Profile & Preferences",
                         subtitle = "${profile.preferredCvFormat} CV · ${JobRepository.resumeVersions.size} versions",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_PROFILE) }
                     )
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
-                        icon = Icons.Rounded.Visibility,
+                        icon = Icons.Outlined.Visibility,
                         title = "Recruiter Visibility",
                         subtitle = if (isRecruiterVisible) "Public" else "Hidden",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_VISIBILITY) }
                     )
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
-                        icon = Icons.Rounded.MailOutline,
+                        icon = Icons.Outlined.MailOutline,
                         title = "Auto apply",
                         subtitle = if (JobRepository.isGmailConnected) "Gmail connected" else "Gmail not connected",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_AUTO_APPLY) }
                     )
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
-                        icon = Icons.Rounded.ChatBubbleOutline,
+                        icon = Icons.Outlined.ChatBubbleOutline,
                         title = "WhatsApp",
                         subtitle = if (isWhatsAppConnected) "Connected" else "Not connected",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_WHATSAPP) }
                     )
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
-                        icon = Icons.Rounded.NotificationsNone,
+                        icon = Icons.Outlined.Notifications,
                         title = "Notifications",
                         subtitle = if (JobRepository.notifyNewJobs) "On" else "Off",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_NOTIFICATIONS) }
@@ -255,10 +253,8 @@ fun ProfileScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "MORE",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RabitarSectionHeader
                 )
                 Column(
                     modifier = Modifier
@@ -268,14 +264,14 @@ fun ProfileScreen(
                         .border(1.dp, colors.outline, CardShape)
                 ) {
                     PreferenceRow(
-                        icon = Icons.Rounded.SupportAgent,
+                        icon = Icons.Outlined.HelpOutline,
                         title = "Support",
                         subtitle = "Help & feedback",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_SUPPORT) }
                     )
                     HorizontalDivider(color = colors.outline)
                     PreferenceRow(
-                        icon = Icons.Rounded.Security,
+                        icon = Icons.Outlined.Shield,
                         title = "Account",
                         subtitle = "Privacy & legal",
                         onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_ACCOUNT) }
@@ -358,17 +354,15 @@ private fun PreferenceRow(
             .clickable { onClick() }
             .padding(horizontal = Spacing.lg, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
+        SettingsIconBox(
+            icon = icon,
+            contentDescription = title
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,

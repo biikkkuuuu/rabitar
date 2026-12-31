@@ -106,7 +106,7 @@ fun ReferralsScreen(
                         Text(
                             text = if (ready.isEmpty()) "0 pending drafts" else "${ready.size} outreach drafts ready",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = colors.onSurface
                         )
                         Text(

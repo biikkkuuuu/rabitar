@@ -8,42 +8,55 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.rabitar.app.R
 
-val LatoFontFamily = FontFamily(
-    Font(R.font.lato_regular, weight = FontWeight.Normal),
-    Font(R.font.lato_regular, weight = FontWeight.Medium),
-    Font(R.font.lato_bold, weight = FontWeight.SemiBold),
-    Font(R.font.lato_bold, weight = FontWeight.Bold)
+val PlusJakartaSansFontFamily = FontFamily(
+    Font(R.font.jakarta_regular, weight = FontWeight.Normal),
+    Font(R.font.jakarta_medium, weight = FontWeight.Medium),
+    Font(R.font.jakarta_semibold, weight = FontWeight.SemiBold),
+    Font(R.font.jakarta_bold, weight = FontWeight.Bold)
 )
+
+// Backwards-compatible alias
+val LatoFontFamily = PlusJakartaSansFontFamily
 
 val RabitarTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = LatoFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 30.sp,
-        lineHeight = 36.sp
+        lineHeight = 36.sp,
+        letterSpacing = (-0.4).sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = LatoFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
+        letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = LatoFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
-        lineHeight = 22.sp
+        lineHeight = 22.sp,
+        letterSpacing = (-0.1).sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = LatoFontFamily,
+        fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = 13.sp,
+        lineHeight = 18.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = LatoFontFamily,
+        fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.8.sp
     )
 )

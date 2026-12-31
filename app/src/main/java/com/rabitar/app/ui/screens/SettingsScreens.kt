@@ -15,14 +15,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
@@ -41,9 +45,12 @@ import com.rabitar.app.domain.usecase.CvGenerator
 import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
+import com.rabitar.app.ui.components.RabitarToggle
+import com.rabitar.app.ui.components.SettingsIconBox
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarGreen
+import com.rabitar.app.ui.theme.RabitarSectionHeader
 import com.rabitar.app.ui.theme.Spacing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -83,13 +90,13 @@ private fun SettingsPageScaffold(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back",
                             tint = colors.onBackground,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Text(
                         text = title,
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = colors.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -162,16 +169,9 @@ private fun SettingsSwitchRow(
                 color = colors.onSurfaceVariant
             )
         }
-        Switch(
+        RabitarToggle(
             checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.onPrimary,
-                checkedTrackColor = colors.primary,
-                uncheckedThumbColor = colors.onSurfaceVariant,
-                uncheckedTrackColor = colors.surfaceVariant,
-                uncheckedBorderColor = colors.outline
-            )
+            onCheckedChange = onCheckedChange
         )
     }
 }
@@ -302,11 +302,9 @@ fun ProfilePreferencesScreen(onBack: () -> Unit) {
                             color = colors.primary
                         )
                     } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Description,
-                            contentDescription = "Open CV PDF",
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                        SettingsIconBox(
+                            icon = Icons.Outlined.Description,
+                            contentDescription = "Open CV PDF"
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -431,10 +429,10 @@ fun AutoApplySettingsScreen(onBack: () -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.MailOutline,
+                            imageVector = Icons.Outlined.MailOutline,
                             contentDescription = "Gmail",
                             tint = colors.onSurface,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
@@ -566,17 +564,16 @@ fun WhatsAppSettingsScreen(onBack: () -> Unit) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant)
-                        .border(1.dp, colors.outline, CircleShape),
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.ChatBubbleOutline,
+                        imageVector = Icons.Outlined.ChatBubbleOutline,
                         contentDescription = null,
                         tint = colors.onSurface,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 Text(
@@ -649,32 +646,37 @@ fun NotificationsSettingsScreen(onBack: () -> Unit) {
         onBack = onBack
     ) {
         SettingsGroupedCard {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "Notifications are on",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface
+                SettingsIconBox(
+                    icon = Icons.Outlined.Notifications,
+                    contentDescription = null
                 )
-                Text(
-                    text = "Rabitar can reach you on this phone.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Notifications are on",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface
+                    )
+                    Text(
+                        text = "Rabitar can reach you on this phone.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(
                 text = "NOTIFY ME ABOUT",
-                color = colors.onSurfaceVariant,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp
+                style = MaterialTheme.typography.labelSmall,
+                color = RabitarSectionHeader
             )
             SettingsGroupedCard {
                 SettingsSwitchRow(
@@ -854,22 +856,29 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
         onBack = onBack
     ) {
         SettingsGroupedCard {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = profile.name.ifBlank { "Rabitar member" },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface
+                SettingsIconBox(
+                    icon = Icons.Outlined.PersonOutline,
+                    contentDescription = null
                 )
-                Text(
-                    text = profile.email.ifBlank { "No email added yet" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = profile.name.ifBlank { "Rabitar member" },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface
+                    )
+                    Text(
+                        text = profile.email.ifBlank { "No email added yet" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 

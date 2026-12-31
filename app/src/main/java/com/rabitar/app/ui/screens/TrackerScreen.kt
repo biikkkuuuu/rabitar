@@ -162,7 +162,7 @@ fun TrackerScreen(
                         Text(
                             text = "1 question",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = colors.onSurface
                         )
                         Row(
@@ -180,11 +180,11 @@ fun TrackerScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
+                                    .height(38.dp)
                                     .clip(PillShape)
                                     .background(colors.primary)
                                     .clickable { showQuickQuestion = true }
-                                    .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
+                                    .padding(horizontal = Spacing.lg),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(

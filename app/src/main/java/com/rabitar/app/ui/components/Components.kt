@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -307,7 +311,7 @@ fun RabitarJobCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.OutlinedFlag,
+                            imageVector = Icons.Outlined.Flag,
                             contentDescription = "Flag role",
                             tint = colors.onSurface.copy(alpha = 0.85f),
                             modifier = Modifier.size(16.dp)
@@ -344,9 +348,9 @@ fun RabitarJobCard(
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = job.title,
-                        fontSize = 18.sp,
-                        lineHeight = 23.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = colors.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -383,7 +387,7 @@ fun RabitarJobCard(
                 ) {
                     ActionPillButton(
                         label = if (isFilling) "Filling" else "Auto apply",
-                        icon = Icons.Rounded.AutoAwesome,
+                        icon = Icons.Outlined.AutoAwesome,
                         isPrimary = !isFilling,
                         isLoading = isFilling,
                         onClick = {
@@ -394,13 +398,13 @@ fun RabitarJobCard(
                     )
                     ActionPillButton(
                         label = "Show link",
-                        icon = Icons.Rounded.ArrowOutward,
+                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
                         onClick = onShowLink,
                         modifier = Modifier.weight(1f)
                     )
                     ActionPillButton(
                         label = "Referral",
-                        icon = Icons.Rounded.GroupAdd,
+                        icon = Icons.Outlined.GroupAdd,
                         onClick = onReferral,
                         modifier = Modifier.weight(0.95f)
                     )
@@ -443,11 +447,11 @@ private fun ActionPillButton(
     val fg = if (isPrimary) colors.onPrimary else colors.onSurface
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
+            .height(38.dp)
             .clip(PillShape)
             .background(bg)
             .clickable { onClick() }
-            .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
+            .padding(horizontal = Spacing.sm),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {

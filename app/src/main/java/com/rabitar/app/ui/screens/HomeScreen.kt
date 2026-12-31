@@ -23,7 +23,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -37,9 +42,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -51,12 +54,11 @@ import androidx.compose.ui.unit.sp
 import com.rabitar.app.R
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.data.repository.JobRepository
-import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.PaginationFooter
-import com.rabitar.app.ui.components.RabitarFilterChip
+import com.rabitar.app.ui.components.RabitarToggle
 import com.rabitar.app.ui.components.StateMessageBox
 import com.rabitar.app.ui.components.SwipeableJobDeck
 import com.rabitar.app.ui.components.TypingDotsBubble
@@ -64,9 +66,8 @@ import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.viewmodel.FeedPaginationState
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.PillShape
-import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarGreen
-import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.RabitarSectionHeader
 import com.rabitar.app.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -89,9 +90,7 @@ fun HomeScreen(
     pageSize: Int = FeedPaginationState.DEFAULT_PAGE_SIZE
 ) {
     val colors = MaterialTheme.colorScheme
-    val haptic = LocalHapticFeedback.current
     val allDeckJobs = JobRepository.activeDeckJobs
-    val quickFilters = listOf("All", "India", "Global", "Visa Sponsored", "Fellowship")
     val jobs = allDeckJobs.filter { filters.matches(it) }
     val safePageSize = pageSize.coerceAtLeast(1)
     var visibleDeckCount by remember(safePageSize) { mutableIntStateOf(safePageSize) }
@@ -204,24 +203,80 @@ fun HomeScreen(
                     }
                 }
             } else {
+                // Minimal Hopin-style top bar: Left Search, Center Logo + Wordmark, Right Tune/Filter
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                        .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AppIconTile(
-                        icon = Icons.Rounded.Search,
-                        contentDescription = "Search this chat",
-                        onClick = { isSearchingChat = true }
-                    )
+                    IconButton(
+                        onClick = { isSearchingChat = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = "Search this chat",
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
-                    AppIconTile(
-                        icon = Icons.Rounded.Tune,
-                        contentDescription = "Chat notification settings",
-                        onClick = { showChatSettings = true }
-                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .clickable { showChatSettings = true }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.outline, RoundedCornerShape(6.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "R",
+                                color = colors.onSurface,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            text = "Rabitar",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onBackground
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenFilters,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Tune,
+                                contentDescription = "Open filters",
+                                tint = colors.onSurface,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            if (filters.activeCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 4.dp, y = (-3).dp)
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.primary)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -257,87 +312,6 @@ fun HomeScreen(
                         if (jobs.isNotEmpty()) {
                             item {
                                 ChatBubble("Swipe right to apply, left to skip.")
-                            }
-                        }
-
-                        // Distinct tonal Filters button + single active #F2F2ED category chip + horizontal edge fade
-                        item {
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                                    contentPadding = PaddingValues(end = 24.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    item {
-                                        Surface(
-                                            shape = PillShape,
-                                            color = colors.surfaceVariant,
-                                            border = BorderStroke(1.dp, colors.outline),
-                                            modifier = Modifier
-                                                .defaultMinSize(minHeight = 48.dp)
-                                                .clip(PillShape)
-                                                .clickable {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    onOpenFilters()
-                                                }
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Tune,
-                                                    contentDescription = "Filters",
-                                                    tint = colors.onSurface,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Text(
-                                                    text = if (filters.activeCount > 0) "Filters (${filters.activeCount})" else "Filters",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = colors.onSurface
-                                                )
-                                            }
-                                        }
-                                    }
-                                    items(quickFilters) { filter ->
-                                        val isSelected = when (filter) {
-                                            "All" -> filters.region == "All" && filters.perk == "All"
-                                            "India", "Global" -> filters.region.equals(filter, ignoreCase = true)
-                                            else -> filters.perk.equals(filter, ignoreCase = true)
-                                        }
-                                        RabitarFilterChip(
-                                            label = filter,
-                                            selected = isSelected,
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                val next = when (filter) {
-                                                    "All" -> filters.copy(region = "All", perk = "All")
-                                                    "India", "Global" -> filters.copy(
-                                                        region = if (filters.region.equals(filter, ignoreCase = true)) "All" else filter
-                                                    )
-                                                    else -> filters.copy(
-                                                        perk = if (filters.perk.equals(filter, ignoreCase = true)) "All" else filter
-                                                    )
-                                                }
-                                                onFiltersChange(next)
-                                            }
-                                        )
-                                    }
-                                }
-
-                                // Subtle horizontal right-edge fade
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.CenterEnd)
-                                        .width(24.dp)
-                                        .height(48.dp)
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                listOf(Color.Transparent, colors.background)
-                                            )
-                                        )
-                                )
                             }
                         }
 
@@ -521,7 +495,7 @@ fun HomeScreen(
                         .clickable { onOpenBatchJobs() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "More", tint = colors.onSurface, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Outlined.Add, contentDescription = "More", tint = colors.onSurface, modifier = Modifier.size(20.dp))
                 }
 
                 Row(
@@ -576,7 +550,7 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.AutoMirrored.Rounded.Send,
+                                Icons.AutoMirrored.Outlined.Send,
                                 contentDescription = "Send",
                                 tint = colors.onPrimary,
                                 modifier = Modifier.size(16.dp)
@@ -592,7 +566,7 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(RabitarDark.copy(alpha = 0.55f))
+                    .background(colors.background.copy(alpha = 0.72f))
                     .clickable { showChatSettings = false },
                 contentAlignment = Alignment.Center
             ) {
@@ -678,10 +652,10 @@ fun HomeScreen(
                                     modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
-                                        imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        imageVector = if (showApiKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                         contentDescription = if (showApiKey) "Hide API key" else "Show API key",
                                         tint = colors.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             },
@@ -771,9 +745,8 @@ fun HomeScreen(
 
                 Text(
                     "NOTIFY ME ABOUT",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RabitarSectionHeader,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
 
@@ -823,52 +796,12 @@ private fun ChatSettingToggleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.onSurface)
-            Text(subtitle, fontSize = 12.sp, color = colors.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
-        SleekToggle(
+        RabitarToggle(
             checked = checked,
             onCheckedChange = onCheckedChange
-        )
-    }
-}
-
-@Composable
-private fun SleekToggle(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) colors.primary else colors.outline,
-        animationSpec = tween(180),
-        label = "track"
-    )
-    val thumbColor by animateColorAsState(
-        targetValue = if (checked) colors.onPrimary else colors.onSurfaceVariant,
-        animationSpec = tween(180),
-        label = "thumbColor"
-    )
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 2.dp,
-        animationSpec = tween(180),
-        label = "thumb"
-    )
-    Box(
-        modifier = Modifier
-            .width(46.dp)
-            .height(26.dp)
-            .clip(CircleShape)
-            .background(trackColor)
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 2.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(thumbColor)
         )
     }
 }

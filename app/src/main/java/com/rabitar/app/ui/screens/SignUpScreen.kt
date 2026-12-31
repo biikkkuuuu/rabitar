@@ -209,11 +209,11 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~64% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
+                        // Top ~67% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.64f)
+                                .fillMaxHeight(0.67f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
@@ -227,16 +227,16 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.07f to LoginBg.copy(alpha = 0.75f),
-                                            0.13f to LoginBg,
+                                            0.06f to LoginBg.copy(alpha = 0.72f),
+                                            0.12f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
                                 )
                                 .navigationBarsPadding()
                                 .padding(horizontal = 22.dp)
-                                .padding(top = 56.dp, bottom = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(top = 44.dp, bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             // Small Rabitar icon + wordmark
                             Row(
@@ -576,12 +576,12 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ShowcaseColumn(items = col1, topOffset = 0.dp, modifier = Modifier.weight(1f))
-            ShowcaseColumn(items = col2, topOffset = 20.dp, modifier = Modifier.weight(1f))
-            ShowcaseColumn(items = col3, topOffset = 8.dp, modifier = Modifier.weight(1f))
+            ShowcaseColumn(items = col2, topOffset = 16.dp, modifier = Modifier.weight(1f))
+            ShowcaseColumn(items = col3, topOffset = 6.dp, modifier = Modifier.weight(1f))
         }
     }
 }

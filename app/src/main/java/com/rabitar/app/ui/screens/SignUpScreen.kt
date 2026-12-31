@@ -208,16 +208,16 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~58% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
+                        // Top ~54% 3-column staggered showcase grid of monochrome brand tiles + real photo tiles
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.58f)
+                                .fillMaxHeight(0.54f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
 
-                        // Bottom smooth vertical dark gradient scrim fading cleanly over lower grid rows
+                        // Bottom smooth vertical dark gradient scrim fading well above the Rabitar brand mark
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -226,16 +226,15 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.16f to LoginBg.copy(alpha = 0.72f),
-                                            0.30f to LoginBg.copy(alpha = 0.96f),
-                                            0.38f to LoginBg,
+                                            0.08f to LoginBg.copy(alpha = 0.72f),
+                                            0.16f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
                                 )
                                 .navigationBarsPadding()
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 72.dp, bottom = 20.dp),
+                                .padding(horizontal = 22.dp)
+                                .padding(top = 88.dp, bottom = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -267,7 +266,7 @@ fun SignUpScreen(
                             }
 
                             Text(
-                                text = "Get hired\nat Godspeed.",
+                                text = "Your next role\non autopilot.",
                                 color = LoginTextPrimary,
                                 fontSize = 30.sp,
                                 lineHeight = 36.sp,

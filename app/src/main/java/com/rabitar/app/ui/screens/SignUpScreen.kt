@@ -1,6 +1,7 @@
 package com.rabitar.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -11,23 +12,17 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apartment
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.RocketLaunch
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
@@ -40,10 +35,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -53,8 +49,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabitar.app.R
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.BackNavButton
@@ -74,12 +72,13 @@ private val PhoneRegex = Regex("^[0-9]{10}$")
 private val OtpRegex = Regex("^[0-9]{6}$")
 
 private val LoginBg = Color(0xFF141414)
-private val LoginCard = Color(0xFF1E1E1E)
 private val LoginElevated = Color(0xFF262626)
 private val LoginDivider = Color(0xFF2A2A2A)
 private val LoginAccent = Color(0xFFF2F2ED)
 private val LoginTextPrimary = Color(0xFFF5F5F0)
 private val LoginTextSecondary = Color(0xFF9A9A95)
+private val HalftoneTileBg = Color(0xFFF5F5F0)
+private val HalftoneDotColor = Color(0xFF1A1A1A)
 
 @Composable
 fun SignUpScreen(
@@ -202,22 +201,21 @@ fun SignUpScreen(
                 label = "authStep"
             ) { method ->
                 if (method == null) {
-                    // Hopin-style Login Screen
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~58%: 3-column staggered vertical grid of rounded-square tiles (20.dp radius)
+                        // Top ~58% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.62f)
+                                .fillMaxHeight(0.58f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
 
-                        // Bottom smooth vertical dark gradient scrim + Auth actions
+                        // Bottom smooth vertical dark gradient scrim fading cleanly over lower grid rows
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -226,15 +224,16 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.18f to LoginBg.copy(alpha = 0.84f),
-                                            0.34f to LoginBg,
+                                            0.16f to LoginBg.copy(alpha = 0.72f),
+                                            0.30f to LoginBg.copy(alpha = 0.96f),
+                                            0.38f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
                                 )
                                 .navigationBarsPadding()
                                 .padding(horizontal = 20.dp)
-                                .padding(top = 52.dp, bottom = 20.dp),
+                                .padding(top = 72.dp, bottom = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -275,7 +274,7 @@ fun SignUpScreen(
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
 
-                            // Full-width off-white "Continue with Google" pill (48.dp height, Google 'G' icon)
+                            // Full-width off-white "Continue with Google" pill with multi-color Google 'G' vector
                             Surface(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -296,20 +295,11 @@ fun SignUpScreen(
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clip(CircleShape)
-                                            .background(LoginBg.copy(alpha = 0.08f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "G",
-                                            color = LoginBg,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp
-                                        )
-                                    }
+                                    Image(
+                                        painter = painterResource(R.drawable.ic_google_g),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = "Continue with Google",
@@ -320,7 +310,7 @@ fun SignUpScreen(
                                 }
                             }
 
-                            // Dark tonal "Continue with WhatsApp" pill (48.dp height, subtle border, WhatsApp icon)
+                            // Dark tonal "Continue with WhatsApp" pill with official #25D366 WhatsApp vector icon
                             Surface(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -343,11 +333,10 @@ fun SignUpScreen(
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.ChatBubbleOutline,
+                                    Image(
+                                        painter = painterResource(R.drawable.ic_whatsapp),
                                         contentDescription = null,
-                                        tint = LoginTextPrimary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
@@ -553,49 +542,61 @@ fun SignUpScreen(
     }
 }
 
+private enum class HalftoneBrand {
+    Google,
+    Zepto,
+    PhonePe,
+    Uber,
+    Microsoft,
+    Razorpay,
+    Stripe,
+    Notion,
+    Linear,
+    Vercel
+}
+
 private sealed interface ShowcaseTileKind {
-    data class Company(val label: String, val mono: String) : ShowcaseTileKind
-    data class Symbol(val icon: ImageVector, val caption: String) : ShowcaseTileKind
-    data object OfficeArt : ShowcaseTileKind
+    data class Brand(val brand: HalftoneBrand) : ShowcaseTileKind
+    data class Photo(@DrawableRes val resId: Int) : ShowcaseTileKind
 }
 
 @Composable
 private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
     val col1 = listOf(
-        ShowcaseTileKind.Company("Stripe", "S"),
-        ShowcaseTileKind.OfficeArt,
-        ShowcaseTileKind.Symbol(Icons.Outlined.Terminal, "Backend"),
-        ShowcaseTileKind.Company("Figma", "F")
+        ShowcaseTileKind.Brand(HalftoneBrand.Google),
+        ShowcaseTileKind.Photo(R.drawable.photo_tile_campus),
+        ShowcaseTileKind.Brand(HalftoneBrand.Zepto),
+        ShowcaseTileKind.Brand(HalftoneBrand.Stripe)
     )
     val col2 = listOf(
-        ShowcaseTileKind.Symbol(Icons.Outlined.WorkOutline, "Remote"),
-        ShowcaseTileKind.Company("Linear", "L"),
-        ShowcaseTileKind.Company("Razorpay", "R"),
-        ShowcaseTileKind.OfficeArt
+        ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
+        ShowcaseTileKind.Brand(HalftoneBrand.Microsoft),
+        ShowcaseTileKind.Brand(HalftoneBrand.Uber),
+        ShowcaseTileKind.Brand(HalftoneBrand.Linear)
     )
     val col3 = listOf(
-        ShowcaseTileKind.Company("Notion", "N"),
-        ShowcaseTileKind.Symbol(Icons.Outlined.RocketLaunch, "Startups"),
-        ShowcaseTileKind.Company("Vercel", "▲"),
-        ShowcaseTileKind.Symbol(Icons.Outlined.Apartment, "Studios")
+        ShowcaseTileKind.Brand(HalftoneBrand.PhonePe),
+        ShowcaseTileKind.Brand(HalftoneBrand.Razorpay),
+        ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge),
+        ShowcaseTileKind.Brand(HalftoneBrand.Vercel)
     )
 
     Row(
         modifier = modifier
             .statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         ShowcaseColumn(items = col1, topOffset = 0.dp, modifier = Modifier.weight(1f))
-        ShowcaseColumn(items = col2, topOffset = 28.dp, modifier = Modifier.weight(1f))
-        ShowcaseColumn(items = col3, topOffset = 10.dp, modifier = Modifier.weight(1f))
+        ShowcaseColumn(items = col2, topOffset = 32.dp, modifier = Modifier.weight(1f))
+        ShowcaseColumn(items = col3, topOffset = 12.dp, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun ShowcaseColumn(
     items: List<ShowcaseTileKind>,
-    topOffset: androidx.compose.ui.unit.Dp,
+    topOffset: Dp,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -603,79 +604,236 @@ private fun ShowcaseColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items.forEach { item ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(106.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(LoginCard)
-                    .border(1.dp, LoginDivider, RoundedCornerShape(20.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                when (item) {
-                    is ShowcaseTileKind.Company -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(LoginElevated),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = item.mono,
-                                    color = LoginTextPrimary.copy(alpha = 0.8f),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            Text(
-                                text = item.label,
-                                color = LoginTextSecondary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+            val shape = RoundedCornerShape(20.dp)
+            when (item) {
+                is ShowcaseTileKind.Brand -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(shape)
+                            .background(HalftoneTileBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        HalftoneBrandLogo(
+                            brand = item.brand,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
-                    is ShowcaseTileKind.Symbol -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = null,
-                                tint = LoginTextSecondary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Text(
-                                text = item.caption,
-                                color = LoginTextSecondary.copy(alpha = 0.85f),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+                }
+                is ShowcaseTileKind.Photo -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(shape)
+                            .background(LoginElevated)
+                    ) {
+                        Image(
+                            painter = painterResource(item.resId),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.14f))
+                        )
                     }
-                    ShowcaseTileKind.OfficeArt -> {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val lineColor = LoginTextPrimary.copy(alpha = 0.08f)
-                            val w = size.width
-                            val h = size.height
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    listOf(LoginTextPrimary.copy(alpha = 0.07f), Color.Transparent),
-                                    center = Offset(w * 0.7f, h * 0.3f),
-                                    radius = w * 0.8f
-                                )
-                            )
-                            drawLine(lineColor, Offset(w * 0.25f, 0f), Offset(w * 0.25f, h), strokeWidth = 1.dp.toPx())
-                            drawLine(lineColor, Offset(w * 0.7f, 0f), Offset(w * 0.7f, h), strokeWidth = 1.dp.toPx())
-                            drawLine(lineColor, Offset(0f, h * 0.52f), Offset(w, h * 0.52f), strokeWidth = 1.dp.toPx())
-                        }
-                    }
+                }
+            }
+        }
+    }
+}
+
+// 13x13 crisp halftone dot-matrix masks (#1A1A1A dots on #F5F5F0 tile, zero text labels)
+private fun brandMatrix(brand: HalftoneBrand): List<String> = when (brand) {
+    HalftoneBrand.Google -> listOf(
+        "....#####....",
+        "..#########..",
+        ".####...####.",
+        "###.......###",
+        "###..........",
+        "###..........",
+        "###...#######",
+        "###...#######",
+        "###.......###",
+        "###.......###",
+        ".####...####.",
+        "..#########..",
+        "....#####...."
+    )
+    HalftoneBrand.Microsoft -> listOf(
+        ".............",
+        ".#####.#####.",
+        ".#####.#####.",
+        ".#####.#####.",
+        ".#####.#####.",
+        ".#####.#####.",
+        ".............",
+        ".#####.#####.",
+        ".#####.#####.",
+        ".#####.#####.",
+        ".#####.#####.",
+        ".#####.#####.",
+        "............."
+    )
+    HalftoneBrand.Zepto -> listOf(
+        ".###########.",
+        ".###########.",
+        "........####.",
+        ".......####..",
+        "......####...",
+        ".....####....",
+        "....####.....",
+        "...####......",
+        "..####.......",
+        ".####........",
+        "####.........",
+        ".###########.",
+        ".###########."
+    )
+    HalftoneBrand.PhonePe -> listOf(
+        "...########..",
+        "..##########.",
+        "..###....###.",
+        "..###....###.",
+        "..###....###.",
+        "..##########.",
+        "..########...",
+        "..###........",
+        "..###........",
+        "..###........",
+        "..###........",
+        "..###........",
+        "............."
+    )
+    HalftoneBrand.Uber -> listOf(
+        ".............",
+        ".###.....###.",
+        ".###.....###.",
+        ".###.....###.",
+        ".###.....###.",
+        ".###.....###.",
+        ".###.....###.",
+        ".###.....###.",
+        ".###.....###.",
+        "..###...###..",
+        "...#######...",
+        "....#####....",
+        "............."
+    )
+    HalftoneBrand.Razorpay -> listOf(
+        ".........###.",
+        "........####.",
+        ".......####..",
+        "......#####..",
+        ".....#####...",
+        "....#####....",
+        "...#########.",
+        "....#######..",
+        "......####...",
+        ".....####....",
+        "....####.....",
+        "...###.......",
+        "..##........."
+    )
+    HalftoneBrand.Stripe -> listOf(
+        "...#######...",
+        "..#########..",
+        ".###.....###.",
+        ".###.........",
+        "..####.......",
+        "...#######...",
+        ".....######..",
+        ".........###.",
+        ".........###.",
+        ".###.....###.",
+        "..#########..",
+        "...#######...",
+        "............."
+    )
+    HalftoneBrand.Notion -> listOf(
+        ".##.......##.",
+        ".###......##.",
+        ".####.....##.",
+        ".##.##....##.",
+        ".##..##...##.",
+        ".##...##..##.",
+        ".##....##.##.",
+        ".##.....####.",
+        ".##......###.",
+        ".##.......##.",
+        ".##.......##.",
+        ".##.......##.",
+        "............."
+    )
+    HalftoneBrand.Linear -> listOf(
+        "....#####....",
+        "..###...###..",
+        ".##..###..##.",
+        "##..#####..##",
+        "#..###..##..#",
+        "#.###.##.##.#",
+        "#.##..##..#.#",
+        "#.#########.#",
+        "##.#######.##",
+        ".##..###..##.",
+        "..###...###..",
+        "....#####....",
+        "............."
+    )
+    HalftoneBrand.Vercel -> listOf(
+        "......#......",
+        ".....###.....",
+        ".....###.....",
+        "....#####....",
+        "...#######...",
+        "...#######...",
+        "..#########..",
+        "..#########..",
+        ".###########.",
+        ".###########.",
+        "#############",
+        "#############",
+        "............."
+    )
+}
+
+@Composable
+private fun HalftoneBrandLogo(
+    brand: HalftoneBrand,
+    modifier: Modifier = Modifier
+) {
+    val grid = remember(brand) { brandMatrix(brand) }
+    Canvas(modifier = modifier.padding(20.dp)) {
+        val rows = grid.size
+        val cols = grid.first().length
+        val stepX = size.width / cols
+        val stepY = size.height / rows
+        val baseRadius = minOf(stepX, stepY) * 0.36f
+
+        for (r in 0 until rows) {
+            val rowStr = grid[r]
+            for (c in 0 until cols) {
+                val cx = (c + 0.5f) * stepX
+                val cy = (r + 0.5f) * stepY
+                if (rowStr[c] == '#') {
+                    // Subtle radial halftone modulation for tactile dot-matrix feel
+                    val edgeFactor = 1f - (kotlin.math.abs(c - cols / 2f) / cols) * 0.14f
+                    drawCircle(
+                        color = HalftoneDotColor,
+                        radius = baseRadius * edgeFactor,
+                        center = Offset(cx, cy)
+                    )
+                } else {
+                    // Ultra-faint background halftone grain
+                    drawCircle(
+                        color = HalftoneDotColor.copy(alpha = 0.06f),
+                        radius = baseRadius * 0.42f,
+                        center = Offset(cx, cy)
+                    )
                 }
             }
         }

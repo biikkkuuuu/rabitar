@@ -209,11 +209,11 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~54% 3-column staggered showcase grid of monochrome brand tiles + real photo tiles
+                        // Top ~57% 3-column staggered showcase grid of halftone brand tiles + real photo tiles
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.54f)
+                                .fillMaxHeight(0.57f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
@@ -227,15 +227,15 @@ fun SignUpScreen(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.08f to LoginBg.copy(alpha = 0.72f),
-                                            0.16f to LoginBg,
+                                            0.12f to LoginBg.copy(alpha = 0.72f),
+                                            0.22f to LoginBg,
                                             1.0f to LoginBg
                                         )
                                     )
                                 )
                                 .navigationBarsPadding()
                                 .padding(horizontal = 22.dp)
-                                .padding(top = 88.dp, bottom = 20.dp),
+                                .padding(top = 92.dp, bottom = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -558,16 +558,16 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
         ShowcaseTileKind.Logo(R.drawable.logo_paytm)
     )
     val col2 = listOf(
-        ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
+        ShowcaseTileKind.Logo(R.drawable.logo_paytm),
         ShowcaseTileKind.Logo(R.drawable.logo_microsoft),
-        ShowcaseTileKind.Logo(R.drawable.logo_nvidia),
-        ShowcaseTileKind.Logo(R.drawable.logo_infosys)
+        ShowcaseTileKind.Photo(R.drawable.photo_tile_desk),
+        ShowcaseTileKind.Logo(R.drawable.logo_google)
     )
     val col3 = listOf(
         ShowcaseTileKind.Logo(R.drawable.logo_facebook),
-        ShowcaseTileKind.Logo(R.drawable.logo_paytm),
-        ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge),
-        ShowcaseTileKind.Logo(R.drawable.logo_google)
+        ShowcaseTileKind.Logo(R.drawable.logo_infosys),
+        ShowcaseTileKind.Logo(R.drawable.logo_nvidia),
+        ShowcaseTileKind.Photo(R.drawable.photo_tile_lounge)
     )
 
     Box(modifier = modifier.clipToBounds()) {
@@ -580,7 +580,7 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ShowcaseColumn(items = col1, topOffset = 0.dp, modifier = Modifier.weight(1f))
-            ShowcaseColumn(items = col2, topOffset = 28.dp, modifier = Modifier.weight(1f))
+            ShowcaseColumn(items = col2, topOffset = 26.dp, modifier = Modifier.weight(1f))
             ShowcaseColumn(items = col3, topOffset = 10.dp, modifier = Modifier.weight(1f))
         }
     }
@@ -680,14 +680,15 @@ private fun HalftoneLogoTile(
 
         val contentW = (maxX - minX + 1).coerceAtLeast(1)
         val contentH = (maxY - minY + 1).coerceAtLeast(1)
-        val scale = minOf(gridSize.toFloat() / contentW, gridSize.toFloat() / contentH)
+        val stageSize = gridSize * 4
+        val scale = minOf(stageSize.toFloat() / contentW, stageSize.toFloat() / contentH)
         val dstW = contentW * scale
         val dstH = contentH * scale
-        val dstLeft = (gridSize - dstW) / 2f
-        val dstTop = (gridSize - dstH) / 2f
+        val dstLeft = (stageSize - dstW) / 2f
+        val dstTop = (stageSize - dstH) / 2f
 
-        val scaledBitmap = Bitmap.createBitmap(gridSize, gridSize, Bitmap.Config.ARGB_8888)
-        val androidCanvas = android.graphics.Canvas(scaledBitmap)
+        val stage4x = Bitmap.createBitmap(stageSize, stageSize, Bitmap.Config.ARGB_8888)
+        val androidCanvas = android.graphics.Canvas(stage4x)
         val paint = android.graphics.Paint(
             android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG
         )
@@ -697,9 +698,13 @@ private fun HalftoneLogoTile(
             android.graphics.RectF(dstLeft, dstTop, dstLeft + dstW, dstTop + dstH),
             paint
         )
+        val stage2x = Bitmap.createScaledBitmap(stage4x, gridSize * 2, gridSize * 2, true)
+        val scaledBitmap = Bitmap.createScaledBitmap(stage2x, gridSize, gridSize, true)
 
         val sampled = IntArray(gridSize * gridSize)
         scaledBitmap.getPixels(sampled, 0, gridSize, 0, 0, gridSize, gridSize)
+        stage4x.recycle()
+        stage2x.recycle()
         scaledBitmap.recycle()
         decoded.recycle()
         sampled

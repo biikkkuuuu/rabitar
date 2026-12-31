@@ -1,5 +1,7 @@
 package com.rabitar.app.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
@@ -35,10 +37,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -591,9 +592,6 @@ private fun ShowcaseColumn(
     topOffset: Dp,
     modifier: Modifier = Modifier
 ) {
-    val grayscaleFilter = remember {
-        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -605,24 +603,10 @@ private fun ShowcaseColumn(
             val shape = RoundedCornerShape(20.dp)
             when (item) {
                 is ShowcaseTileKind.Logo -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(shape)
-                            .background(HalftoneTileBg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(item.resId),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            colorFilter = grayscaleFilter,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(18.dp)
-                        )
-                    }
+                    HalftoneLogoTile(
+                        logoRes = item.resId,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
                 is ShowcaseTileKind.Photo -> {
                     Box(
@@ -642,6 +626,126 @@ private fun ShowcaseColumn(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(Color.Black.copy(alpha = 0.14f))
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HalftoneLogoTile(
+    @DrawableRes logoRes: Int,
+    modifier: Modifier = Modifier,
+    gridSize: Int = 28
+) {
+    val context = LocalContext.current
+    val gridPixels = remember(logoRes, gridSize) {
+        val decoded = BitmapFactory.decodeResource(context.resources, logoRes) ?: return@remember null
+        val srcW = decoded.width
+        val srcH = decoded.height
+        var minX = srcW
+        var minY = srcH
+        var maxX = -1
+        var maxY = -1
+        val rawPixels = IntArray(srcW * srcH)
+        decoded.getPixels(rawPixels, 0, srcW, 0, 0, srcW, srcH)
+
+        for (y in 0 until srcH) {
+            val rowOffset = y * srcW
+            for (x in 0 until srcW) {
+                val argb = rawPixels[rowOffset + x]
+                val alpha = android.graphics.Color.alpha(argb) / 255f
+                if (alpha >= 0.2f) {
+                    val r = android.graphics.Color.red(argb)
+                    val g = android.graphics.Color.green(argb)
+                    val b = android.graphics.Color.blue(argb)
+                    val luminance = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+                    if (luminance <= 0.85f) {
+                        if (x < minX) minX = x
+                        if (x > maxX) maxX = x
+                        if (y < minY) minY = y
+                        if (y > maxY) maxY = y
+                    }
+                }
+            }
+        }
+        if (maxX < minX || maxY < minY) {
+            minX = 0
+            minY = 0
+            maxX = (srcW - 1).coerceAtLeast(0)
+            maxY = (srcH - 1).coerceAtLeast(0)
+        }
+
+        val contentW = (maxX - minX + 1).coerceAtLeast(1)
+        val contentH = (maxY - minY + 1).coerceAtLeast(1)
+        val scale = minOf(gridSize.toFloat() / contentW, gridSize.toFloat() / contentH)
+        val dstW = contentW * scale
+        val dstH = contentH * scale
+        val dstLeft = (gridSize - dstW) / 2f
+        val dstTop = (gridSize - dstH) / 2f
+
+        val scaledBitmap = Bitmap.createBitmap(gridSize, gridSize, Bitmap.Config.ARGB_8888)
+        val androidCanvas = android.graphics.Canvas(scaledBitmap)
+        val paint = android.graphics.Paint(
+            android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG
+        )
+        androidCanvas.drawBitmap(
+            decoded,
+            android.graphics.Rect(minX, minY, maxX + 1, maxY + 1),
+            android.graphics.RectF(dstLeft, dstTop, dstLeft + dstW, dstTop + dstH),
+            paint
+        )
+
+        val sampled = IntArray(gridSize * gridSize)
+        scaledBitmap.getPixels(sampled, 0, gridSize, 0, 0, gridSize, gridSize)
+        scaledBitmap.recycle()
+        decoded.recycle()
+        sampled
+    }
+
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(20.dp))
+            .background(HalftoneTileBg)
+            .padding(18.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val side = minOf(size.width, size.height)
+            val cellSize = side / gridSize
+            val offsetX = (size.width - side) / 2f
+            val offsetY = (size.height - side) / 2f
+            val maxRadius = cellSize * 0.44f
+            val bgDotColor = HalftoneDotColor.copy(alpha = 0.04f)
+            val bgDotRadius = maxRadius * 0.35f
+
+            for (y in 0 until gridSize) {
+                val rowOffset = y * gridSize
+                val cy = offsetY + (y + 0.5f) * cellSize
+                for (x in 0 until gridSize) {
+                    val cx = offsetX + (x + 0.5f) * cellSize
+                    val pixel = gridPixels?.get(rowOffset + x) ?: 0
+                    val alpha = android.graphics.Color.alpha(pixel) / 255f
+                    val r = android.graphics.Color.red(pixel)
+                    val g = android.graphics.Color.green(pixel)
+                    val b = android.graphics.Color.blue(pixel)
+                    val luminance = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+
+                    if (alpha < 0.2f || luminance > 0.85f) {
+                        drawCircle(
+                            color = bgDotColor,
+                            radius = bgDotRadius,
+                            center = Offset(cx, cy)
+                        )
+                    } else {
+                        val factor = ((1f - luminance) * alpha).coerceIn(0.45f, 1f)
+                        drawCircle(
+                            color = HalftoneDotColor,
+                            radius = maxRadius * factor,
+                            center = Offset(cx, cy)
                         )
                     }
                 }

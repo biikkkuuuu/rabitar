@@ -100,9 +100,15 @@ class MainActivity : ComponentActivity() {
                     if (isRefreshing) return
                     scope.launch {
                         isRefreshing = true
-                        mainViewModel.refreshConnectivity()
-                        delay(350L)
-                        isRefreshing = false
+                        try {
+                            val onlineNow = mainViewModel.refreshConnectivity()
+                            if (onlineNow) {
+                                JobRepository.refreshJobs(isOnline = true, syncRemote = false)
+                            }
+                            delay(250L)
+                        } finally {
+                            isRefreshing = false
+                        }
                     }
                 }
 
@@ -190,6 +196,11 @@ class MainActivity : ComponentActivity() {
                             }
 
                             EntryStage.Main -> {
+                                LaunchedEffect(isOnline) {
+                                    if (isOnline && !JobRepository.isBackendConnected) {
+                                        JobRepository.refreshJobs(isOnline = true, syncRemote = false)
+                                    }
+                                }
                                 val colors = MaterialTheme.colorScheme
                                 val homeLoadState = mainViewModel.resolveLoadState(
                                     isOnline = isOnline,

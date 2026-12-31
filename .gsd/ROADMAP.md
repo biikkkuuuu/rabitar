@@ -80,9 +80,13 @@
 ## Phase 2B: Firebase Auth, Firestore & Encrypted Cloud Storage — PENDING (Requires User Firebase Console Setup)
 - Add `google-services.json`, Firebase Auth, Firestore rules, encrypted Master CV storage
 
-## Phase 3: Hybrid AI Router & Live Scrapers — PENDING
-- Traditional matching + hosted free models + selective paid APIs; India + Global job ingestion
-- Reference architectures to adapt: `career-ops-hq/career-ops` (company map, portal scrapers, 1–5 scoring rubric) & `ai-job-search-dev/ai-job-search` (multi-agent CV critic loop, prompt-injection defense)
+## Phase 3: FastAPI Backend, Live Scrapers, Hybrid AI Router & Android Integration — COMPLETED
+- [x] Python FastAPI backend (`backend/`) with SQLAlchemy 2.0 (SQLite/Postgres-ready) & Pydantic v2 camelCase schemas
+- [x] Async `httpx` live job scrapers (`Remotive`, `Arbeitnow`, `RemoteOK`, `Greenhouse`, `Lever`) with deduplication, skill/visa/remote tagging, and prompt-injection sanitization
+- [x] Hybrid AI Router (1–5 scoring rubric + optional Gemini Flash HTTP) + 3-stage CV Critic (`ATS`, `Role-Fit`, `Bullet Impact`) + 4-persona Outreach Generator (`Recruiter`, `HR`, `Hiring Manager`, `Referral`)
+- [x] FastAPI v1 endpoints (`/health`, `/api/v1/jobs`, `/api/v1/jobs/sync`, `/api/v1/ai/chat`, `/api/v1/ai/cv-critic`, approval-first `/api/v1/applications`, `/api/v1/outreach/generate`, `/api/v1/profile`, hardened `/api/v1/resumes/upload`, `/api/v1/telegram/webhook`)
+- [x] Android `RabitarApiClient` (`network_security_config.xml`, `?q=` param alignment) wired into `JobRepository` & `MainActivity` with automatic offline fallback & `isSaved` preservation
+- [x] Verified: `26/26` backend `pytest` passing, `54/54` Android JVM unit tests passing, `assembleDebug` passing, `gsd-verifier` `18/18` must-haves passed
 
 ## Phase 4: Outreach Submission, Telegram Bot & Play Store Launch — PENDING
 - Gmail OAuth submission, Telegram bot alerts, Play Console `.aab` release

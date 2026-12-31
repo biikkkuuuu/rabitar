@@ -11,3 +11,17 @@ captures/
 *.jks
 *.keystore
 app/google-services.json
+
+# Python / FastAPI backend
+backend/.venv/
+backend/.pytest_cache/
+**/__pycache__/
+*.py[cod]
+backend/*.db
+backend/*.db-journal
+backend/*.db-wal
+backend/*.db-shm
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/uploads/

@@ -14,6 +14,8 @@ import com.rabitar.app.data.model.ReferralDraft
 import com.rabitar.app.data.model.ResumeVersion
 import com.rabitar.app.data.model.UserProfile
 import com.rabitar.app.data.remote.AiChatService
+import com.rabitar.app.data.remote.RabitarApiClient
+import com.rabitar.app.data.remote.RabitarRemoteClient
 import com.rabitar.app.domain.usecase.AiRequest
 import com.rabitar.app.domain.usecase.AiRoutingConfig
 import com.rabitar.app.domain.usecase.AiTaskType
@@ -21,13 +23,17 @@ import com.rabitar.app.domain.usecase.CvCriticUseCase
 import com.rabitar.app.domain.usecase.CvCritiqueInput
 import com.rabitar.app.domain.usecase.CvCritiqueReport
 import com.rabitar.app.domain.usecase.HybridAiRouter
+import com.rabitar.app.domain.usecase.MatchJobUseCase
 import com.rabitar.app.domain.usecase.RemoteModelClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 object JobRepository {
     private var session: SessionManager? = null
     private val cvCriticUseCase = CvCriticUseCase()
+    private val matchJobUseCase = MatchJobUseCase()
+    internal var remoteClient: RabitarRemoteClient = RabitarApiClient()
 
     private var _userProfile by mutableStateOf(UserProfile())
     var userProfile: UserProfile
@@ -53,6 +59,12 @@ object JobRepository {
     var geminiApiKey by mutableStateOf(BuildConfig.GEMINI_API_KEY)
         private set
     var isAiTyping by mutableStateOf(false)
+        private set
+    var isBackendConnected by mutableStateOf(false)
+        private set
+    var isSyncingJobs by mutableStateOf(false)
+        private set
+    var lastSyncMessage by mutableStateOf<String?>(null)
         private set
     var isGmailConnected by mutableStateOf(false)
     var notifyNewJobs by mutableStateOf(true)
@@ -141,6 +153,8 @@ object JobRepository {
             totalQuestions = 5
         )
     )
+
+    private val curatedFallbackJobs: List<Job> = jobs.toList()
 
     val applications = mutableStateListOf(
         ApplicationItem("a1", "1", "Web Developer", "NexUX Tech", "Interview", "20 Aug", 7, 7, "v1.1 · India"),
@@ -262,6 +276,93 @@ object JobRepository {
     fun critiqueCvForJob(job: Job): CvCritiqueReport =
         cvCriticUseCase(CvCritiqueInput(profile = userProfile, job = job))
 
+    suspend fun refreshJobs(
+        isOnline: Boolean = true,
+        syncRemote: Boolean = false
+    ): Boolean {
+        if (!isOnline) {
+            isBackendConnected = false
+            lastSyncMessage = "Offline — showing saved jobs"
+            return false
+        }
+        if (isSyncingJobs) return false
+
+        isSyncingJobs = true
+        try {
+            if (syncRemote) {
+                try {
+                    remoteClient.syncJobs()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Exception) {
+                    // Best-effort sync; still attempt to fetch existing remote jobs.
+                }
+            }
+
+            val fetchResult = remoteClient.fetchJobs(limit = 50)
+            if (fetchResult.isFailure) {
+                isBackendConnected = false
+                lastSyncMessage = "Backend unreachable — showing local jobs"
+                return false
+            }
+
+            val remoteJobs = fetchResult.getOrNull().orEmpty()
+            if (remoteJobs.isEmpty()) {
+                isBackendConnected = true
+                lastSyncMessage = "No new remote jobs — keeping local jobs"
+                return false
+            }
+
+            val savedIds = buildSet {
+                jobs.forEach { if (it.isSaved) add(it.id) }
+                remoteJobs.forEach { if (it.isSaved) add(it.id) }
+            }
+            val profileSnapshot = userProfile
+            val seenIds = HashSet<String>(remoteJobs.size)
+            val merged = ArrayList<Job>(remoteJobs.size)
+
+            for (job in remoteJobs) {
+                if (job.id.isBlank() || !seenIds.add(job.id)) continue
+                val resolvedScore = if (job.matchScore <= 0) {
+                    matchJobUseCase(profileSnapshot, job)
+                } else {
+                    job.matchScore
+                }
+                merged.add(
+                    job.copy(
+                        matchScore = resolvedScore,
+                        isSaved = job.id in savedIds
+                    )
+                )
+            }
+
+            if (merged.isEmpty()) {
+                isBackendConnected = true
+                lastSyncMessage = "No new remote jobs — keeping local jobs"
+                return false
+            }
+
+            jobs.clear()
+            jobs.addAll(merged)
+            isBackendConnected = true
+            lastSyncMessage = "Synced ${merged.size} live jobs"
+            return true
+        } finally {
+            isSyncingJobs = false
+        }
+    }
+
+    internal fun restoreJobsForTest(snapshot: List<Job>) {
+        jobs.clear()
+        jobs.addAll(snapshot)
+    }
+
+    internal fun resetSyncStateForTest() {
+        isBackendConnected = false
+        isSyncingJobs = false
+        lastSyncMessage = null
+    }
+
     fun sendUserChat(prompt: String, scope: CoroutineScope, isOnline: Boolean = true) {
         val clean = prompt.trim()
         if (clean.isEmpty() || isAiTyping) return
@@ -286,6 +387,16 @@ object JobRepository {
 
         scope.launch {
             try {
+                if (apiKeySnapshot.isBlank() && isOnline && isBackendConnected) {
+                    val backendReply = remoteClient.chat(clean, userProfile, priorHistory)
+                        .getOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (backendReply.isNotEmpty()) {
+                        chatMessages.add(ChatMessage("a_${chatMessages.size}", backendReply, isUser = false))
+                        return@launch
+                    }
+                }
                 val result = router.execute(
                     request = AiRequest(taskType = taskType, prompt = clean),
                     config = AiRoutingConfig(

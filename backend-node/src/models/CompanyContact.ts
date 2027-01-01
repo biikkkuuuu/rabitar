@@ -6,6 +6,7 @@ export interface IDiscoveredContact {
   email: string;
   linkedinUrl: string;
   persona: "Recruiter" | "Hiring Manager" | "Peer";
+  source: "apollo" | "hunter" | "pattern_fallback";
   verificationStatus: "verified" | "pattern_mx_valid" | "unverified";
   confidence: "High" | "Medium" | "Low";
 }
@@ -29,6 +30,11 @@ const DiscoveredContactSchema = new Schema<IDiscoveredContact>(
       type: String,
       enum: ["Recruiter", "Hiring Manager", "Peer"],
       default: "Recruiter"
+    },
+    source: {
+      type: String,
+      enum: ["apollo", "hunter", "pattern_fallback"],
+      default: "pattern_fallback"
     },
     verificationStatus: {
       type: String,

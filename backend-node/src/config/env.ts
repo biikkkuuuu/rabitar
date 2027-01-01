@@ -24,7 +24,9 @@ const EnvSchema = z.object({
   R2_BUCKET_NAME: z.string().default("rabitar-resumes"),
   R2_PUBLIC_BASE_URL: z.string().optional().default(""),
   GEMINI_API_KEY: z.string().optional().default(""),
-  GEMINI_MODEL: z.string().default("gemini-2.5-flash")
+  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
+  HUNTER_API_KEY: z.string().optional().default(""),
+  APOLLO_API_KEY: z.string().optional().default("")
 });
 
 const parsed = EnvSchema.safeParse(process.env);

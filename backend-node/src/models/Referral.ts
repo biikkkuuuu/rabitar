@@ -2,7 +2,7 @@ import { Document, Schema, Types, model } from "mongoose";
 
 export interface IReferral extends Document {
   userId: Types.ObjectId;
-  jobId: Types.ObjectId;
+  jobId?: Types.ObjectId;
   company: string;
   role: string;
   contactName: string;
@@ -24,7 +24,7 @@ export interface IReferral extends Document {
 const ReferralSchema = new Schema<IReferral>(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    jobId: { type: Schema.Types.ObjectId, ref: "Job", required: true },
+    jobId: { type: Schema.Types.ObjectId, ref: "Job", required: false, default: undefined },
     company: { type: String, required: true, trim: true },
     role: { type: String, required: true, trim: true },
     contactName: { type: String, trim: true, default: "" },

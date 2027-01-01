@@ -10,6 +10,7 @@ import applicationsRouter from "./routes/applications.js";
 import authRouter from "./routes/auth.js";
 import jobsRouter from "./routes/jobs.js";
 import profileRouter from "./routes/profile.js";
+import { outreachRouter, referralsRouter } from "./routes/referrals.js";
 import resumesRouter from "./routes/resumes.js";
 
 export function createApp() {
@@ -42,7 +43,9 @@ export function createApp() {
   app.use("/api/v1/ai", aiRouter);
   app.use("/api/v1/applications", applicationsRouter);
   app.use("/api/v1/jobs", jobsRouter);
+  app.use("/api/v1/outreach", outreachRouter);
   app.use("/api/v1/profile", profileRouter);
+  app.use("/api/v1/referrals", referralsRouter);
   app.use("/api/v1/resumes", resumesRouter);
 
   app.use((_req, res) => {

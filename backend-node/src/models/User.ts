@@ -61,6 +61,7 @@ export interface IUser extends Document {
   isGmailConnected: boolean;
   gmailEmail: string;
   gmailRefreshToken: string;
+  fcmToken: string;
   hasCompletedOrSkippedOnboarding: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -148,6 +149,7 @@ const UserSchema = new Schema<IUser>(
     isGmailConnected: { type: Boolean, default: false },
     gmailEmail: { type: String, trim: true, lowercase: true, default: "" },
     gmailRefreshToken: { type: String, default: "" },
+    fcmToken: { type: String, trim: true, default: "" },
     hasCompletedOrSkippedOnboarding: { type: Boolean, default: false }
   },
   { timestamps: true, collection: "users" }

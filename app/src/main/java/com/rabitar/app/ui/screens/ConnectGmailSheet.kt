@@ -27,8 +27,7 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.ui.components.AppIconTile
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.theme.CardShape
-import com.rabitar.app.ui.theme.RabitarDark
-import com.rabitar.app.ui.theme.RabitarLime
+import com.rabitar.app.ui.theme.RabitarGreen
 import com.rabitar.app.ui.theme.Spacing
 
 @Composable
@@ -59,10 +58,10 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
                 modifier = Modifier
                     .size(62.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(RabitarDark),
+                    .background(colors.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Text("R", color = RabitarLime, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                Text("R", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 26.sp)
             }
             Text("•••", color = colors.onSurfaceVariant, fontSize = 18.sp)
             Box(
@@ -111,7 +110,7 @@ fun ConnectGmailSheet(onDismiss: () -> Unit) {
                 Icon(
                     Icons.Rounded.CheckCircle,
                     contentDescription = null,
-                    tint = Color(0xFF1B8E3E),
+                    tint = RabitarGreen,
                     modifier = Modifier.size(22.dp)
                 )
                 Column {

@@ -52,7 +52,8 @@ data class ReferralDraft(
     val isSent: Boolean = false,
     val contactSource: String = "",
     val contactConfidence: String = "",
-    val warning: String = ""
+    val warning: String = "",
+    val linkedinUrl: String = ""
 )
 
 data class ResumeVersion(

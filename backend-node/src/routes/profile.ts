@@ -38,6 +38,7 @@ const updateProfileSchema = z.object({
   notifyAppUpdates: z.boolean().optional(),
   notifyWeeklySummary: z.boolean().optional(),
   isWhatsAppConnected: z.boolean().optional(),
+  fcmToken: z.string().trim().max(512).optional(),
   hasCompletedOrSkippedOnboarding: z.boolean().optional()
 });
 
@@ -75,6 +76,7 @@ function serializeProfile(user: IUser) {
     notifyWeeklySummary: user.notifyWeeklySummary,
     isWhatsAppConnected: user.isWhatsAppConnected,
     isGmailConnected: user.isGmailConnected,
+    hasFcmToken: Boolean(user.fcmToken),
     hasCompletedOrSkippedOnboarding: user.hasCompletedOrSkippedOnboarding
   };
 }
@@ -148,6 +150,9 @@ router.put(
       if (body.notifyWeeklySummary !== undefined) updates.notifyWeeklySummary = body.notifyWeeklySummary;
       if (body.isWhatsAppConnected !== undefined) {
         updates.isWhatsAppConnected = body.isWhatsAppConnected;
+      }
+      if (body.fcmToken !== undefined) {
+        updates.fcmToken = body.fcmToken;
       }
       if (body.hasCompletedOrSkippedOnboarding !== undefined) {
         updates.hasCompletedOrSkippedOnboarding = body.hasCompletedOrSkippedOnboarding;

@@ -364,6 +364,11 @@ class MainActivity : ComponentActivity() {
                                                             onOpenBatchJobs = { showBatchSheet = true },
                                                             onOpenJobDetail = { job -> detailJobId = job.id },
                                                             onOpenConnectGmail = { showConnectGmail = true },
+                                                            onOpenChatSettings = {
+                                                                navController.navigate(RabitarRoutes.SETTINGS_CHAT) {
+                                                                    launchSingleTop = true
+                                                                }
+                                                            },
                                                             filters = jobFilters,
                                                             onFiltersChange = { jobFilters = it },
                                                             onOpenFilters = { showFiltersSheet = true },
@@ -381,6 +386,11 @@ class MainActivity : ComponentActivity() {
                                                                     activeSheetJob = first
                                                                 }
                                                             },
+                                                            onOpenApplication = { appId ->
+                                                                navController.navigate(RabitarRoutes.applicationDetail(appId)) {
+                                                                    launchSingleTop = true
+                                                                }
+                                                            },
                                                             isRefreshing = isRefreshing,
                                                             onRefresh = ::handleRefresh,
                                                             uiLoadState = trackerLoadState,
@@ -394,6 +404,7 @@ class MainActivity : ComponentActivity() {
                                                         RabitarTab.Profile -> ProfileScreen(
                                                             isDarkTheme = isDark,
                                                             onThemeChange = { themeViewModel.setDarkMode(it) },
+                                                            onOpenApplications = { currentTab = RabitarTab.Applications },
                                                             onNavigateToSetting = { route ->
                                                                 navController.navigate(route) {
                                                                     launchSingleTop = true
@@ -485,6 +496,30 @@ class MainActivity : ComponentActivity() {
                                         }
                                         composable(RabitarRoutes.SETTINGS_NOTIFICATIONS) {
                                             NotificationsSettingsScreen(onBack = { navController.popBackStack() })
+                                        }
+                                        composable(RabitarRoutes.SETTINGS_CHAT) {
+                                            ChatSettingsScreen(
+                                                onBack = { navController.popBackStack() },
+                                                onOpenNotifications = {
+                                                    navController.navigate(RabitarRoutes.SETTINGS_NOTIFICATIONS) {
+                                                        launchSingleTop = true
+                                                    }
+                                                }
+                                            )
+                                        }
+                                        composable(RabitarRoutes.APPLICATION_DETAIL) { backStackEntry ->
+                                            val appId = backStackEntry.arguments?.getString("appId").orEmpty()
+                                            ApplicationDetailScreen(
+                                                applicationId = appId,
+                                                onBack = { navController.popBackStack() },
+                                                onOpenAutoApply = { targetJobId ->
+                                                    val targetJob = JobRepository.jobs.firstOrNull { it.id == targetJobId }
+                                                    if (targetJob != null) {
+                                                        navController.popBackStack()
+                                                        activeSheetJob = targetJob
+                                                    }
+                                                }
+                                            )
                                         }
                                         composable(RabitarRoutes.SETTINGS_SUPPORT) {
                                             SupportSettingsScreen(

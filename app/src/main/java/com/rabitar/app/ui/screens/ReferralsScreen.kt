@@ -1,34 +1,39 @@
 package com.rabitar.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rabitar.app.data.model.OutreachPersona
 import com.rabitar.app.data.repository.JobRepository
+import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.DataStateView
 import com.rabitar.app.ui.components.EditorialBanner
+import com.rabitar.app.ui.components.InlineActionButton
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SegmentedPillBar
@@ -162,9 +167,16 @@ fun ReferralsScreen(
             }
         } else {
             items(visible, key = { it.id }) { draft ->
+                val context = LocalContext.current
+                val clipboard = LocalClipboardManager.current
                 var selectedPersona by remember(draft.id) { mutableStateOf(OutreachPersona.Recruiter) }
                 val activeMessage = draft.messagesByPersona[selectedPersona]
                     ?: draft.messagesByPersona.values.firstOrNull().orEmpty()
+                var isEditing by remember(draft.id) { mutableStateOf(false) }
+                var editedText by remember(draft.id, selectedPersona, activeMessage) {
+                    mutableStateOf(activeMessage)
+                }
+                var copiedLinkedIn by remember(draft.id) { mutableStateOf(false) }
 
                 Column(
                     modifier = Modifier
@@ -217,21 +229,81 @@ fun ReferralsScreen(
                             RabitarFilterChip(
                                 label = persona.label,
                                 selected = selectedPersona == persona,
-                                onClick = { selectedPersona = persona }
+                                onClick = {
+                                    if (isEditing) {
+                                        JobRepository.updateReferralDraftMessage(draft.id, selectedPersona, editedText)
+                                        isEditing = false
+                                    }
+                                    selectedPersona = persona
+                                }
                             )
                         }
                     }
 
-                    AnimatedContent(
-                        targetState = activeMessage,
-                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(120)) },
-                        label = "persona_message"
-                    ) { msg ->
-                        Text(
-                            text = msg,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant
+                    if (isEditing && !draft.isSent) {
+                        AppTextField(
+                            value = editedText,
+                            onValueChange = { editedText = it },
+                            label = "Edit ${selectedPersona.label} note",
+                            placeholder = "Customize your outreach note...",
+                            singleLine = false,
+                            minLines = 3,
+                            maxLines = 8,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                         )
+                    } else {
+                        AnimatedContent(
+                            targetState = editedText,
+                            transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(120)) },
+                            label = "persona_message"
+                        ) { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    if (!draft.isSent || draft.linkedinUrl.isNotBlank()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (!draft.isSent) {
+                                InlineActionButton(
+                                    text = if (isEditing) "Save draft" else "Edit",
+                                    filled = false,
+                                    onClick = {
+                                        if (isEditing) {
+                                            JobRepository.updateReferralDraftMessage(draft.id, selectedPersona, editedText)
+                                        }
+                                        isEditing = !isEditing
+                                    }
+                                )
+                            }
+                            if (draft.linkedinUrl.isNotBlank()) {
+                                InlineActionButton(
+                                    text = "Open LinkedIn",
+                                    filled = false,
+                                    onClick = {
+                                        runCatching {
+                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(draft.linkedinUrl))
+                                            context.startActivity(intent)
+                                        }
+                                    }
+                                )
+                                InlineActionButton(
+                                    text = if (copiedLinkedIn) "Copied" else "Copy URL",
+                                    filled = false,
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(draft.linkedinUrl))
+                                        copiedLinkedIn = true
+                                    }
+                                )
+                            }
+                        }
                     }
 
                     if (draft.warning.isNotBlank()) {
@@ -245,7 +317,16 @@ fun ReferralsScreen(
                     PrimaryButton(
                         text = if (draft.isSent) "Outreach sent" else "Send to ${selectedPersona.label}",
                         enabled = !draft.isSent,
-                        onClick = { JobRepository.markReferralSent(draft.id, selectedPersona) }
+                        onClick = {
+                            if (isEditing) {
+                                isEditing = false
+                            }
+                            JobRepository.markReferralSent(
+                                referralId = draft.id,
+                                persona = selectedPersona,
+                                editedMessage = editedText.trim()
+                            )
+                        }
                     )
                 }
             }

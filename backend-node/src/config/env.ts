@@ -32,7 +32,11 @@ const EnvSchema = z.object({
   APOLLO_API_KEY: z.string().optional().default(""),
   JSEARCH_API_KEY: z.string().optional().default(""),
   ADZUNA_APP_ID: z.string().optional().default(""),
-  ADZUNA_APP_KEY: z.string().optional().default("")
+  ADZUNA_APP_KEY: z.string().optional().default(""),
+  WHATSAPP_TOKEN: z.string().optional().default(""),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional().default(""),
+  WHATSAPP_VERIFY_TOKEN: z.string().optional().default(""),
+  FCM_SERVER_KEY: z.string().optional().default("")
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -61,6 +65,8 @@ export interface IntegrationChecklist {
     adzunaIndiaJobs: boolean;
     gmailSendOAuth: boolean;
     cloudflareR2: boolean;
+    whatsappWebhook: boolean;
+    fcmPush: boolean;
   };
 }
 
@@ -76,7 +82,11 @@ export function getIntegrationChecklist(): IntegrationChecklist {
     ["GOOGLE_CLIENT_SECRET", Boolean(env.GOOGLE_CLIENT_SECRET.trim())],
     ["R2_ACCOUNT_ID", Boolean(env.R2_ACCOUNT_ID.trim())],
     ["R2_ACCESS_KEY_ID", Boolean(env.R2_ACCESS_KEY_ID.trim())],
-    ["R2_SECRET_ACCESS_KEY", Boolean(env.R2_SECRET_ACCESS_KEY.trim())]
+    ["R2_SECRET_ACCESS_KEY", Boolean(env.R2_SECRET_ACCESS_KEY.trim())],
+    ["WHATSAPP_TOKEN", Boolean(env.WHATSAPP_TOKEN.trim())],
+    ["WHATSAPP_PHONE_NUMBER_ID", Boolean(env.WHATSAPP_PHONE_NUMBER_ID.trim())],
+    ["WHATSAPP_VERIFY_TOKEN", Boolean(env.WHATSAPP_VERIFY_TOKEN.trim())],
+    ["FCM_SERVER_KEY", Boolean(env.FCM_SERVER_KEY.trim())]
   ];
 
   const configuredKeys = checks.filter(([, ok]) => ok).map(([k]) => k);
@@ -98,7 +108,13 @@ export function getIntegrationChecklist(): IntegrationChecklist {
           env.R2_ACCESS_KEY_ID.trim() &&
           env.R2_SECRET_ACCESS_KEY.trim() &&
           env.R2_BUCKET_NAME.trim()
-      )
+      ),
+      whatsappWebhook: Boolean(
+        env.WHATSAPP_TOKEN.trim() &&
+          env.WHATSAPP_PHONE_NUMBER_ID.trim() &&
+          env.WHATSAPP_VERIFY_TOKEN.trim()
+      ),
+      fcmPush: Boolean(env.FCM_SERVER_KEY.trim())
     }
   };
 }

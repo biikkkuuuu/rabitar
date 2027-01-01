@@ -107,6 +107,10 @@ class SessionManager(
         get() = prefs.getBoolean(KEY_NOTIFY_WEEKLY_SUMMARY, false)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFY_WEEKLY_SUMMARY, value).apply()
 
+    var fcmToken: String
+        get() = prefs.getString(KEY_FCM_TOKEN, null)?.trim().orEmpty()
+        set(value) = prefs.edit().putString(KEY_FCM_TOKEN, value.trim()).apply()
+
     var resumeUploaded: Boolean
         get() = prefs.getBoolean(KEY_RESUME_UPLOADED, false)
         set(value) = prefs.edit().putBoolean(KEY_RESUME_UPLOADED, value).apply()
@@ -280,7 +284,8 @@ class SessionManager(
                             isSent = obj.optBoolean("isSent", false),
                             contactSource = obj.optString("contactSource", ""),
                             contactConfidence = obj.optString("contactConfidence", ""),
-                            warning = obj.optString("warning", "")
+                            warning = obj.optString("warning", ""),
+                            linkedinUrl = obj.optString("linkedinUrl", "")
                         )
                     )
                 }
@@ -304,6 +309,7 @@ class SessionManager(
                             put("contactSource", draft.contactSource)
                             put("contactConfidence", draft.contactConfidence)
                             put("warning", draft.warning)
+                            put("linkedinUrl", draft.linkedinUrl)
                             put("messagesByPersona", messagesObj)
                         }
                     )
@@ -422,5 +428,6 @@ class SessionManager(
         private const val KEY_NOTIFY_NEW_JOBS = "notify_new_jobs"
         private const val KEY_NOTIFY_UPDATES = "notify_updates"
         private const val KEY_NOTIFY_WEEKLY_SUMMARY = "notify_weekly_summary"
+        private const val KEY_FCM_TOKEN = "fcm_token"
     }
 }

@@ -358,8 +358,18 @@ object JobRepository {
         notifyAppUpdates = _notifyUpdates,
         notifyWeeklySummary = _notifyWeeklySummary,
         isWhatsAppConnected = _isWhatsAppConnected,
+        fcmToken = session?.fcmToken?.takeIf { it.isNotBlank() },
         hasCompletedOrSkippedOnboarding = hasCompletedOrSkippedOnboarding
     )
+
+    fun updateFcmToken(token: String) {
+        val clean = token.trim()
+        if (clean.isEmpty()) return
+        session?.fcmToken = clean
+        if (session?.authToken?.isNotBlank() == true) {
+            syncProfileInBackground()
+        }
+    }
 
     private fun persistApplications() {
         session?.applications = applications.toList()
@@ -998,17 +1008,43 @@ object JobRepository {
         }
     }
 
-    fun markReferralSent(referralId: String, persona: OutreachPersona? = null) {
+    fun updateReferralDraftMessage(referralId: String, persona: OutreachPersona, message: String) {
         val index = referrals.indexOfFirst { it.id == referralId }
         if (index != -1) {
             val current = referrals[index]
-            referrals[index] = current.copy(isSent = true)
+            val nextMap = current.messagesByPersona.toMutableMap()
+            nextMap[persona] = message
+            referrals[index] = current.copy(messagesByPersona = nextMap)
+            persistReferrals()
+        }
+    }
+
+    fun markReferralSent(
+        referralId: String,
+        persona: OutreachPersona? = null,
+        editedMessage: String? = null
+    ) {
+        val index = referrals.indexOfFirst { it.id == referralId }
+        if (index != -1) {
+            val current = referrals[index]
+            val nextMap = current.messagesByPersona.toMutableMap()
+            if (persona != null && editedMessage != null) {
+                nextMap[persona] = editedMessage
+            }
+            referrals[index] = current.copy(
+                messagesByPersona = nextMap,
+                isSent = true
+            )
             persistReferrals()
         }
         if (isMongoObjectId(referralId)) {
             repoScope.launch {
                 ensureDevSession()
-                val updated = remoteClient.sendReferral(referralId, persona = persona).getOrNull()
+                val updated = remoteClient.sendReferral(
+                    referralId = referralId,
+                    persona = persona,
+                    messageBody = editedMessage?.takeIf { it.isNotBlank() }
+                ).getOrNull()
                 if (updated != null) {
                     val idx = referrals.indexOfFirst { it.id == referralId }
                     if (idx != -1) {

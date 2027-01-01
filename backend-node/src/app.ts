@@ -12,6 +12,7 @@ import jobsRouter from "./routes/jobs.js";
 import profileRouter from "./routes/profile.js";
 import { outreachRouter, referralsRouter } from "./routes/referrals.js";
 import resumesRouter from "./routes/resumes.js";
+import webhooksRouter from "./routes/webhooks.js";
 
 export function createApp() {
   const app = express();
@@ -55,6 +56,7 @@ export function createApp() {
   app.use("/api/v1/profile", profileRouter);
   app.use("/api/v1/referrals", referralsRouter);
   app.use("/api/v1/resumes", resumesRouter);
+  app.use("/api/v1/webhooks", webhooksRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Endpoint not found" });

@@ -36,6 +36,7 @@ data class ProfileSyncFlags(
     val notifyAppUpdates: Boolean? = null,
     val notifyWeeklySummary: Boolean? = null,
     val isWhatsAppConnected: Boolean? = null,
+    val fcmToken: String? = null,
     val hasCompletedOrSkippedOnboarding: Boolean? = null
 )
 
@@ -517,6 +518,7 @@ class RabitarApiClient(
         flags.notifyAppUpdates?.let { payload["notifyAppUpdates"] = it }
         flags.notifyWeeklySummary?.let { payload["notifyWeeklySummary"] = it }
         flags.isWhatsAppConnected?.let { payload["isWhatsAppConnected"] = it }
+        flags.fcmToken?.takeIf { it.isNotBlank() }?.let { payload["fcmToken"] = it }
         flags.hasCompletedOrSkippedOnboarding?.let { payload["hasCompletedOrSkippedOnboarding"] = it }
 
         return executeJson(
@@ -787,7 +789,8 @@ class RabitarApiClient(
             isSent = obj.boolOrNull("isSent") ?: false,
             contactSource = sanitize(obj.stringOrNull("contactSource"), 60),
             contactConfidence = sanitize(obj.stringOrNull("contactConfidence"), 40),
-            warning = sanitize(obj.stringOrNull("warning"), 320)
+            warning = sanitize(obj.stringOrNull("warning"), 320),
+            linkedinUrl = sanitize(obj.stringOrNull("linkedinUrl"), 500)
         )
     }
 

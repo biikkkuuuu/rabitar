@@ -1493,3 +1493,135 @@ fun AccountSettingsScreen(
         }
     }
 }
+
+@Composable
+fun ChatSettingsScreen(
+    onBack: () -> Unit,
+    onOpenNotifications: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    SettingsPageScaffold(title = "Rabitar chat", onBack = onBack) {
+        Text(
+            text = "Choose what Rabitar notifies you about. Everything still shows in your Home chat.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant
+        )
+
+        SettingsSection(header = "CHAT ALERTS") {
+            SettingsSwitchRow(
+                title = "New jobs",
+                subtitle = "When new roles match you, also on WhatsApp",
+                leadingIcon = Icons.Outlined.WorkOutline,
+                checked = JobRepository.notifyNewJobs,
+                onCheckedChange = {
+                    JobRepository.notifyNewJobs = it
+                    JobRepository.syncProfileInBackground()
+                }
+            )
+            TonalDivider()
+            SettingsSwitchRow(
+                title = "Application updates",
+                subtitle = "Referral email ready, application sent",
+                leadingIcon = Icons.Outlined.Notifications,
+                checked = JobRepository.notifyUpdates,
+                onCheckedChange = {
+                    JobRepository.notifyUpdates = it
+                    JobRepository.syncProfileInBackground()
+                }
+            )
+        }
+
+        SettingsSection {
+            SettingsActionRow(
+                title = "More settings",
+                subtitle = "Manage weekly summary & all alert channels",
+                icon = Icons.Outlined.Tune,
+                onClick = onOpenNotifications
+            )
+        }
+    }
+}
+
+@Composable
+fun ApplicationDetailScreen(
+    applicationId: String,
+    onBack: () -> Unit,
+    onOpenAutoApply: (String) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val app = JobRepository.applications.firstOrNull { it.id == applicationId }
+    val matchingJob = app?.let { item ->
+        JobRepository.jobs.firstOrNull { it.id == item.jobId }
+    }
+
+    SettingsPageScaffold(
+        title = app?.company?.ifBlank { "Application" } ?: "Application",
+        onBack = onBack
+    ) {
+        if (app == null) {
+            SettingsSection {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    Text("Application not found", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                    Text(
+                        "It may have been cleared from your application history.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+            return@SettingsPageScaffold
+        }
+
+        SettingsSection(header = "APPLICATION STATUS") {
+            KeyValueRow(label = "Role", value = app.jobTitle)
+            TonalDivider()
+            KeyValueRow(label = "Company", value = app.company)
+            TonalDivider()
+            KeyValueRow(label = "Stage", value = app.stage)
+            TonalDivider()
+            KeyValueRow(label = "Date", value = app.date.ifBlank { "Today" })
+            TonalDivider()
+            KeyValueRow(label = "CV Version", value = app.cvVersionTag)
+        }
+
+        val subject = app.emailSubject.ifBlank { "Application for ${app.jobTitle} — ${JobRepository.userProfile.name.ifBlank { "Candidate" }}" }
+        val draftBody = app.emailDraft.ifBlank {
+            "Hi Hiring Team,\n\nI came across the ${app.jobTitle} role at ${app.company} and would love to be considered. My ${JobRepository.userProfile.skills.take(3).joinToString(", ").ifBlank { "engineering" }} background aligns closely with this role."
+        }
+
+        SettingsSection(header = "TAILORED NOTE") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                Text(
+                    text = subject,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface
+                )
+                TonalDivider()
+                Text(
+                    text = draftBody,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+
+        if (!app.stage.equals("Applied", ignoreCase = true) && !app.stage.equals("Offer", ignoreCase = true)) {
+            if (matchingJob != null) {
+                SettingsButton(
+                    text = "Open in Auto apply",
+                    onClick = { onOpenAutoApply(matchingJob.id) }
+                )
+            }
+        }
+    }
+}

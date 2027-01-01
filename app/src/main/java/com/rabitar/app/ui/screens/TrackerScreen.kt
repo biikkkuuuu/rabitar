@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 @Composable
 fun TrackerScreen(
     onOpenAutoApplyFirst: () -> Unit = {},
+    onOpenApplication: (String) -> Unit = {},
     uiLoadState: UiLoadState = UiLoadState.Content,
     onRetry: () -> Unit = {},
     isRefreshing: Boolean = false,
@@ -74,6 +75,9 @@ fun TrackerScreen(
     val readyApps = apps.filter { it.stage == "Ready" }
     val inProgressApps = apps.filter { it.stage == "Filling" || it.stage == "Interview" || it.stage == "Task" }
     val sentApps = apps.filter { it.stage == "Applied" || it.stage == "Offer" }
+    val pendingNeedsAction = apps.filter { it.stage == "Filling" || it.stage == "Ready" }
+    val primaryPending = pendingNeedsAction.firstOrNull()
+    val needsPhoneConfirm = primaryPending != null && JobRepository.userProfile.phone.isBlank()
 
     val visibleApps = when (selectedSegment) {
         0 -> readyApps
@@ -135,7 +139,7 @@ fun TrackerScreen(
             }
         }
 
-        // Compact editorial "Needs you" hero card (borderless tonal)
+        // Compact editorial status hero card (wired to real pending applications)
         item {
             TonalGroupedCard {
                 EditorialBanner(height = 92.dp) {
@@ -146,7 +150,11 @@ fun TrackerScreen(
                             .background(colors.surfaceVariant)
                             .padding(horizontal = Spacing.md, vertical = Spacing.xs)
                     ) {
-                        Text("Needs you", style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
+                        Text(
+                            text = if (primaryPending != null) "Needs you" else "All caught up",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurface
+                        )
                     }
                 }
 
@@ -156,27 +164,52 @@ fun TrackerScreen(
                         .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
-                    Text(
-                        text = "1 question",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurface
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    if (primaryPending != null) {
                         Text(
-                            text = "Celer Commerce · Confirm mobile number to complete submission.",
+                            text = "${pendingNeedsAction.size} pending review",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (needsPhoneConfirm) {
+                                    "${primaryPending.company} · Confirm mobile number to complete submission."
+                                } else {
+                                    "${primaryPending.company} · ${primaryPending.jobTitle}"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(end = Spacing.md)
+                            )
+                            InlineActionButton(
+                                text = if (needsPhoneConfirm) "Answer" else "Review",
+                                onClick = {
+                                    if (needsPhoneConfirm) {
+                                        showQuickQuestion = true
+                                    } else {
+                                        onOpenApplication(primaryPending.id)
+                                    }
+                                }
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "0 applications waiting",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface
+                        )
+                        Text(
+                            text = "Swipe right on roles in Home to queue tailored applications for review.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(end = Spacing.md)
-                        )
-                        InlineActionButton(
-                            text = "Answer",
-                            onClick = { showQuickQuestion = true }
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -245,6 +278,7 @@ fun TrackerScreen(
                         .fillMaxWidth()
                         .clip(CardShape)
                         .background(colors.surface)
+                        .clickable { onOpenApplication(app.id) }
                         .padding(Spacing.lg),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
@@ -307,8 +341,8 @@ fun TrackerScreen(
         showQuickQuestion = false
     }
 
-    // 1-of-1 Quick Question form sheet (from video 00:20)
-    if (showQuickQuestion) {
+    // Quick-question sheet for missing mobile number on real pending application
+    if (showQuickQuestion && primaryPending != null) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -333,7 +367,7 @@ fun TrackerScreen(
                     ) {
                         BackNavButton(onClick = { showQuickQuestion = false })
                         Text(
-                            text = "Celer Commerce's form",
+                            text = "${primaryPending.company}'s form",
                             color = colors.onSurface,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,

@@ -78,6 +78,7 @@ fun HomeScreen(
     onOpenBatchJobs: () -> Unit,
     onOpenJobDetail: (Job) -> Unit = {},
     onOpenConnectGmail: () -> Unit,
+    onOpenChatSettings: () -> Unit = {},
     filters: JobFilters = JobFilters(),
     onFiltersChange: (JobFilters) -> Unit = {},
     onOpenFilters: () -> Unit = {},
@@ -102,21 +103,11 @@ fun HomeScreen(
     var inputText by remember { mutableStateOf("") }
     var isSearchingChat by remember { mutableStateOf(false) }
     var chatSearchQuery by remember { mutableStateOf("") }
-    var showChatSettings by remember { mutableStateOf(false) }
-    var showNotificationsScreen by remember { mutableStateOf(false) }
-    var showSavedToast by remember { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
     val listState = rememberLazyListState()
     val showScrollDown by remember {
         derivedStateOf {
             listState.canScrollForward && chatMessages.isNotEmpty()
-        }
-    }
-
-    LaunchedEffect(showSavedToast) {
-        if (showSavedToast) {
-            kotlinx.coroutines.delay(1600)
-            showSavedToast = false
         }
     }
 
@@ -133,15 +124,9 @@ fun HomeScreen(
         }
     }
 
-    BackHandler(enabled = showNotificationsScreen || showChatSettings || isSearchingChat) {
-        when {
-            showNotificationsScreen -> showNotificationsScreen = false
-            showChatSettings -> showChatSettings = false
-            isSearchingChat -> {
-                isSearchingChat = false
-                chatSearchQuery = ""
-            }
-        }
+    BackHandler(enabled = isSearchingChat) {
+        isSearchingChat = false
+        chatSearchQuery = ""
     }
 
     Box(
@@ -222,7 +207,7 @@ fun HomeScreen(
                     Row(
                         modifier = Modifier
                             .clip(PillShape)
-                            .clickable { showChatSettings = true }
+                            .clickable { onOpenChatSettings() }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -443,7 +428,7 @@ fun HomeScreen(
 
                     // Scroll-to-bottom floating chevron inside list viewport (never overlaps Message Rabitar)
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = showScrollDown && !showChatSettings && !showNotificationsScreen,
+                        visible = showScrollDown,
                         enter = fadeIn(tween(150)),
                         exit = fadeOut(tween(150)),
                         modifier = Modifier
@@ -557,184 +542,5 @@ fun HomeScreen(
                 }
             }
         }
-
-        // Rabitar chat settings modal
-        if (showChatSettings) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.background.copy(alpha = 0.72f))
-                    .clickable { showChatSettings = false },
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .fillMaxWidth()
-                        .clip(CardShape)
-                        .background(colors.surface)
-                        .clickable(enabled = false) {}
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = "Rabitar chat",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.onSurface
-                    )
-                    Text(
-                        text = "Choose what Rabitar notifies you about. Everything still shows in this chat.",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 13.sp
-                    )
-                    ChatSettingToggleRow(
-                        title = "New jobs",
-                        subtitle = "When new roles match you, also on WhatsApp",
-                        checked = JobRepository.notifyNewJobs,
-                        onCheckedChange = {
-                            JobRepository.notifyNewJobs = it
-                            JobRepository.syncProfileInBackground()
-                            showSavedToast = true
-                        }
-                    )
-                    ChatSettingToggleRow(
-                        title = "Application updates",
-                        subtitle = "Referral email ready, application sent",
-                        checked = JobRepository.notifyUpdates,
-                        onCheckedChange = {
-                            JobRepository.notifyUpdates = it
-                            JobRepository.syncProfileInBackground()
-                            showSavedToast = true
-                        }
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceVariant)
-                            .clickable {
-                                showChatSettings = false
-                                showNotificationsScreen = true
-                            }
-                            .padding(horizontal = 16.dp, vertical = 13.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("More settings", color = colors.onSurface, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-
-        // Top "✓ Saved" pill toast
-        AnimatedVisibility(
-            visible = showSavedToast,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(180)),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 10.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .clip(PillShape)
-                    .background(colors.surfaceVariant)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = RabitarGreen, modifier = Modifier.size(16.dp))
-                Text("Saved", color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-
-        // Dedicated Notifications screen
-        if (showNotificationsScreen) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.background)
-                    .padding(vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = Spacing.sm, end = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-                ) {
-                    BackNavButton(onClick = { showNotificationsScreen = false })
-                    Text("Notifications", style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
-                }
-
-                TonalGroupedCard(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                    Column(
-                        modifier = Modifier.padding(Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("Notifications are on", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                        Text("Rabitar can reach you on this phone.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                    }
-                }
-
-                Text(
-                    "NOTIFY ME ABOUT",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = RabitarTokens.sectionHeaderColor,
-                    modifier = Modifier.padding(horizontal = Spacing.lg)
-                )
-
-                TonalGroupedCard(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-                    ChatSettingToggleRow(
-                        title = "New jobs",
-                        subtitle = "When new roles match you, in the app and on WhatsApp",
-                        checked = JobRepository.notifyNewJobs,
-                        onCheckedChange = {
-                            JobRepository.notifyNewJobs = it
-                            JobRepository.syncProfileInBackground()
-                        }
-                    )
-                    TonalDivider()
-                    ChatSettingToggleRow(
-                        title = "Application updates",
-                        subtitle = "When a referral email is ready, or an application is sent",
-                        checked = JobRepository.notifyUpdates,
-                        onCheckedChange = {
-                            JobRepository.notifyUpdates = it
-                            JobRepository.syncProfileInBackground()
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChatSettingToggleRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.lg, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        }
-        RabitarToggle(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
     }
 }

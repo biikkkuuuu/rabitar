@@ -38,17 +38,25 @@ import com.rabitar.app.ui.components.TonalGroupedCard
 import com.rabitar.app.ui.theme.CardShape
 import com.rabitar.app.ui.theme.RabitarTokens
 import com.rabitar.app.ui.theme.Spacing
+import java.util.Locale
 
 @Composable
 fun ProfileScreen(
     isDarkTheme: Boolean = JobRepository.isDarkMode,
     onThemeChange: (Boolean) -> Unit = { JobRepository.updateDarkMode(it) },
+    onOpenApplications: () -> Unit = {},
     onNavigateToSetting: (String) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     val profile = JobRepository.userProfile
-    val sentCount = JobRepository.applications.count { it.stage == "Applied" || it.stage == "Offer" }
-    val fillingCount = JobRepository.applications.count { it.stage == "Filling" }
+    val apps = JobRepository.applications
+    val sentCount = apps.count { it.stage == "Applied" || it.stage == "Offer" }
+    val fillingCount = apps.count { it.stage == "Filling" || it.stage == "Ready" }
+    val appsPerDayText = String.format(Locale.US, "%.1f", apps.size / 30.0)
+    val activeDaysCount = (
+        apps.map { it.date.trim() }.filter { it.isNotEmpty() }.toSet().size +
+            if (JobRepository.referrals.any { it.isSent }) 1 else 0
+        ).coerceAtLeast(if (apps.isNotEmpty() || JobRepository.hasCompletedOrSkippedOnboarding) 1 else 0)
     val isRecruiterVisible = JobRepository.isRecruiterVisible
     val isWhatsAppConnected = JobRepository.isWhatsAppConnected
     val sectionColor = RabitarTokens.sectionHeaderColor
@@ -178,12 +186,36 @@ fun ProfileScreen(
                     color = colors.onBackground
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard(sentCount.toString(), "Applications\nsent by you", Icons.AutoMirrored.Outlined.Send, Modifier.weight(1f))
-                    StatCard(fillingCount.toString(), "Sent by\nAuto apply", Icons.Outlined.AutoAwesome, Modifier.weight(1f))
+                    StatCard(
+                        value = sentCount.toString(),
+                        label = "Applications\nsent by you",
+                        icon = Icons.AutoMirrored.Outlined.Send,
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenApplications
+                    )
+                    StatCard(
+                        value = fillingCount.toString(),
+                        label = "Queued by\nAuto apply",
+                        icon = Icons.Outlined.AutoAwesome,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_AUTO_APPLY) }
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard("0.0", "Applications/day\n(last 30 days)", Icons.Outlined.CalendarToday, Modifier.weight(1f))
-                    StatCard("1", "Active days\nthis month", Icons.Outlined.Bolt, Modifier.weight(1f))
+                    StatCard(
+                        value = appsPerDayText,
+                        label = "Applications/day\n(last 30 days)",
+                        icon = Icons.Outlined.CalendarToday,
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenApplications
+                    )
+                    StatCard(
+                        value = activeDaysCount.toString(),
+                        label = "Active days\nthis month",
+                        icon = Icons.Outlined.Bolt,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_PROFILE) }
+                    )
                 }
             }
         }
@@ -293,13 +325,20 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun StatCard(value: String, label: String, icon: ImageVector, modifier: Modifier = Modifier) {
+private fun StatCard(
+    value: String,
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
+) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .height(124.dp)
             .clip(CardShape)
             .background(colors.surface)
+            .clickable { onClick() }
             .padding(Spacing.lg),
         verticalArrangement = Arrangement.SpaceBetween
     ) {

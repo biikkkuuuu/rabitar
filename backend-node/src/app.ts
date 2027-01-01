@@ -1,0 +1,70 @@
+import cors from "cors";
+import express, { type NextFunction, type Request, type Response } from "express";
+import helmet from "helmet";
+import multer from "multer";
+import { getDatabaseStatus } from "./config/database.js";
+import { env } from "./config/env.js";
+import { apiLimiter } from "./middleware/rateLimiter.js";
+import authRouter from "./routes/auth.js";
+import profileRouter from "./routes/profile.js";
+import resumesRouter from "./routes/resumes.js";
+
+export function createApp() {
+  const app = express();
+
+  app.set("trust proxy", 1);
+  app.use(helmet());
+
+  const allowedOrigins = env.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
+  app.use(
+    cors({
+      origin: allowedOrigins.includes("*") ? true : allowedOrigins,
+      credentials: true
+    })
+  );
+
+  app.use(express.json({ limit: "2mb" }));
+  app.use("/api", apiLimiter);
+
+  app.get("/health", (_req, res) => {
+    const dbStatus = getDatabaseStatus();
+    res.json({
+      status: dbStatus === "connected" ? "ok" : "degraded",
+      database: dbStatus,
+      version: "0.1.0"
+    });
+  });
+
+  app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/profile", profileRouter);
+  app.use("/api/v1/resumes", resumesRouter);
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: "Endpoint not found" });
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof multer.MulterError) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+
+    if (err instanceof Error && err.message.includes("Only PDF or DOCX/DOC")) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
+
+    const mongoErr = err as { code?: number };
+    if (mongoErr?.code === 11000) {
+      res.status(409).json({ error: "Duplicate resource conflict" });
+      return;
+    }
+
+    console.error("Unhandled backend error:", err);
+    res.status(500).json({
+      error: env.isProduction ? "Internal server error" : (err as Error).message || "Internal server error"
+    });
+  });
+
+  return app;
+}

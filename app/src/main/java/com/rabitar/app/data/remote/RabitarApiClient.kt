@@ -79,6 +79,23 @@ interface RabitarRemoteClient {
         offset: Int = 0
     ): Result<List<Job>>
 
+    suspend fun fetchJobsFiltered(
+        region: String? = null,
+        jobType: String? = null,
+        perk: String? = null,
+        workType: String? = null,
+        query: String? = null,
+        cvFormat: String? = null,
+        limit: Int = 50,
+        offset: Int = 0
+    ): Result<List<Job>> = fetchJobs(
+        region = region,
+        perk = perk,
+        query = query,
+        limit = limit,
+        offset = offset
+    )
+
     suspend fun syncJobs(
         maxPerSource: Int = 25,
         useSeedFallback: Boolean = true
@@ -202,11 +219,34 @@ class RabitarApiClient(
         query: String?,
         limit: Int,
         offset: Int
+    ): Result<List<Job>> = fetchJobsFiltered(
+        region = region,
+        jobType = null,
+        perk = perk,
+        workType = null,
+        query = query,
+        cvFormat = null,
+        limit = limit,
+        offset = offset
+    )
+
+    override suspend fun fetchJobsFiltered(
+        region: String?,
+        jobType: String?,
+        perk: String?,
+        workType: String?,
+        query: String?,
+        cvFormat: String?,
+        limit: Int,
+        offset: Int
     ): Result<List<Job>> {
         val params = buildList {
             if (!region.isNullOrBlank()) add("region" to region.trim())
+            if (!jobType.isNullOrBlank()) add("jobType" to jobType.trim())
             if (!perk.isNullOrBlank()) add("perk" to perk.trim())
+            if (!workType.isNullOrBlank()) add("workType" to workType.trim())
             if (!query.isNullOrBlank()) add("q" to query.trim())
+            if (!cvFormat.isNullOrBlank()) add("cvFormat" to cvFormat.trim())
             add("limit" to limit.coerceIn(1, 100).toString())
             add("offset" to offset.coerceAtLeast(0).toString())
         }.joinToString("&") { (key, value) ->

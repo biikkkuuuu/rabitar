@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rabitar.app.data.model.Job
 import com.rabitar.app.ui.components.AppIconTile
+import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.theme.RabitarTheme
@@ -25,17 +26,25 @@ data class JobFilters(
     val region: String = "All",
     val jobType: String = "All",
     val perk: String = "All",
-    val cvFormat: String = "All"
+    val cvFormat: String = "All",
+    val search: String = ""
 ) {
     val activeCount: Int
-        get() = listOf(region, jobType, perk, cvFormat).count { it != "All" }
+        get() = listOf(region, jobType, perk, cvFormat).count { it != "All" } +
+            if (search.isNotBlank()) 1 else 0
 
     fun matches(job: Job): Boolean {
         val regionMatch = region == "All" || job.regionTag.equals(region, ignoreCase = true)
         val typeMatch = jobType == "All" || job.type.equals(jobType, ignoreCase = true)
         val perkMatch = perk == "All" || job.globalPerk.equals(perk, ignoreCase = true)
         val formatMatch = cvFormat == "All" || job.countryFormat.equals(cvFormat, ignoreCase = true)
-        return regionMatch && typeMatch && perkMatch && formatMatch
+        val q = search.trim()
+        val searchMatch = q.isEmpty() ||
+            job.title.contains(q, ignoreCase = true) ||
+            job.company.contains(q, ignoreCase = true) ||
+            job.location.contains(q, ignoreCase = true) ||
+            job.matchReason.contains(q, ignoreCase = true)
+        return regionMatch && typeMatch && perkMatch && formatMatch && searchMatch
     }
 }
 
@@ -102,6 +111,12 @@ fun FiltersScreen(
                 .padding(horizontal = Spacing.xl, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.xl)
         ) {
+            AppTextField(
+                value = draft.search,
+                onValueChange = { draft = draft.copy(search = it) },
+                label = "Search",
+                placeholder = "Role, skill, company, or city"
+            )
             FilterSection(
                 title = "Region",
                 options = RegionOptions,

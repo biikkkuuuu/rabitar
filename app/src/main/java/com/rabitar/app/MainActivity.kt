@@ -116,6 +116,26 @@ class MainActivity : ComponentActivity() {
                 var detailJobId by remember { mutableStateOf<String?>(null) }
                 val detailJob = detailJobId?.let { id -> JobRepository.jobs.firstOrNull { it.id == id } }
 
+                data class BackendFilterParams(
+                    val region: String?,
+                    val jobType: String?,
+                    val perk: String?,
+                    val workType: String?,
+                    val query: String?,
+                    val cvFormat: String?
+                )
+
+                fun resolveFilterParams(f: JobFilters) = BackendFilterParams(
+                    region = f.region.takeIf { it != "All" },
+                    jobType = f.jobType.takeIf { it != "All" },
+                    perk = f.perk.takeIf { it != "All" },
+                    workType = JobRepository.userProfile.workType.takeIf {
+                        it.isNotBlank() && it != "Both"
+                    },
+                    query = f.search.trim().takeIf { it.isNotEmpty() },
+                    cvFormat = f.cvFormat.takeIf { it != "All" }
+                )
+
                 fun handleRefresh() {
                     if (isRefreshing) return
                     scope.launch {
@@ -123,10 +143,15 @@ class MainActivity : ComponentActivity() {
                         try {
                             val onlineNow = mainViewModel.refreshConnectivity()
                             if (onlineNow) {
-                                val regionParam = jobFilters.region.takeIf { it != "All" }
+                                val fp = resolveFilterParams(jobFilters)
                                 JobRepository.bootstrapBackendData(
                                     isOnline = true,
-                                    region = regionParam,
+                                    region = fp.region,
+                                    jobType = fp.jobType,
+                                    perk = fp.perk,
+                                    workType = fp.workType,
+                                    query = fp.query,
+                                    cvFormat = fp.cvFormat,
                                     syncRemote = false
                                 )
                             }
@@ -229,12 +254,17 @@ class MainActivity : ComponentActivity() {
                             }
 
                             EntryStage.Main -> {
-                                val regionParam = jobFilters.region.takeIf { it != "All" }
-                                LaunchedEffect(isOnline, regionParam) {
+                                val fp = resolveFilterParams(jobFilters)
+                                LaunchedEffect(isOnline, jobFilters) {
                                     if (isOnline) {
                                         JobRepository.bootstrapBackendData(
                                             isOnline = true,
-                                            region = regionParam,
+                                            region = fp.region,
+                                            jobType = fp.jobType,
+                                            perk = fp.perk,
+                                            workType = fp.workType,
+                                            query = fp.query,
+                                            cvFormat = fp.cvFormat,
                                             syncRemote = false
                                         )
                                     }

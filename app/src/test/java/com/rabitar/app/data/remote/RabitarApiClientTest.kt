@@ -418,6 +418,35 @@ class RabitarApiClientTest {
     }
 
     @Test
+    fun fetchJobsFiltered_sendsAllFilterQueryParams() = runBlocking {
+        val capturedQuery = AtomicReference("")
+        server.route(NetworkConfig.ENDPOINT_JOBS) { req ->
+            capturedQuery.set(req.rawQuery)
+            HttpReply(200, """{"items":[],"totalJobs":0,"offset":0,"limit":10}""")
+        }
+
+        val res = client.fetchJobsFiltered(
+            region = "India",
+            jobType = "Internship",
+            perk = "Remote",
+            workType = "Internships",
+            query = "Kotlin",
+            cvFormat = "India",
+            limit = 10,
+            offset = 0
+        )
+
+        assertTrue(res.isSuccess)
+        val q = capturedQuery.get()
+        assertTrue(q.contains("region=India"))
+        assertTrue(q.contains("jobType=Internship"))
+        assertTrue(q.contains("perk=Remote"))
+        assertTrue(q.contains("workType=Internships"))
+        assertTrue(q.contains("q=Kotlin"))
+        assertTrue(q.contains("cvFormat=India"))
+    }
+
+    @Test
     fun fetchJobs_unreachablePort_returnsFailure() = runBlocking {
         val unusedPort = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
         val unreachableClient = RabitarApiClient(

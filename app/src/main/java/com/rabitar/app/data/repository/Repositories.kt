@@ -447,6 +447,11 @@ object JobRepository {
     suspend fun bootstrapBackendData(
         isOnline: Boolean = true,
         region: String? = null,
+        jobType: String? = null,
+        perk: String? = null,
+        workType: String? = null,
+        query: String? = null,
+        cvFormat: String? = null,
         syncRemote: Boolean = false
     ) {
         if (!isOnline) {
@@ -456,7 +461,17 @@ object JobRepository {
         }
         ensureDevSession()
         syncOrPullProfile()
-        refreshJobs(isOnline = true, syncRemote = syncRemote, region = region, limit = 10)
+        refreshJobs(
+            isOnline = true,
+            syncRemote = syncRemote,
+            region = region,
+            jobType = jobType,
+            perk = perk,
+            workType = workType,
+            query = query,
+            cvFormat = cvFormat,
+            limit = 10
+        )
         refreshApplications(isOnline = true)
         refreshReferrals(isOnline = true)
     }
@@ -513,6 +528,12 @@ object JobRepository {
         }
     }
 
+    fun updateSkills(skills: List<String>) {
+        val cleaned = skills.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+        userProfile = userProfile.copy(skills = cleaned)
+        syncProfileInBackground()
+    }
+
     suspend fun uploadResumeToBackend(
         fileName: String,
         mimeType: String,
@@ -540,6 +561,11 @@ object JobRepository {
         isOnline: Boolean = true,
         syncRemote: Boolean = false,
         region: String? = null,
+        jobType: String? = null,
+        perk: String? = null,
+        workType: String? = null,
+        query: String? = null,
+        cvFormat: String? = null,
         limit: Int = 10
     ): Boolean {
         if (!isOnline) {
@@ -564,7 +590,27 @@ object JobRepository {
                 }
             }
 
-            val fetchResult = remoteClient.fetchJobs(region = region, limit = limit)
+            val hasExtendedFilters = !jobType.isNullOrBlank() ||
+                !workType.isNullOrBlank() ||
+                !cvFormat.isNullOrBlank()
+            val fetchResult = if (hasExtendedFilters) {
+                remoteClient.fetchJobsFiltered(
+                    region = region,
+                    jobType = jobType,
+                    perk = perk,
+                    workType = workType,
+                    query = query,
+                    cvFormat = cvFormat,
+                    limit = limit
+                )
+            } else {
+                remoteClient.fetchJobs(
+                    region = region,
+                    perk = perk,
+                    query = query,
+                    limit = limit
+                )
+            }
             if (fetchResult.isFailure) {
                 isBackendConnected = false
                 lastSyncMessage = "Backend unreachable — showing local jobs"

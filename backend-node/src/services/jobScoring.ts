@@ -20,6 +20,8 @@ export interface ScoreableUser {
   openCities?: string[];
   targetRoles?: string[];
   openToRelocate?: string;
+  expectedAnnualPay?: string;
+  expectedMonthlyStipend?: string;
   skills?: string[];
 }
 
@@ -179,20 +181,99 @@ function evaluateLogisticsAndRoles(
     gateReasons.push(`Role (${jobRoles[0] ?? "Other"}) outside target roles`);
   }
 
-  // Basic pay floor sanity check
-  let payBonus = 10;
-  if (job.salaryText) {
-    const parsedPay = parseCompensationRange(job.salaryText);
-    if (parsedPay.max && parsedPay.max > 0) payBonus = 15;
-  }
+  // Enforce expectedAnnualPay / expectedMonthlyStipend against parsed job.salaryText
+  const payBonus = evaluateCompensationFit(user, job, gateReasons);
 
-  const baseLogistics = (cityMatched ? 48 : 15) + (roleMatches ? 38 : 0) + payBonus;
+  const baseLogistics = (cityMatched ? 48 : 15) + (roleMatches ? 34 : 0) + payBonus;
   const eligible = gateReasons.length === 0;
   return {
     score: Math.min(100, baseLogistics),
     eligible,
     gateReasons
   };
+}
+
+function parseUserExpectedAnnualFloorInr(raw?: string): number | null {
+  const s = (raw ?? "").toLowerCase();
+  if (!s || s.includes("no expectation") || s.includes("up to 3")) return null;
+  if (s.includes("8 lpa") || s.includes("8+")) return 800_000;
+  if (s.includes("5 to 8")) return 500_000;
+  if (s.includes("3 to 5")) return 300_000;
+  const parsed = parseCompensationRange(raw ?? "");
+  return parsed.min ?? null;
+}
+
+function parseUserExpectedMonthlyFloorInr(raw?: string): number | null {
+  const s = (raw ?? "").toLowerCase();
+  if (!s || s.includes("no expectation") || s.includes("up to ₹5") || s.includes("up to 5")) {
+    return null;
+  }
+  if (s.includes("20,000 or more")) return 20_000;
+  if (s.includes("10,000 to")) return 10_000;
+  if (s.includes("5,000 to")) return 5_000;
+  const parsed = parseCompensationRange(raw ?? "");
+  return parsed.min ?? null;
+}
+
+function toInrMultiplier(currency?: string): number {
+  switch (currency) {
+    case "USD":
+      return 83;
+    case "EUR":
+      return 90;
+    case "GBP":
+      return 105;
+    default:
+      return 1;
+  }
+}
+
+function evaluateCompensationFit(
+  user: ScoreableUser,
+  job: ScoreableJob,
+  gateReasons: string[]
+): number {
+  const isInternJob = (job.workType ?? "") === "Internships" || /\bintern/i.test(job.title ?? "");
+  const expectedAnnualFloor = !isInternJob ? parseUserExpectedAnnualFloorInr(user.expectedAnnualPay) : null;
+  const expectedMonthlyFloor = isInternJob ? parseUserExpectedMonthlyFloorInr(user.expectedMonthlyStipend) : null;
+  const hasUserExpectation = expectedAnnualFloor !== null || expectedMonthlyFloor !== null;
+
+  if (!job.salaryText?.trim()) {
+    return hasUserExpectation ? 6 : 10;
+  }
+
+  const parsedJob = parseCompensationRange(job.salaryText);
+  if (!parsedJob.max || parsedJob.max <= 0) {
+    return 10;
+  }
+
+  const fx = toInrMultiplier(parsedJob.currency);
+  const rawMaxInr = parsedJob.max * fx;
+  const period = parsedJob.period ?? (rawMaxInr < 120_000 && isInternJob ? "monthly" : "annual");
+
+  const jobAnnualInr =
+    period === "monthly"
+      ? rawMaxInr * 12
+      : period === "weekly"
+        ? rawMaxInr * 52
+        : period === "hourly"
+          ? rawMaxInr * 2000
+          : period === "daily"
+            ? rawMaxInr * 250
+            : rawMaxInr;
+
+  const jobMonthlyInr = jobAnnualInr / 12;
+
+  if (expectedAnnualFloor !== null && jobAnnualInr < expectedAnnualFloor) {
+    gateReasons.push(`Pay (${job.salaryText}) below expected ${user.expectedAnnualPay}`);
+    return 0;
+  }
+  if (expectedMonthlyFloor !== null && jobMonthlyInr < expectedMonthlyFloor) {
+    gateReasons.push(`Stipend (${job.salaryText}) below expected ${user.expectedMonthlyStipend}`);
+    return 0;
+  }
+
+  return 18;
 }
 
 export function scoreJobForUser(

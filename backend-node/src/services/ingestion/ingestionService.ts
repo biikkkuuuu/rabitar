@@ -162,6 +162,8 @@ export async function normalizeAndUpsertJobs(
   return { inserted, merged, skipped };
 }
 
+const ATS_MAX_CONSECUTIVE_ERRORS = 5;
+
 export async function ingestAtsBoards(options: {
   limitBoards?: number;
   maxJobsPerBoard?: number;
@@ -220,13 +222,23 @@ export async function ingestAtsBoards(options: {
         } catch (err) {
           const msg = `${board.provider}/${board.companySlug}: ${(err as Error).message}`;
           stats.errors.push(msg);
-          await AtsSourceModel.updateOne(
+          const updatedBoard = await AtsSourceModel.findOneAndUpdate(
             { _id: board._id },
             {
               $set: { lastPolledAt: new Date() },
               $inc: { errorCount: 1 }
-            }
+            },
+            { new: true }
           );
+          if (updatedBoard && updatedBoard.errorCount >= ATS_MAX_CONSECUTIVE_ERRORS) {
+            await AtsSourceModel.updateOne(
+              { _id: board._id },
+              { $set: { isActive: false } }
+            );
+            console.warn(
+              `[ATS:Prune] Disabled dead board ${board.provider}/${board.companySlug} after ${updatedBoard.errorCount} consecutive errors`
+            );
+          }
         }
       })
     );

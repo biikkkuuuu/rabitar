@@ -47,6 +47,7 @@ import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.AppTextField
 import com.rabitar.app.ui.components.InlineActionButton
 import com.rabitar.app.ui.components.KeyValueRow
+import com.rabitar.app.ui.components.ManualSkillsEditor
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.RabitarToggle
@@ -567,6 +568,26 @@ fun ProfilePreferencesScreen(
                         }
                     )
                 }
+            }
+        }
+
+        // SKILLS (manual add/remove synced via PUT /api/v1/profile)
+        SettingsSection(header = "SKILLS") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                Text(
+                    text = "Add or remove skills to improve your live job match scores.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+                ManualSkillsEditor(
+                    skills = profile.skills,
+                    onSkillsChange = { JobRepository.updateSkills(it) }
+                )
             }
         }
 

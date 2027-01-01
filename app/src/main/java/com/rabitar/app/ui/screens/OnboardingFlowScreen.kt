@@ -51,6 +51,7 @@ import com.rabitar.app.ui.components.ChatBubble
 import com.rabitar.app.ui.components.DashedCard
 import com.rabitar.app.ui.components.EditorialBanner
 import com.rabitar.app.ui.components.InlineActionButton
+import com.rabitar.app.ui.components.ManualSkillsEditor
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.components.RabitarFilterChip
 import com.rabitar.app.ui.components.SegmentedPillBar
@@ -519,25 +520,10 @@ fun OnboardingFlowScreen(
                                                     .background(colors.surfaceVariant)
                                                     .padding(Spacing.md)
                                             ) {
-                                                FlowRow(
-                                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                                                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                                                ) {
-                                                    JobRepository.userProfile.skills.forEach { skill ->
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .clip(PillShape)
-                                                                .background(colors.surface)
-                                                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                                                        ) {
-                                                            Text(
-                                                                text = skill,
-                                                                style = MaterialTheme.typography.labelMedium,
-                                                                color = colors.onSurface
-                                                            )
-                                                        }
-                                                    }
-                                                }
+                                                ManualSkillsEditor(
+                                                    skills = JobRepository.userProfile.skills,
+                                                    onSkillsChange = { JobRepository.updateSkills(it) }
+                                                )
                                             }
                                         }
                                     }
@@ -597,7 +583,7 @@ fun OnboardingFlowScreen(
                 WhatAreYouLookingForSheet(
                     onDismiss = { showPreferencesSheet = false },
                     onSkip = onSkip,
-                    onContinue = { workType, openCities, currentCity, roles, gender, dob, pay, stipend, relocate ->
+                    onContinue = { workType, openCities, currentCity, roles, gender, dob, pay, stipend, relocate, manualSkills ->
                         JobRepository.userProfile = JobRepository.userProfile.copy(
                             workType = workType,
                             targetLocations = openCities,
@@ -609,7 +595,8 @@ fun OnboardingFlowScreen(
                             dateOfBirth = dob,
                             expectedAnnualPay = pay,
                             expectedMonthlyStipend = stipend,
-                            openToRelocate = relocate
+                            openToRelocate = relocate,
+                            skills = if (manualSkills.isNotEmpty()) manualSkills else JobRepository.userProfile.skills
                         )
                         JobRepository.syncProfileInBackground()
                         preferencesSaved = true
@@ -663,7 +650,8 @@ private fun WhatAreYouLookingForSheet(
         dob: String,
         expectedPay: String,
         expectedStipend: String,
-        relocate: String
+        relocate: String,
+        skills: List<String>
     ) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -703,6 +691,7 @@ private fun WhatAreYouLookingForSheet(
     var expectedPay by remember { mutableStateOf("") }
     var expectedStipend by remember { mutableStateOf("") }
     var relocateIndex by remember { mutableIntStateOf(-1) }
+    var manualSkills by remember { mutableStateOf(JobRepository.userProfile.skills) }
 
     val canContinue = workTypeIndex >= 0 &&
         openCities.isNotEmpty() &&
@@ -812,7 +801,8 @@ private fun WhatAreYouLookingForSheet(
                             dobText,
                             expectedPay,
                             expectedStipend,
-                            relocateOptions[relocateIndex]
+                            relocateOptions[relocateIndex],
+                            manualSkills
                         )
                     }
                 )
@@ -984,6 +974,17 @@ private fun WhatAreYouLookingForSheet(
                     onSelect = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         relocateIndex = it
+                    }
+                )
+            }
+
+            // 10. Manual skills editor
+            PreferenceSectionBlock(title = "Your skills (add or remove anytime)") {
+                ManualSkillsEditor(
+                    skills = manualSkills,
+                    onSkillsChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        manualSkills = it
                     }
                 )
             }

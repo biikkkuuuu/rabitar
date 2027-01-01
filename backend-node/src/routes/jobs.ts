@@ -41,8 +41,15 @@ router.get("/", requireAuth, async (req: AuthenticatedRequest, res, next) => {
     const userId = req.authUser!.userId;
     const region = typeof req.query.region === "string" ? req.query.region.trim() : "";
     const perk = typeof req.query.perk === "string" ? req.query.perk.trim() : "";
-    const queryText = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const jobType = typeof req.query.jobType === "string" ? req.query.jobType.trim() : "";
+    const rawSearch = typeof req.query.q === "string"
+      ? req.query.q
+      : typeof req.query.search === "string"
+        ? req.query.search
+        : "";
+    const queryText = rawSearch.trim();
     const workType = typeof req.query.workType === "string" ? req.query.workType.trim() : "";
+    const cvFormat = typeof req.query.cvFormat === "string" ? req.query.cvFormat.trim() : "";
     const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
     const offset = Math.max(Number(req.query.offset) || 0, 0);
 
@@ -57,34 +64,69 @@ router.get("/", requireAuth, async (req: AuthenticatedRequest, res, next) => {
     }
 
     const swipedIds = swipes.map((s) => s.jobId);
-    const filter: Record<string, unknown> = {
-      isActive: true,
-      ...(swipedIds.length > 0 ? { _id: { $nin: swipedIds } } : {})
-    };
+    const andClauses: Record<string, unknown>[] = [
+      { isActive: true },
+      ...(swipedIds.length > 0 ? [{ _id: { $nin: swipedIds } }] : [])
+    ];
 
     if (region && region.toLowerCase() !== "all") {
-      filter.region = new RegExp(`^${region.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+      andClauses.push({ region: new RegExp(`^${region.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") });
     }
-    if (perk) {
-      filter.globalPerk = new RegExp(perk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    if (perk && perk.toLowerCase() !== "all") {
+      const safePerk = perk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      andClauses.push({
+        $or: [
+          { globalPerk: new RegExp(safePerk, "i") },
+          ...(perk.toLowerCase().includes("visa")
+            ? [{ globalPerk: /visa/i }, { description: /visa\s*sponsor/i }]
+            : [])
+        ]
+      });
     }
-    if (workType && workType !== "Both") {
-      filter.workType = workType;
-    }
-    if (queryText) {
-      const safe = queryText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      filter.$or = [
-        { title: new RegExp(safe, "i") },
-        { company: new RegExp(safe, "i") },
-        { location: new RegExp(safe, "i") },
-        { skills: new RegExp(safe, "i") }
-      ];
+    if (cvFormat && cvFormat.toLowerCase() !== "all") {
+      andClauses.push({
+        countryFormat: new RegExp(`^${cvFormat.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
+      });
     }
 
-    // Fetch a generous pool of newest active unswiped jobs and score deterministically
+    const effectiveWorkType = workType && workType.toLowerCase() !== "all" ? workType : "";
+    if (effectiveWorkType && effectiveWorkType !== "Both") {
+      andClauses.push({ workType: effectiveWorkType });
+    }
+    if (jobType && jobType.toLowerCase() !== "all") {
+      const lowerType = jobType.toLowerCase();
+      if (lowerType.includes("intern")) {
+        andClauses.push({ workType: "Internships" });
+      } else if (lowerType.includes("full")) {
+        andClauses.push({ workType: "Full time" });
+      } else if (lowerType.includes("fellow")) {
+        andClauses.push({
+          $or: [{ title: /fellow/i }, { globalPerk: /fellow/i }, { description: /fellowship/i }]
+        });
+      }
+    }
+
+    if (queryText) {
+      const safe = queryText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      andClauses.push({
+        $or: [
+          { title: new RegExp(safe, "i") },
+          { company: new RegExp(safe, "i") },
+          { location: new RegExp(safe, "i") },
+          { skills: new RegExp(safe, "i") },
+          { roles: new RegExp(safe, "i") }
+        ]
+      });
+    }
+
+    const filter: Record<string, unknown> = andClauses.length === 1 ? andClauses[0] : { $and: andClauses };
+
+    // Stream/scan all matching active unswiped jobs (no 250-doc cap so older eligible roles are never dropped)
     const candidates = await JobModel.find(filter)
+      .select(
+        "title company location region workType roles skills salaryText description sources sourceUrl countryFormat globalPerk postedAt isActive"
+      )
       .sort({ postedAt: -1 })
-      .limit(250)
       .lean();
 
     const scored = candidates

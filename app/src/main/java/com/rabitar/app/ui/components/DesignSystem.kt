@@ -28,10 +28,13 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +52,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -1091,4 +1096,114 @@ fun PaginationFooter(
         onClick = onLoadMore,
         modifier = modifier
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ManualSkillsEditor(
+    skills: List<String>,
+    onSkillsChange: (List<String>) -> Unit,
+    modifier: Modifier = Modifier,
+    suggestedSkills: List<String> = listOf(
+        "Kotlin", "Java", "Python", "React", "Node.js",
+        "TypeScript", "SQL", "MongoDB", "Jetpack Compose", "Docker"
+    )
+) {
+    val colors = MaterialTheme.colorScheme
+    var skillInput by remember { mutableStateOf("") }
+
+    fun addSkill(raw: String) {
+        val parts = raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return
+        val existingLower = skills.map { it.lowercase() }.toSet()
+        val additions = parts.filter { it.lowercase() !in existingLower }
+        if (additions.isNotEmpty()) {
+            onSkillsChange(skills + additions)
+        }
+        skillInput = ""
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppTextField(
+                value = skillInput,
+                onValueChange = { skillInput = it },
+                label = "Add a skill",
+                placeholder = "e.g. Kotlin, React, SQL",
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { addSkill(skillInput) }
+                ),
+                modifier = Modifier.weight(1f)
+            )
+            InlineActionButton(
+                text = "Add",
+                onClick = { addSkill(skillInput) }
+            )
+        }
+
+        if (skills.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                skills.forEach { skill ->
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 36.dp)
+                            .clip(ButtonShape)
+                            .background(colors.primary)
+                            .clickable {
+                                onSkillsChange(skills.filterNot { it.equals(skill, ignoreCase = true) })
+                            }
+                            .padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = skill,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Remove $skill",
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        val remainingSuggestions = suggestedSkills.filter { s ->
+            skills.none { it.equals(s, ignoreCase = true) }
+        }
+        if (remainingSuggestions.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                remainingSuggestions.take(6).forEach { suggestion ->
+                    RabitarFilterChip(
+                        label = "+ $suggestion",
+                        selected = false,
+                        onClick = { addSkill(suggestion) }
+                    )
+                }
+            }
+        }
+    }
 }

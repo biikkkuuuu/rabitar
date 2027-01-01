@@ -1,0 +1,237 @@
+import { Router } from "express";
+import { Types } from "mongoose";
+import { z } from "zod";
+import { JobModel, UserModel, UserSwipeModel } from "../models/index.js";
+import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
+import { validateBody } from "../middleware/validate.js";
+import {
+  ingestAtsBoards,
+  ingestRemotiveFeed,
+  markStaleJobsInactive
+} from "../services/ingestion/ingestionService.js";
+import { scoreJobForUser } from "../services/jobScoring.js";
+
+const router = Router();
+
+const syncSchema = z.object({
+  provider: z.enum(["all", "ats", "remotive"]).optional().default("all"),
+  limitBoards: z.coerce.number().int().min(1).max(50).optional().default(8),
+  maxPerSource: z.coerce.number().int().min(1).max(100).optional().default(20)
+});
+
+const swipeSchema = z.object({
+  action: z.enum(["like", "skip"])
+});
+
+function inferLevelTag(title: string): string {
+  const lower = title.toLowerCase();
+  if (lower.includes("intern")) return "Internship";
+  if (/\b(senior|staff|principal|lead)\b/.test(lower)) return "Senior";
+  return "Fresher / 0-2 yr";
+}
+
+router.get("/", requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const userId = req.authUser!.userId;
+    const region = typeof req.query.region === "string" ? req.query.region.trim() : "";
+    const perk = typeof req.query.perk === "string" ? req.query.perk.trim() : "";
+    const queryText = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const workType = typeof req.query.workType === "string" ? req.query.workType.trim() : "";
+    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
+    const offset = Math.max(Number(req.query.offset) || 0, 0);
+
+    const [user, swipes] = await Promise.all([
+      UserModel.findById(userId),
+      UserSwipeModel.find({ userId }).select("jobId").lean()
+    ]);
+
+    if (!user) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    const swipedIds = swipes.map((s) => s.jobId);
+    const filter: Record<string, unknown> = {
+      isActive: true,
+      ...(swipedIds.length > 0 ? { _id: { $nin: swipedIds } } : {})
+    };
+
+    if (region && region.toLowerCase() !== "all") {
+      filter.region = new RegExp(`^${region.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+    }
+    if (perk) {
+      filter.globalPerk = new RegExp(perk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    }
+    if (workType && workType !== "Both") {
+      filter.workType = workType;
+    }
+    if (queryText) {
+      const safe = queryText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { title: new RegExp(safe, "i") },
+        { company: new RegExp(safe, "i") },
+        { location: new RegExp(safe, "i") },
+        { skills: new RegExp(safe, "i") }
+      ];
+    }
+
+    // Fetch a generous pool of newest active unswiped jobs and score deterministically
+    const candidates = await JobModel.find(filter)
+      .sort({ postedAt: -1 })
+      .limit(250)
+      .lean();
+
+    const scored = candidates
+      .map((job) => {
+        const result = scoreJobForUser(user, job);
+        return { job, scoreResult: result };
+      })
+      .sort((a, b) => {
+        if (a.scoreResult.eligible !== b.scoreResult.eligible) {
+          return a.scoreResult.eligible ? -1 : 1;
+        }
+        return b.scoreResult.score - a.scoreResult.score;
+      });
+
+    const eligibleOnly = scored.filter((entry) => entry.scoreResult.eligible);
+    const rankedPool = eligibleOnly.length > 0 ? eligibleOnly : scored;
+    const page = rankedPool.slice(offset, offset + limit);
+
+    const items = page.map(({ job, scoreResult }) => ({
+      id: String(job._id),
+      title: job.title,
+      company: job.company,
+      level: inferLevelTag(job.title),
+      type: job.workType === "Internships" ? "Internship" : "Full-time",
+      location: job.location,
+      regionTag: job.region,
+      globalPerk: job.globalPerk,
+      countryFormat: job.countryFormat,
+      salary: job.salaryText || "Not disclosed",
+      source: job.sources[0] || "Direct ATS",
+      sources: job.sources,
+      sourceUrl: job.sourceUrl,
+      skills: job.skills,
+      roles: job.roles,
+      matchReason: scoreResult.matchPitch,
+      matchScore: scoreResult.score,
+      fitBand: scoreResult.fitBand,
+      eligible: scoreResult.eligible,
+      matchedSkills: scoreResult.matchedSkills,
+      missingSkills: scoreResult.missingSkills,
+      isHiddenJob: job.sources.some((s) => s === "Greenhouse" || s === "Lever" || s === "Ashby"),
+      isFeatured: scoreResult.score >= 85,
+      isSaved: false,
+      totalQuestions: 7
+    }));
+
+    res.json({
+      items,
+      totalJobs: rankedPool.length,
+      offset,
+      limit
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post(
+  "/sync",
+  requireAuth,
+  validateBody(syncSchema),
+  async (req, res, next) => {
+    try {
+      const { provider, limitBoards, maxPerSource } = req.body as z.infer<typeof syncSchema>;
+
+      let boardsPolled = 0;
+      let fetchedCount = 0;
+      let insertedCount = 0;
+      let mergedCount = 0;
+      let skippedCount = 0;
+      const errors: string[] = [];
+
+      if (provider === "all" || provider === "ats") {
+        const ats = await ingestAtsBoards({
+          limitBoards,
+          maxJobsPerBoard: maxPerSource
+        });
+        boardsPolled += ats.boardsPolled;
+        fetchedCount += ats.fetchedCount;
+        insertedCount += ats.insertedCount;
+        mergedCount += ats.mergedCount;
+        skippedCount += ats.skippedCount;
+        errors.push(...ats.errors);
+      }
+
+      if (provider === "all" || provider === "remotive") {
+        const remotive = await ingestRemotiveFeed(maxPerSource);
+        boardsPolled += remotive.boardsPolled;
+        fetchedCount += remotive.fetchedCount;
+        insertedCount += remotive.insertedCount;
+        mergedCount += remotive.mergedCount;
+        skippedCount += remotive.skippedCount;
+        errors.push(...remotive.errors);
+      }
+
+      const deactivatedStale = await markStaleJobsInactive(30);
+      const totalJobs = await JobModel.countDocuments({ isActive: true });
+
+      res.json({
+        status: "ok",
+        boardsPolled,
+        fetchedCount,
+        insertedCount,
+        mergedCount,
+        skippedCount,
+        deactivatedStale,
+        totalJobs,
+        errors
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  "/:id/swipe",
+  requireAuth,
+  validateBody(swipeSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const rawId = req.params.id;
+      const jobIdStr = Array.isArray(rawId) ? rawId[0] : rawId;
+      if (!Types.ObjectId.isValid(jobIdStr)) {
+        res.status(400).json({ error: "Invalid job id" });
+        return;
+      }
+
+      const job = await JobModel.findById(jobIdStr).select("_id title company");
+      if (!job) {
+        res.status(404).json({ error: "Job not found" });
+        return;
+      }
+
+      const { action } = req.body as z.infer<typeof swipeSchema>;
+      const userId = req.authUser!.userId;
+
+      const swipe = await UserSwipeModel.findOneAndUpdate(
+        { userId, jobId: job._id },
+        { $set: { action, swipedAt: new Date() } },
+        { upsert: true, new: true }
+      );
+
+      res.json({
+        status: "ok",
+        jobId: String(job._id),
+        action: swipe.action,
+        swipedAt: swipe.swipedAt
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+export default router;

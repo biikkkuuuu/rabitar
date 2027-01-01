@@ -6,6 +6,7 @@ import { getDatabaseStatus } from "./config/database.js";
 import { env } from "./config/env.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
 import authRouter from "./routes/auth.js";
+import jobsRouter from "./routes/jobs.js";
 import profileRouter from "./routes/profile.js";
 import resumesRouter from "./routes/resumes.js";
 
@@ -36,6 +37,7 @@ export function createApp() {
   });
 
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/jobs", jobsRouter);
   app.use("/api/v1/profile", profileRouter);
   app.use("/api/v1/resumes", resumesRouter);
 

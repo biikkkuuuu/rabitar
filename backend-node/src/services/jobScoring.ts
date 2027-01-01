@@ -1,4 +1,3 @@
-import type { IJob, IUser } from "../models/index.js";
 import {
   foldLabel,
   isPastDeadline,
@@ -11,6 +10,32 @@ import {
  * Combines career-ops-hq/career-ops eligibility/compensation checks (MIT)
  * and ai-job-search-dev/ai-job-search 04-job-evaluation.md weights & fit bands (MIT).
  */
+
+export interface ScoreableUser {
+  role?: string;
+  field?: string;
+  stage?: string;
+  location?: string;
+  workType?: string;
+  openCities?: string[];
+  targetRoles?: string[];
+  openToRelocate?: string;
+  skills?: string[];
+}
+
+export interface ScoreableJob {
+  title?: string;
+  company?: string;
+  location?: string;
+  workType?: string;
+  roles?: string[];
+  skills?: string[];
+  salaryText?: string;
+  description?: string;
+  postedAt?: Date | string;
+  isActive?: boolean;
+  deadline?: string;
+}
 
 export type FitBand = "Strong Fit" | "Good Fit" | "Moderate Fit" | "Weak Fit" | "Poor Fit";
 
@@ -59,7 +84,7 @@ function evaluateTechnicalScore(
         );
 
   if (targetSkills.length === 0) {
-    return { score: 58, matched: [], missing: [] };
+    return { score: 32, matched: [], missing: [] };
   }
 
   const matched: string[] = [];
@@ -76,12 +101,12 @@ function evaluateTechnicalScore(
     }
   }
 
-  const ratio = matched.length / targetSkills.length;
-  const score = Math.round(25 + ratio * 75);
+  const ratio = matched.length / Math.max(targetSkills.length, Math.min(userSet.size, 4));
+  const score = Math.round(20 + ratio * 80);
   return { score: Math.min(100, score), matched, missing };
 }
 
-function evaluateExperienceScore(user: Partial<IUser>, job: Partial<IJob>): number {
+function evaluateExperienceScore(user: ScoreableUser, job: ScoreableJob): number {
   const titleFold = foldLabel(job.title ?? "");
   const stageFold = foldLabel(user.stage ?? "");
 
@@ -106,8 +131,8 @@ function evaluateExperienceScore(user: Partial<IUser>, job: Partial<IJob>): numb
 }
 
 function evaluateLogisticsAndRoles(
-  user: Partial<IUser>,
-  job: Partial<IJob>
+  user: ScoreableUser,
+  job: ScoreableJob
 ): { score: number; eligible: boolean; gateReasons: string[] } {
   const gateReasons: string[] = [];
   const text = `${job.title ?? ""}\n${job.description ?? ""}`;
@@ -150,6 +175,10 @@ function evaluateLogisticsAndRoles(
         ur.split(" ").some((kw) => kw.length > 3 && titleFold.includes(kw))
     );
 
+  if (userRoles.length > 0 && !roleMatches) {
+    gateReasons.push(`Role (${jobRoles[0] ?? "Other"}) outside target roles`);
+  }
+
   // Basic pay floor sanity check
   let payBonus = 10;
   if (job.salaryText) {
@@ -157,7 +186,7 @@ function evaluateLogisticsAndRoles(
     if (parsedPay.max && parsedPay.max > 0) payBonus = 15;
   }
 
-  const baseLogistics = (cityMatched ? 55 : 20) + (roleMatches ? 30 : 10) + payBonus;
+  const baseLogistics = (cityMatched ? 48 : 15) + (roleMatches ? 38 : 0) + payBonus;
   const eligible = gateReasons.length === 0;
   return {
     score: Math.min(100, baseLogistics),
@@ -167,8 +196,8 @@ function evaluateLogisticsAndRoles(
 }
 
 export function scoreJobForUser(
-  user: Partial<IUser>,
-  job: Partial<IJob> & { deadline?: string },
+  user: ScoreableUser,
+  job: ScoreableJob,
   now: Date = new Date()
 ): JobScoreResult {
   const gateReasons: string[] = [];

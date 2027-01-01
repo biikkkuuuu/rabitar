@@ -8,3 +8,4 @@ export {
   type IDiscoveredContact
 } from "./CompanyContact.js";
 export { AtsSourceModel, type IAtsSource } from "./AtsSource.js";
+export { UserSwipeModel, type IUserSwipe } from "./UserSwipe.js";

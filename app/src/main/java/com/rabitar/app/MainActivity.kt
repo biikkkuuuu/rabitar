@@ -82,14 +82,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val isDark = JobRepository.isDarkMode
-            DisposableEffect(isDark) {
+            val mainViewModel = remember { MainViewModel(RabitarApp.instance.networkMonitor) }
+            val isOnline by mainViewModel.isOnline.collectAsState()
+            var isRefreshing by remember { mutableStateOf(false) }
+            val scope = rememberCoroutineScope()
+            var entryStage by remember { mutableStateOf(EntryStage.Splash) }
+
+            val useDarkSystemBars = isDark || entryStage == EntryStage.Welcome || entryStage == EntryStage.SignUp
+            DisposableEffect(useDarkSystemBars) {
                 enableEdgeToEdge(
-                    statusBarStyle = if (isDark) {
+                    statusBarStyle = if (useDarkSystemBars) {
                         SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                     } else {
                         SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                     },
-                    navigationBarStyle = if (isDark) {
+                    navigationBarStyle = if (useDarkSystemBars) {
                         SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                     } else {
                         SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -98,11 +105,6 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             RabitarTheme(darkTheme = isDark) {
-                val mainViewModel = remember { MainViewModel(RabitarApp.instance.networkMonitor) }
-                val isOnline by mainViewModel.isOnline.collectAsState()
-                var isRefreshing by remember { mutableStateOf(false) }
-                val scope = rememberCoroutineScope()
-
                 fun handleRefresh() {
                     if (isRefreshing) return
                     scope.launch {
@@ -119,7 +121,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                var entryStage by remember { mutableStateOf(EntryStage.Splash) }
                 var currentTab by remember { mutableStateOf(RabitarTab.Home) }
                 var activeSheetJob by remember { mutableStateOf<Job?>(null) }
                 var showBatchSheet by remember { mutableStateOf(false) }

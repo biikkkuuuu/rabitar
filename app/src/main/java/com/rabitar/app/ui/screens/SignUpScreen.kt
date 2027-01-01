@@ -208,33 +208,24 @@ fun SignUpScreen(
                             .fillMaxSize()
                             .background(LoginBg)
                     ) {
-                        // Top ~65% static 3-column x 4-row staggered showcase grid matching Hopin reference
+                        // Top ~63% static 3-column x 4-row staggered showcase grid with smooth bottom scrim
                         StaggeredShowcaseGrid(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.65f)
+                                .fillMaxHeight(0.63f)
                                 .align(Alignment.TopCenter)
                                 .clipToBounds()
                         )
 
-                        // Bottom smooth vertical dark gradient scrim fading smoothly over lower Row 4 above Rabitar mark
+                        // Bottom auth section sitting cleanly below the gradual 150.dp showcase fade
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .align(Alignment.BottomCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to Color.Transparent,
-                                            0.06f to LoginBg.copy(alpha = 0.72f),
-                                            0.11f to LoginBg,
-                                            1.0f to LoginBg
-                                        )
-                                    )
-                                )
+                                .background(LoginBg)
                                 .navigationBarsPadding()
                                 .padding(horizontal = 22.dp)
-                                .padding(top = 40.dp, bottom = 10.dp),
+                                .padding(top = 12.dp, bottom = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             // Small Rabitar icon + wordmark
@@ -551,7 +542,7 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .statusBarsPadding()
-                .padding(horizontal = 26.dp),
+                .padding(horizontal = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Column 1 (4 explicit tiles)
@@ -626,6 +617,24 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                 )
             }
         }
+
+        // Smooth gradual 150.dp bottom fade so Row 4 (Swiggy, Apple, Office 3) dims gracefully without any harsh cliff
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to Color.Transparent,
+                            0.35f to LoginBg.copy(alpha = 0.42f),
+                            0.72f to LoginBg.copy(alpha = 0.88f),
+                            1.0f to LoginBg
+                        )
+                    )
+                )
+        )
     }
 }
 

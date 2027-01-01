@@ -1,60 +1,51 @@
-# Rabitar Design System (`DESIGN.md`)
+# Rabitar Design System & Global Navigation Rules (`DESIGN.md`)
 
-> Warm-dark, editorial, handcrafted monochrome aesthetic (Hopin-inspired). Zero generic AI artifacts.
+> Warm-dark, editorial, handcrafted monochrome aesthetic (Hopin-inspired). Locked for ALL future updates and features.
 
 ---
 
-## 1. Color Tokens
+## 1. Strict Theme & Color Tokens (Reuse `Theme.kt` & `Type.kt` Everywhere)
 
+Never hardcode random colors, blue/purple Material defaults, or inconsistent fonts. Always pull from `Theme.kt` / `Type.kt`.
+
+### Warm Dark Mode Tokens (Primary)
 | Token | Hex | Usage |
 | :--- | :--- | :--- |
 | **Background** | `#141414` | Primary warm charcoal canvas (never pure `#000000`) |
-| **Card Surface** | `#1E1E1E` | Cards, AI chat bubbles, sheets (with `1.dp` `#2E2E2E` border) |
-| **Card Border / Divider** | `#2E2E2E` | Subtle hairline borders and segmented containers |
-| **Elevated Surface** | `#262626` | Nested items, tags, chips, tonal buttons |
-| **Primary Accent** | `#F2F2ED` | Active pills, primary CTAs, user chat bubble (text: `#141414`) |
+| **Card / Surface** | `#1E1E1E` | Borderless tonal grouped cards, AI chat bubbles, bottom bars |
+| **Elevated / Track Fill** | `#262626` | Segmented tracks, tags, chips, tonal buttons, icon containers |
+| **Primary Accent / Active Pill** | `#F2F2ED` | Active pills, primary CTAs, user chat bubble (text: `#141414`) |
 | **Text Primary** | `#F5F5F0` | Headlines, card titles, primary copy |
-| **Text Secondary** | `#9A9A95` | Subtitles, metadata (`Company · City`), timestamps |
-| **Text Muted** | `#6E6E6A` | Placeholders, disabled labels, subtle hints |
-| **Success Indicator** | `#34C759` | Tiny status checkmarks ONLY (never for full toggle switches) |
+| **Text Secondary** | `#9A9A95` | Subtitles, row labels, metadata (`Company · City`), timestamps |
+| **Hairline / Divider** | `#2A2A2A` | Subtle `0.5.dp` dividers inside grouped cards |
+| **Success Indicator** | `#34C759` | Tiny status dots/checkmarks ONLY (never for full toggles) |
 
-### Strict Negative Constraints
-- **NEVER** use bright green/blue toggles, purple/indigo gradients, heavy drop shadows, pure `#000000` backgrounds, nested card clutter, emojis as icons, or blank flat gray banner strips.
-- Toggles in modals/settings must use monochrome tokens (`#F2F2ED` active track / `#141414` thumb).
-
----
-
-## 2. Spacing, Geometry & Edge-to-Edge
-
-- **Grid:** Strict `4.dp / 8.dp` grid
-- **Screen Padding:** `16.dp` horizontal
-- **Section Gap:** `20.dp`
-- **Card Radius:** `20.dp` (`CardShape`)
-- **Pill Radius:** `999.dp` (`PillShape`)
-- **Touch Targets:** Minimum `48.dp` on all interactive buttons, chips, and icon controls
-- **Navigation Back Arrows:** Borderless `48.dp` `IconButton` (no circular pill fill behind back arrows)
-- **Edge-to-Edge:** Proper `WindowInsets`, `imePadding()`, `navigationBarsPadding()`, and a soft bottom gradient scrim + bottom `contentPadding` behind floating bottom navigation and chat input bars so scrolled content never clips harshly.
+### Warm Light Mode Tokens
+- Background: `#F6F5F0` | Grouped Card: `#ECECE7` (borderless) | Track/Input: `#E3E3DC` | Active Tab: `#FFFFFF` | Hairline: `#E0E0DA` | Icon Box: `#DFDFD9` | Primary Text: `#1A1A18` | Secondary: `#7A7A75` | Accent Button/Chip: `#1C1C1A` (`#FFFFFF` text) | Destructive: `#F5E6E6` box + `#C63D3D` ink.
 
 ---
 
-## 3. Motion & Haptics Rules
+## 2. Shared Component Rules (Reuse First)
 
-- **Swipe Deck:** Spring-based horizontal drag (`spring(stiffness = Spring.StiffnessMediumLow)`) with subtle peek of the next card on the right (`PaddingValues(end = 24.dp)`).
-- **State Transitions:** Wrap chat messages, resume skill expansion, and button label swaps (`Auto apply` → `Filling` with spinner) in `AnimatedContent` or `AnimatedVisibility(fadeIn() + expandVertically())`.
-- **Typing Dots:** Infinite 3-dot staggered alpha/scale pulse (`0.3f` to `1.0f`, `600ms`).
-- **Skeleton Shimmer:** Smooth horizontal linear gradient sweep (`#262626` → `#333333` → `#262626`).
-- **Haptics:**
-  - `HapticFeedbackType.TextHandleMove` on chip selection.
-  - `HapticFeedbackType.LongPress` on card swipe and primary CTA tap.
+Before creating any new button, toggle, card, row, or top bar, check and reuse our existing shared components in `ui/components/`:
+- **Borderless Tonal Cards**: Rounded `18.dp`–`20.dp` `#1E1E1E` / `#ECECE7` containers with zero outer borders and `0.5.dp` `#2A2A2A` / `#E0E0DA` internal hairline dividers.
+- **Flat Segmented Controls**: Borderless track (`#262626` dark / `#E4E4DD` light, `12.dp` radius) and crisp active segment (`#3A3A3A` dark / `#FFFFFF` light, `10.dp` radius, zero border).
+- **Compact Monochrome Pill Toggles**: `44.dp x 26.dp` sleek pill toggles with NO thick borders and NO bright green/blue tracks (`#F2F2ED` active track / `#141414` thumb in dark mode).
+- **Thin Outline Icon Containers**: Single thin outline icon style (`18.dp`–`20.dp`) inside soft `36.dp` rounded-square boxes (`10.dp` corner radius, `#262626` dark / `#DFDFD9` light).
+- **Typography**: Geometric sans-serif (`Plus Jakarta Sans` in `Type.kt`): `26.sp` `SemiBold` tab titles, `19.sp` `Medium` sub-page top bar titles, `15.sp` `Medium` row values, `13.sp` `Normal` muted labels, `11.sp` `Medium` uppercase section headers.
+- **Minimum Touch Targets**: `48.dp` minimum on all interactive controls, with proper `WindowInsets`, `imePadding()`, and `navigationBarsPadding()`.
 
 ---
 
-## 4. Component & Screen Specs
+## 3. Pages Only — No Popups / Dialogs / Modals
 
-1. **Login Screen:** Top 60% 3-column staggered vertical grid of `20.dp` rounded-square monochrome tiles; bottom 40% overlaid with smooth dark gradient scrim, brand mark, bold 2-line headline, full-width `#F2F2ED` `"Continue with Google"` pill, `#262626` `"Continue with WhatsApp"` pill, and muted `"Sign in with email"` link.
-2. **Home Screen & Hero Job Card:** Distinct `Filters (N)` tonal button with filter icon + single active `#F2F2ED` category chip + horizontal edge fade on chip row. Hero card: `120.dp` banner photo (translucent flag top-right) → `48.dp` rounded-square company logo overlapping bottom-left with `2.dp` `#1E1E1E` border → `18.sp` bold title + muted `Company · City` → compact tag pills → 2-line match pitch → equal-height action row (`Auto apply`, `Show link`, `Referral`). Footer: `"1 of N · M more in this batch"` & `"See all N >"`.
-3. **Conversational Chat & Resume Card:** Left AI bubble (`#1E1E1E`, `4.dp` bottom-left, `18.dp` others); right User bubble (`#F2F2ED`, `#141414` text, `4.dp` bottom-right). Resume card expands dashed-border `FlowRow` skill pills smoothly after parsing.
-4. **Selection / Preferences Sheet:** `FlowRow` multi-select chips (`#1E1E1E` + `1.dp` `#2E2E2E` unselected; `#F2F2ED` selected) + sticky bottom `"Continue"` CTA disabled until required selections are made.
-5. **Applications & Referrals:** Compact full-bleed muted architectural/office banner with dark bottom scrim + floating top-left status pill (`Needs you` / `✓ All caught up`), `#1E1E1E` segmented pill tabs (`#2E2E2E` active), crisp 2-line empty states.
-6. **AI Referral / Auto-Apply Sheet:** Animated progress header, exact-shape skeleton shimmers, typewriter streaming note, CTA disabled until generation finishes.
-7. **Profile & Rabitar Chat Modal:** Compact header card (avatar/initials, name, role badge, edit), aligned 2×2 stats grid, clean outline icons in Preferences, monochrome toggles, eye icon on Gemini API key input.
+- Whenever adding any new feature, setting, detail view, form, or edit flow, **ALWAYS** build it as a dedicated full-screen route inside `NavHost` with a clean top bar, left back arrow (`←` calling `navController.popBackStack()`), and NO floating bottom navigation bar.
+- **DO NOT** use `AlertDialog`, `ModalBottomSheet`, or floating centered popup cards unless explicitly requested.
+- Use smooth horizontal slide transitions (`slideInHorizontally` / `slideOutHorizontally`).
+
+---
+
+## 4. Strict Negative Constraints
+
+- No bright green/blue Material switches, purple/indigo gradients, pure `#000000` backgrounds, heavy card borders, nested card clutter, emojis as icons, or user-facing API key inputs.
+- Never duplicate UI primitives that already exist in `ui/components/`.

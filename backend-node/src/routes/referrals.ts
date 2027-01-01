@@ -11,6 +11,7 @@ import {
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { generateGeminiText } from "../services/geminiClient.js";
+import { sendGmailEmail } from "../services/gmailService.js";
 import {
   buildOutreachDrafterPrompt,
   generateDeterministicFallbackOutreach,
@@ -63,12 +64,18 @@ function serializeReferral(ref: IReferral) {
     contactTitle: ref.contactTitle,
     contactEmail: ref.contactEmail,
     linkedinUrl: ref.linkedinUrl,
+    contactSource: ref.contactSource,
+    contactConfidence: ref.contactConfidence,
+    verificationStatus: ref.verificationStatus,
+    warning: ref.warning,
     persona: ref.persona,
     recipientHint: ref.recipientHint,
     messagesByPersona: ref.messagesByPersona,
     subject: ref.subject,
     messageBody: ref.messageBody,
     status: ref.status,
+    deliveryMode: ref.deliveryMode,
+    gmailMessageId: ref.gmailMessageId,
     isSent: ref.isSent,
     sentAt: ref.sentAt?.toISOString() ?? null,
     createdAt: ref.createdAt.toISOString()
@@ -156,17 +163,21 @@ outreachRouter.post(
 
       const recipientHint = primaryContact
         ? `${primaryContact.name} · ${primaryContact.title} (${primaryContact.email})`
-        : `${company} Talent Team`;
+        : discovery.warning || `No verified contact found at ${company} yet`;
 
       const referral = await ReferralModel.create({
         userId,
         jobId: jobDoc?._id,
         company,
         role,
-        contactName: primaryContact?.name || `${company} Recruiter`,
-        contactTitle: primaryContact?.title || "Recruiter",
+        contactName: primaryContact?.name || "",
+        contactTitle: primaryContact?.title || "",
         contactEmail: primaryContact?.email || "",
         linkedinUrl: primaryContact?.linkedinUrl || "",
+        contactSource: primaryContact?.source ?? "none",
+        contactConfidence: primaryContact?.confidence ?? "None",
+        verificationStatus: primaryContact?.verificationStatus ?? "unverified",
+        warning: discovery.warning ?? "",
         persona: "Recruiter",
         recipientHint,
         messagesByPersona,
@@ -239,7 +250,10 @@ referralsRouter.post(
 
       const body = req.body as z.infer<typeof sendReferralSchema>;
       const userId = req.authUser!.userId;
-      const referral = await ReferralModel.findOne({ _id: referralId, userId });
+      const [referral, user] = await Promise.all([
+        ReferralModel.findOne({ _id: referralId, userId }),
+        UserModel.findById(userId)
+      ]);
       if (!referral) {
         res.status(404).json({ error: "Referral draft not found" });
         return;
@@ -253,12 +267,26 @@ referralsRouter.post(
         referral.messageBody = referral.messagesByPersona[body.persona];
       }
 
+      const gmailResult = user
+        ? await sendGmailEmail({
+            user,
+            to: referral.contactEmail,
+            subject: referral.subject || `Referral request: ${referral.role} at ${referral.company}`,
+            body: referral.messageBody
+          })
+        : { sentViaGmail: false, mode: "dry_run_draft" as const, reason: "User not found" };
+
+      referral.deliveryMode = gmailResult.mode;
+      referral.gmailMessageId = gmailResult.messageId ?? "";
       referral.status = "Sent";
       referral.isSent = true;
       referral.sentAt = new Date();
       const updated = await referral.save();
 
-      res.json(serializeReferral(updated));
+      res.json({
+        ...serializeReferral(updated),
+        gmailDispatchReason: gmailResult.reason ?? null
+      });
     } catch (err) {
       next(err);
     }

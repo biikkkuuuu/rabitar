@@ -48,7 +48,10 @@ data class ReferralDraft(
     val role: String,
     val recipientHint: String,
     val messagesByPersona: Map<OutreachPersona, String>,
-    val isSent: Boolean = false
+    val isSent: Boolean = false,
+    val contactSource: String = "",
+    val contactConfidence: String = "",
+    val warning: String = ""
 )
 
 data class ResumeVersion(

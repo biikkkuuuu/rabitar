@@ -5,6 +5,7 @@ import { ApplicationModel, JobModel, UserModel, type IApplication } from "../mod
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { generateGeminiText } from "../services/geminiClient.js";
+import { sendGmailEmail } from "../services/gmailService.js";
 import { scoreJobForUser } from "../services/jobScoring.js";
 import {
   buildApplicationReviewerPrompt,
@@ -28,6 +29,7 @@ const patchApplicationSchema = z
     stage: z.enum(VALID_STAGES).optional(),
     emailSubject: z.string().trim().max(240).optional(),
     emailDraft: z.string().trim().max(5000).optional(),
+    recipientEmail: z.string().trim().email().max(160).optional(),
     sentVia: z.enum(["gmail", "external_form", "manual"]).optional()
   })
   .refine(
@@ -35,6 +37,7 @@ const patchApplicationSchema = z
       val.stage !== undefined ||
       val.emailSubject !== undefined ||
       val.emailDraft !== undefined ||
+      val.recipientEmail !== undefined ||
       val.sentVia !== undefined,
     { message: "At least one field must be updated" }
   );
@@ -326,9 +329,31 @@ router.patch(
         UserModel.findById(userId).lean(),
         JobModel.findById(updated.jobId).lean()
       ]);
+
+      let deliveryMode: "gmail_api" | "dry_run_draft" = "dry_run_draft";
+      let gmailMessageId = "";
+      let gmailDispatchReason: string | null = null;
+
+      if (body.stage === "Applied" && updated.sentVia === "gmail" && user) {
+        const gmailRes = await sendGmailEmail({
+          user,
+          to: body.recipientEmail || "",
+          subject: updated.emailSubject || `Application for ${updated.role}`,
+          body: updated.emailDraft
+        });
+        deliveryMode = gmailRes.mode;
+        gmailMessageId = gmailRes.messageId ?? "";
+        gmailDispatchReason = gmailRes.reason ?? null;
+      }
+
       const matchScore = user && job ? scoreJobForUser(user, job).score : 78;
 
-      res.json(serializeApplication(updated, job ?? undefined, matchScore));
+      res.json({
+        ...serializeApplication(updated, job ?? undefined, matchScore),
+        deliveryMode,
+        gmailMessageId,
+        gmailDispatchReason
+      });
     } catch (err) {
       next(err);
     }

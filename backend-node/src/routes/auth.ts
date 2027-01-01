@@ -3,9 +3,10 @@ import { OAuth2Client } from "google-auth-library";
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { UserModel, type IUser } from "../models/index.js";
-import { signUserToken } from "../middleware/auth.js";
+import { requireAuth, signUserToken, type AuthenticatedRequest } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
 import { validateBody } from "../middleware/validate.js";
+import { exchangeGmailAuthCode } from "../services/gmailService.js";
 
 const router = Router();
 const googleClient = new OAuth2Client(env.GOOGLE_CLIENT_ID || undefined);
@@ -116,5 +117,72 @@ router.post(
     }
   }
 );
+
+const gmailConnectSchema = z
+  .object({
+    authCode: z.string().trim().min(4).optional(),
+    refreshToken: z.string().trim().min(10).optional(),
+    gmailEmail: z.string().trim().email().optional()
+  })
+  .refine((v) => Boolean(v.authCode || v.refreshToken), {
+    message: "Provide 'authCode' from Google OAuth (gmail.send scope)"
+  });
+
+router.post(
+  "/gmail/connect",
+  requireAuth,
+  validateBody(gmailConnectSchema),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const body = req.body as z.infer<typeof gmailConnectSchema>;
+      const userId = req.authUser!.userId;
+
+      let refreshToken = "";
+      if (body.authCode) {
+        const exchanged = await exchangeGmailAuthCode(body.authCode);
+        refreshToken = exchanged.refreshToken;
+      } else if (body.refreshToken && !env.isProduction) {
+        refreshToken = body.refreshToken;
+      } else {
+        res.status(400).json({ error: "authCode is required in production" });
+        return;
+      }
+
+      const updated = await UserModel.findByIdAndUpdate(
+        userId,
+        {
+          $set: {
+            isGmailConnected: true,
+            gmailRefreshToken: refreshToken,
+            ...(body.gmailEmail ? { gmailEmail: body.gmailEmail.toLowerCase() } : {})
+          }
+        },
+        { new: true }
+      );
+      if (!updated) {
+        res.status(404).json({ error: "User not found" });
+        return;
+      }
+
+      res.json({
+        isGmailConnected: true,
+        gmailEmail: updated.gmailEmail || updated.email
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post("/gmail/disconnect", requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    await UserModel.findByIdAndUpdate(req.authUser!.userId, {
+      $set: { isGmailConnected: false, gmailRefreshToken: "" }
+    });
+    res.json({ isGmailConnected: false });
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;

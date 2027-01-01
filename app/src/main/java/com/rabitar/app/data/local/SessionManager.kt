@@ -277,7 +277,10 @@ class SessionManager(
                             role = obj.optString("role", ""),
                             recipientHint = obj.optString("recipientHint", ""),
                             messagesByPersona = messages,
-                            isSent = obj.optBoolean("isSent", false)
+                            isSent = obj.optBoolean("isSent", false),
+                            contactSource = obj.optString("contactSource", ""),
+                            contactConfidence = obj.optString("contactConfidence", ""),
+                            warning = obj.optString("warning", "")
                         )
                     )
                 }
@@ -298,6 +301,9 @@ class SessionManager(
                             put("role", draft.role)
                             put("recipientHint", draft.recipientHint)
                             put("isSent", draft.isSent)
+                            put("contactSource", draft.contactSource)
+                            put("contactConfidence", draft.contactConfidence)
+                            put("warning", draft.warning)
                             put("messagesByPersona", messagesObj)
                         }
                     )

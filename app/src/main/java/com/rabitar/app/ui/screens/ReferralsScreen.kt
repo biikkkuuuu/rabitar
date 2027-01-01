@@ -182,6 +182,20 @@ fun ReferralsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(draft.company, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
                             Text(draft.role, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            val sourceBadge = when (draft.contactSource.lowercase()) {
+                                "apollo" -> "Verified · Apollo (${draft.contactConfidence.ifBlank { "High" }})"
+                                "hunter" -> "Verified · Hunter (${draft.contactConfidence.ifBlank { "Medium" }})"
+                                "pattern_fallback" -> "Unverified template (${draft.contactConfidence.ifBlank { "Low" }})"
+                                "none" -> "No verified contact yet"
+                                else -> ""
+                            }
+                            if (sourceBadge.isNotEmpty()) {
+                                Text(
+                                    text = sourceBadge,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
                         }
                         Box(
                             modifier = Modifier
@@ -216,6 +230,14 @@ fun ReferralsScreen(
                         Text(
                             text = msg,
                             style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+
+                    if (draft.warning.isNotBlank()) {
+                        Text(
+                            text = draft.warning,
+                            style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
                         )
                     }

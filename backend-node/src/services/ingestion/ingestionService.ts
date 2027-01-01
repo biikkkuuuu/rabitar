@@ -1,4 +1,6 @@
+import { env } from "../../config/env.js";
 import { AtsSourceModel, JobModel } from "../../models/index.js";
+import { upsertCuratedAtsSources } from "../../seeds/atsSources.js";
 import {
   computeCanonicalJobKey,
   inferRegionFromLocation,
@@ -8,8 +10,12 @@ import {
 } from "../../utils/jobNormalizer.js";
 import { guardUntrustedJobPosting } from "../../utils/postingGuard.js";
 import {
+  INDIA_ROLE_CITY_BUCKETS,
+  fetchAdzunaIndiaJobs,
+  fetchArbeitnowJobs,
   fetchAshbyBoard,
   fetchGreenhouseBoard,
+  fetchJSearchJobs,
   fetchLeverBoard,
   fetchRemotiveJobs,
   type RawFetchedJob
@@ -160,7 +166,8 @@ export async function ingestAtsBoards(options: {
   limitBoards?: number;
   maxJobsPerBoard?: number;
 } = {}): Promise<IngestionStats> {
-  const limitBoards = Math.min(Math.max(options.limitBoards ?? 10, 1), 50);
+  await upsertCuratedAtsSources();
+  const limitBoards = Math.min(Math.max(options.limitBoards ?? 10, 1), 150);
   const maxJobsPerBoard = Math.min(Math.max(options.maxJobsPerBoard ?? 25, 1), 100);
 
   // Pick oldest-polled active boards first (staggered rotation)
@@ -177,8 +184,8 @@ export async function ingestAtsBoards(options: {
     errors: []
   };
 
-  // Controlled concurrency (4 boards at a time)
-  const concurrency = 4;
+  // Controlled concurrency (6 boards at a time)
+  const concurrency = 6;
   for (let i = 0; i < boards.length; i += concurrency) {
     const chunk = boards.slice(i, i + concurrency);
     await Promise.all(
@@ -250,6 +257,110 @@ export async function ingestRemotiveFeed(maxJobs = 40): Promise<IngestionStats> 
   }
 
   return stats;
+}
+
+export async function ingestArbeitnowFeed(maxJobs = 60): Promise<IngestionStats> {
+  const stats: IngestionStats = {
+    boardsPolled: 1,
+    fetchedCount: 0,
+    insertedCount: 0,
+    mergedCount: 0,
+    skippedCount: 0,
+    errors: []
+  };
+
+  try {
+    const rawJobs = await fetchArbeitnowJobs(maxJobs);
+    stats.fetchedCount = rawJobs.length;
+    const res = await normalizeAndUpsertJobs(rawJobs);
+    stats.insertedCount = res.inserted;
+    stats.mergedCount = res.merged;
+    stats.skippedCount = res.skipped;
+  } catch (err) {
+    stats.errors.push(`arbeitnow: ${(err as Error).message}`);
+  }
+
+  return stats;
+}
+
+let aggregatorBucketCursor = 0;
+
+export async function ingestBucketedAggregators(options: {
+  provider?: "adzuna" | "jsearch" | "both";
+  bucketsPerRun?: number;
+  maxJobsPerBucket?: number;
+} = {}): Promise<IngestionStats> {
+  const provider = options.provider ?? "both";
+  const bucketsPerRun = Math.min(Math.max(options.bucketsPerRun ?? 2, 1), INDIA_ROLE_CITY_BUCKETS.length);
+  const maxJobsPerBucket = Math.min(Math.max(options.maxJobsPerBucket ?? 20, 1), 50);
+
+  const stats: IngestionStats = {
+    boardsPolled: 0,
+    fetchedCount: 0,
+    insertedCount: 0,
+    mergedCount: 0,
+    skippedCount: 0,
+    errors: []
+  };
+
+  const hasAdzuna = Boolean(env.ADZUNA_APP_ID.trim() && env.ADZUNA_APP_KEY.trim());
+  const hasJSearch = Boolean(env.JSEARCH_API_KEY.trim());
+  if (
+    (provider === "adzuna" && !hasAdzuna) ||
+    (provider === "jsearch" && !hasJSearch) ||
+    (provider === "both" && !hasAdzuna && !hasJSearch)
+  ) {
+    return stats;
+  }
+
+  for (let i = 0; i < bucketsPerRun; i++) {
+    const bucket = INDIA_ROLE_CITY_BUCKETS[aggregatorBucketCursor % INDIA_ROLE_CITY_BUCKETS.length];
+    aggregatorBucketCursor = (aggregatorBucketCursor + 1) % INDIA_ROLE_CITY_BUCKETS.length;
+
+    if ((provider === "both" || provider === "adzuna") && hasAdzuna) {
+      stats.boardsPolled++;
+      try {
+        const raw = await fetchAdzunaIndiaJobs(bucket.role, bucket.city, maxJobsPerBucket);
+        stats.fetchedCount += raw.length;
+        const res = await normalizeAndUpsertJobs(raw);
+        stats.insertedCount += res.inserted;
+        stats.mergedCount += res.merged;
+        stats.skippedCount += res.skipped;
+      } catch (err) {
+        stats.errors.push(`adzuna(${bucket.role}/${bucket.city}): ${(err as Error).message}`);
+      }
+    }
+
+    if ((provider === "both" || provider === "jsearch") && hasJSearch) {
+      stats.boardsPolled++;
+      try {
+        const raw = await fetchJSearchJobs(bucket.role, bucket.city, maxJobsPerBucket);
+        stats.fetchedCount += raw.length;
+        const res = await normalizeAndUpsertJobs(raw);
+        stats.insertedCount += res.inserted;
+        stats.mergedCount += res.merged;
+        stats.skippedCount += res.skipped;
+      } catch (err) {
+        stats.errors.push(`jsearch(${bucket.role}/${bucket.city}): ${(err as Error).message}`);
+      }
+    }
+  }
+
+  return stats;
+}
+
+export async function getActiveJobCountsBySource(): Promise<Record<string, number>> {
+  const rows = await JobModel.aggregate<{ _id: string; count: number }>([
+    { $match: { isActive: true } },
+    { $unwind: "$sources" },
+    { $group: { _id: "$sources", count: { $sum: 1 } } },
+    { $sort: { count: -1 } }
+  ]);
+  const counts: Record<string, number> = {};
+  for (const row of rows) {
+    counts[row._id] = row.count;
+  }
+  return counts;
 }
 
 export async function markStaleJobsInactive(staleDays = 30): Promise<number> {

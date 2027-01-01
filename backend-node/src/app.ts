@@ -3,7 +3,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import helmet from "helmet";
 import multer from "multer";
 import { getDatabaseStatus } from "./config/database.js";
-import { env } from "./config/env.js";
+import { env, getIntegrationChecklist } from "./config/env.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
 import aiRouter from "./routes/ai.js";
 import applicationsRouter from "./routes/applications.js";
@@ -42,7 +42,8 @@ export function createApp() {
     res.json({
       status: dbStatus === "connected" ? "ok" : "degraded",
       database: dbStatus,
-      version: "0.1.0"
+      version: "0.2.0",
+      integrations: getIntegrationChecklist()
     });
   });
 

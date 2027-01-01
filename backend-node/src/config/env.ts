@@ -14,6 +14,8 @@ const EnvSchema = z.object({
     .default("rabitar_dev_jwt_secret_change_in_production_2027"),
   JWT_EXPIRES_IN: z.string().default("30d"),
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
+  GOOGLE_OAUTH_REDIRECT_URI: z.string().optional().default(""),
   ENABLE_DEV_LOGIN: z
     .string()
     .optional()
@@ -26,7 +28,10 @@ const EnvSchema = z.object({
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
   HUNTER_API_KEY: z.string().optional().default(""),
-  APOLLO_API_KEY: z.string().optional().default("")
+  APOLLO_API_KEY: z.string().optional().default(""),
+  JSEARCH_API_KEY: z.string().optional().default(""),
+  ADZUNA_APP_ID: z.string().optional().default(""),
+  ADZUNA_APP_KEY: z.string().optional().default("")
 });
 
 const parsed = EnvSchema.safeParse(process.env);
@@ -42,3 +47,47 @@ export const env = {
     parsed.data.NODE_ENV !== "production" &&
     (process.env.ENABLE_DEV_LOGIN === undefined ? true : parsed.data.ENABLE_DEV_LOGIN)
 };
+
+export interface IntegrationChecklist {
+  environment: string;
+  configuredKeys: string[];
+  missingKeys: string[];
+  capabilities: {
+    realAiGemini: boolean;
+    apolloContacts: boolean;
+    hunterContacts: boolean;
+    jsearchIndiaJobs: boolean;
+    adzunaIndiaJobs: boolean;
+    gmailSendOAuth: boolean;
+  };
+}
+
+export function getIntegrationChecklist(): IntegrationChecklist {
+  const checks: Array<[string, boolean]> = [
+    ["GEMINI_API_KEY", Boolean(env.GEMINI_API_KEY.trim())],
+    ["APOLLO_API_KEY", Boolean(env.APOLLO_API_KEY.trim())],
+    ["HUNTER_API_KEY", Boolean(env.HUNTER_API_KEY.trim())],
+    ["JSEARCH_API_KEY", Boolean(env.JSEARCH_API_KEY.trim())],
+    ["ADZUNA_APP_ID", Boolean(env.ADZUNA_APP_ID.trim())],
+    ["ADZUNA_APP_KEY", Boolean(env.ADZUNA_APP_KEY.trim())],
+    ["GOOGLE_CLIENT_ID", Boolean(env.GOOGLE_CLIENT_ID.trim())],
+    ["GOOGLE_CLIENT_SECRET", Boolean(env.GOOGLE_CLIENT_SECRET.trim())]
+  ];
+
+  const configuredKeys = checks.filter(([, ok]) => ok).map(([k]) => k);
+  const missingKeys = checks.filter(([, ok]) => !ok).map(([k]) => k);
+
+  return {
+    environment: env.NODE_ENV,
+    configuredKeys,
+    missingKeys,
+    capabilities: {
+      realAiGemini: Boolean(env.GEMINI_API_KEY.trim()),
+      apolloContacts: Boolean(env.APOLLO_API_KEY.trim()),
+      hunterContacts: Boolean(env.HUNTER_API_KEY.trim()),
+      jsearchIndiaJobs: Boolean(env.JSEARCH_API_KEY.trim()),
+      adzunaIndiaJobs: Boolean(env.ADZUNA_APP_ID.trim() && env.ADZUNA_APP_KEY.trim()),
+      gmailSendOAuth: Boolean(env.GOOGLE_CLIENT_ID.trim() && env.GOOGLE_CLIENT_SECRET.trim())
+    }
+  };
+}

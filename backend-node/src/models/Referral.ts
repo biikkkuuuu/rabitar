@@ -9,12 +9,18 @@ export interface IReferral extends Document {
   contactTitle: string;
   contactEmail: string;
   linkedinUrl: string;
+  contactSource: "apollo" | "hunter" | "pattern_fallback" | "none";
+  contactConfidence: "High" | "Medium" | "Low" | "None";
+  verificationStatus: "verified" | "pattern_mx_valid" | "unverified";
+  warning: string;
   persona: "Recruiter" | "Hiring Manager" | "Peer";
   recipientHint: string;
   messagesByPersona: Record<string, string>;
   subject: string;
   messageBody: string;
   status: "Ready" | "Sent" | "Replied" | "FollowUp";
+  deliveryMode: "gmail_api" | "dry_run_draft" | "";
+  gmailMessageId: string;
   isSent: boolean;
   sentAt?: Date;
   createdAt: Date;
@@ -31,6 +37,22 @@ const ReferralSchema = new Schema<IReferral>(
     contactTitle: { type: String, trim: true, default: "" },
     contactEmail: { type: String, trim: true, lowercase: true, default: "" },
     linkedinUrl: { type: String, trim: true, default: "" },
+    contactSource: {
+      type: String,
+      enum: ["apollo", "hunter", "pattern_fallback", "none"],
+      default: "none"
+    },
+    contactConfidence: {
+      type: String,
+      enum: ["High", "Medium", "Low", "None"],
+      default: "None"
+    },
+    verificationStatus: {
+      type: String,
+      enum: ["verified", "pattern_mx_valid", "unverified"],
+      default: "unverified"
+    },
+    warning: { type: String, trim: true, default: "" },
     persona: {
       type: String,
       enum: ["Recruiter", "Hiring Manager", "Peer"],
@@ -45,6 +67,12 @@ const ReferralSchema = new Schema<IReferral>(
       enum: ["Ready", "Sent", "Replied", "FollowUp"],
       default: "Ready"
     },
+    deliveryMode: {
+      type: String,
+      enum: ["gmail_api", "dry_run_draft", ""],
+      default: ""
+    },
+    gmailMessageId: { type: String, trim: true, default: "" },
     isSent: { type: Boolean, default: false },
     sentAt: { type: Date, default: undefined }
   },

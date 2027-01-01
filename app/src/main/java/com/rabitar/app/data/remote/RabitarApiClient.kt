@@ -718,7 +718,10 @@ class RabitarApiClient(
             role = sanitize(obj.stringOrNull("role"), 240).ifBlank { fallbackRole },
             recipientHint = sanitize(obj.stringOrNull("recipientHint"), 240),
             messagesByPersona = messages,
-            isSent = obj.boolOrNull("isSent") ?: false
+            isSent = obj.boolOrNull("isSent") ?: false,
+            contactSource = sanitize(obj.stringOrNull("contactSource"), 60),
+            contactConfidence = sanitize(obj.stringOrNull("contactConfidence"), 40),
+            warning = sanitize(obj.stringOrNull("warning"), 320)
         )
     }
 

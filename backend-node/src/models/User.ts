@@ -36,6 +36,8 @@ export interface IUser extends Document {
   notifyWeeklySummary: boolean;
   isWhatsAppConnected: boolean;
   isGmailConnected: boolean;
+  gmailEmail: string;
+  gmailRefreshToken: string;
   hasCompletedOrSkippedOnboarding: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -86,6 +88,8 @@ const UserSchema = new Schema<IUser>(
     notifyWeeklySummary: { type: Boolean, default: false },
     isWhatsAppConnected: { type: Boolean, default: false },
     isGmailConnected: { type: Boolean, default: false },
+    gmailEmail: { type: String, trim: true, lowercase: true, default: "" },
+    gmailRefreshToken: { type: String, default: "" },
     hasCompletedOrSkippedOnboarding: { type: Boolean, default: false }
   },
   { timestamps: true, collection: "users" }

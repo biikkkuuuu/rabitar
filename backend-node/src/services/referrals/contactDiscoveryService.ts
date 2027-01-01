@@ -10,6 +10,7 @@ export interface ContactDiscoveryResult {
   emailPattern: string;
   cacheHit: boolean;
   contacts: IDiscoveredContact[];
+  warning?: string;
 }
 
 interface ApolloPerson {
@@ -77,15 +78,15 @@ async function queryApolloContacts(
           "Engineering Manager",
           "Senior Software Engineer"
         ],
-        per_page: 6
+        per_page: 8
       })
     });
     if (!res.ok) return [];
     const data = (await res.json()) as { people?: ApolloPerson[] };
     const people = Array.isArray(data?.people) ? data.people : [];
     return people
-      .filter((p) => p.name || p.first_name)
-      .slice(0, 6)
+      .filter((p) => (p.name || p.first_name) && (p.email || p.linkedin_url))
+      .slice(0, 8)
       .map((p) => {
         const name = p.name?.trim() || `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim();
         const title = p.title?.trim() || "Team Member";
@@ -130,7 +131,7 @@ async function queryHunterContacts(
     const emails = Array.isArray(json.data?.emails) ? json.data!.emails : [];
     const contacts = emails
       .filter((e) => e.value)
-      .slice(0, 6)
+      .slice(0, 8)
       .map((e) => {
         const name = `${e.first_name ?? ""} ${e.last_name ?? ""}`.trim() || "Team Contact";
         const title = e.position?.trim() || "Team Member";
@@ -155,6 +156,24 @@ async function queryHunterContacts(
   } catch {
     return { contacts: [], pattern: "" };
   }
+}
+
+function rankRealContacts(contacts: IDiscoveredContact[]): IDiscoveredContact[] {
+  const confScore = (c: IDiscoveredContact["confidence"]) =>
+    c === "High" ? 3 : c === "Medium" ? 2 : 1;
+  const dedup = new Map<string, IDiscoveredContact>();
+  for (const contact of contacts) {
+    const key = contact.email || `${contact.name}:${contact.linkedinUrl}`;
+    const existing = dedup.get(key);
+    if (!existing || confScore(contact.confidence) > confScore(existing.confidence)) {
+      dedup.set(key, contact);
+    }
+  }
+  return [...dedup.values()].sort((a, b) => {
+    const diff = confScore(b.confidence) - confScore(a.confidence);
+    if (diff !== 0) return diff;
+    return Number(Boolean(b.linkedinUrl)) - Number(Boolean(a.linkedinUrl));
+  });
 }
 
 function buildFallbackPersonaContacts(
@@ -210,34 +229,66 @@ export async function discoverCompanyContacts(
 ): Promise<ContactDiscoveryResult> {
   const companyDomain = await resolveCompanyDomain(companyName);
 
-  // 1. Check MongoDB 30-day TTL cache first
+  // 1. Check MongoDB 30-day TTL cache first (ignore stale pattern fallback in production)
   const cached = await CompanyContactModel.findOne({ companyDomain }).lean();
   if (cached && cached.contacts.length > 0) {
-    return {
-      companyName: cached.companyName,
-      companyDomain: cached.companyDomain,
-      mxValid: cached.mxValid,
-      emailPattern: cached.emailPattern,
-      cacheHit: true,
-      contacts: cached.contacts
-    };
+    const validContacts = env.isProduction
+      ? cached.contacts.filter((c) => c.source !== "pattern_fallback")
+      : cached.contacts;
+
+    if (validContacts.length > 0) {
+      const onlyFallback = validContacts.every((c) => c.source === "pattern_fallback");
+      return {
+        companyName: cached.companyName,
+        companyDomain: cached.companyDomain,
+        mxValid: cached.mxValid,
+        emailPattern: cached.emailPattern,
+        cacheHit: true,
+        contacts: validContacts,
+        ...(onlyFallback
+          ? {
+              warning:
+                "Dev-only domain pattern contacts. Add APOLLO_API_KEY or HUNTER_API_KEY for verified contacts."
+            }
+          : {})
+      };
+    }
   }
 
-  // 2. Cache miss -> DNS MX check + Apollo/Hunter enrichment
+  // 2. Cache miss -> DNS MX check + Apollo/Hunter real contact enrichment
   const mx = await verifyDomainMx(companyDomain);
   const [apolloContacts, hunterRes] = await Promise.all([
     queryApolloContacts(companyDomain, mx.mxValid),
     queryHunterContacts(companyDomain, mx.mxValid)
   ]);
 
-  const combined = [...apolloContacts, ...hunterRes.contacts];
+  const realContacts = rankRealContacts([...apolloContacts, ...hunterRes.contacts]);
   const emailPattern = hunterRes.pattern || "{first}.{last}";
+
+  // 3. In production, NEVER fabricate pattern_fallback contacts
+  if (realContacts.length === 0 && env.isProduction) {
+    return {
+      companyName,
+      companyDomain,
+      mxValid: mx.mxValid,
+      emailPattern,
+      cacheHit: false,
+      contacts: [],
+      warning: `No verified recruiter or employee contact found for ${companyName} (${companyDomain}). Configure APOLLO_API_KEY / HUNTER_API_KEY or reach out on LinkedIn directly.`
+    };
+  }
+
   const contacts =
-    combined.length > 0
-      ? combined
+    realContacts.length > 0
+      ? realContacts
       : buildFallbackPersonaContacts(companyName, companyDomain, mx.mxValid, emailPattern);
 
-  // 3. Persist in 30-day TTL cache
+  const warning =
+    realContacts.length === 0
+      ? "Dev-only domain pattern contacts (unverified). Add APOLLO_API_KEY or HUNTER_API_KEY for real verified contacts."
+      : undefined;
+
+  // 4. Persist discovered contacts in 30-day TTL cache
   await CompanyContactModel.findOneAndUpdate(
     { companyDomain },
     {
@@ -259,6 +310,7 @@ export async function discoverCompanyContacts(
     mxValid: mx.mxValid,
     emailPattern,
     cacheHit: false,
-    contacts
+    contacts,
+    warning
   };
 }

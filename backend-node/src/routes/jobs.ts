@@ -5,7 +5,10 @@ import { JobModel, UserModel, UserSwipeModel } from "../models/index.js";
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import {
+  getActiveJobCountsBySource,
+  ingestArbeitnowFeed,
   ingestAtsBoards,
+  ingestBucketedAggregators,
   ingestRemotiveFeed,
   markStaleJobsInactive
 } from "../services/ingestion/ingestionService.js";
@@ -14,9 +17,12 @@ import { scoreJobForUser } from "../services/jobScoring.js";
 const router = Router();
 
 const syncSchema = z.object({
-  provider: z.enum(["all", "ats", "remotive"]).optional().default("all"),
-  limitBoards: z.coerce.number().int().min(1).max(50).optional().default(8),
-  maxPerSource: z.coerce.number().int().min(1).max(100).optional().default(20)
+  provider: z
+    .enum(["all", "ats", "remotive", "arbeitnow", "adzuna", "jsearch"])
+    .optional()
+    .default("all"),
+  limitBoards: z.coerce.number().int().min(1).max(150).optional().default(25),
+  maxPerSource: z.coerce.number().int().min(1).max(100).optional().default(25)
 });
 
 const swipeSchema = z.object({
@@ -174,8 +180,35 @@ router.post(
         errors.push(...remotive.errors);
       }
 
+      if (provider === "all" || provider === "arbeitnow") {
+        const arbeitnow = await ingestArbeitnowFeed(maxPerSource);
+        boardsPolled += arbeitnow.boardsPolled;
+        fetchedCount += arbeitnow.fetchedCount;
+        insertedCount += arbeitnow.insertedCount;
+        mergedCount += arbeitnow.mergedCount;
+        skippedCount += arbeitnow.skippedCount;
+        errors.push(...arbeitnow.errors);
+      }
+
+      if (provider === "all" || provider === "adzuna" || provider === "jsearch") {
+        const agg = await ingestBucketedAggregators({
+          provider: provider === "all" ? "both" : provider,
+          bucketsPerRun: 2,
+          maxJobsPerBucket: Math.min(maxPerSource, 25)
+        });
+        boardsPolled += agg.boardsPolled;
+        fetchedCount += agg.fetchedCount;
+        insertedCount += agg.insertedCount;
+        mergedCount += agg.mergedCount;
+        skippedCount += agg.skippedCount;
+        errors.push(...agg.errors);
+      }
+
       const deactivatedStale = await markStaleJobsInactive(30);
-      const totalJobs = await JobModel.countDocuments({ isActive: true });
+      const [totalJobs, countsBySource] = await Promise.all([
+        JobModel.countDocuments({ isActive: true }),
+        getActiveJobCountsBySource()
+      ]);
 
       res.json({
         status: "ok",
@@ -186,6 +219,7 @@ router.post(
         skippedCount,
         deactivatedStale,
         totalJobs,
+        countsBySource,
         errors
       });
     } catch (err) {

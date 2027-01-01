@@ -26,7 +26,10 @@ const LEGAL_FORMS = new Set([
 
 const INDIA_HINTS = [
   "india", "bangalore", "bengaluru", "mumbai", "delhi", "ncr", "hyderabad",
-  "pune", "chennai", "kolkata", "gurgaon", "gurugram", "noida", "ind"
+  "pune", "chennai", "kolkata", "gurgaon", "gurugram", "noida", "ind",
+  "ahmedabad", "jaipur", "bhopal", "indore", "kochi", "chandigarh",
+  "trivandrum", "thiruvananthapuram", "coimbatore", "nagpur", "lucknow",
+  "surat", "vadodara"
 ];
 
 const WORKPLACE_ALIASES: Record<NormalizedWorkplace, Set<string>> = {

@@ -116,7 +116,8 @@ private fun resolveResumeFileName(context: Context, uri: Uri): String {
 @Composable
 fun OnboardingFlowScreen(
     onFinished: () -> Unit,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onSkip: () -> Unit = onFinished
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -238,52 +239,63 @@ fun OnboardingFlowScreen(
         }
     }
 
-    RabitarTheme(darkTheme = true) {
-        val colors = MaterialTheme.colorScheme
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(colors.background)
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Clean minimal top bar with centered Rabitar icon + wordmark
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Clean minimal top bar with centered Rabitar icon + wordmark and Skip action
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+            ) {
+                BackNavButton(
+                    onClick = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                )
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    BackNavButton(
-                        onClick = onBack,
-                        modifier = Modifier.align(Alignment.CenterStart)
-                    )
-                    Row(
-                        modifier = Modifier.align(Alignment.Center),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(colors.surfaceVariant),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(colors.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "R",
-                                color = colors.onSurface,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
                         Text(
-                            text = "Rabitar",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onBackground
+                            text = "R",
+                            color = colors.onSurface,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
+                    Text(
+                        text = "Rabitar",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
                 }
+                TextButton(
+                    onClick = onSkip,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = "Skip",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
 
                 LazyColumn(
                     state = listState,
@@ -564,6 +576,7 @@ fun OnboardingFlowScreen(
             ) {
                 WhatAreYouLookingForSheet(
                     onDismiss = { showPreferencesSheet = false },
+                    onSkip = onSkip,
                     onContinue = { workType, openCities, currentCity, roles, gender, dob, pay, stipend, relocate ->
                         JobRepository.userProfile = JobRepository.userProfile.copy(
                             workType = workType,
@@ -614,12 +627,12 @@ fun OnboardingFlowScreen(
             }
         }
     }
-}
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun WhatAreYouLookingForSheet(
     onDismiss: () -> Unit,
+    onSkip: () -> Unit,
     onContinue: (
         workType: String,
         openCities: List<String>,
@@ -720,9 +733,20 @@ private fun WhatAreYouLookingForSheet(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     BackNavButton(onClick = onDismiss)
+                    TextButton(
+                        onClick = onSkip,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(
+                            text = "Skip",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
                 }
                 Column(
                     modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),

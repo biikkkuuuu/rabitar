@@ -19,6 +19,13 @@ class SessionManager(
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
         set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
 
+    var hasCompletedOrSkippedOnboarding: Boolean
+        get() = isOnboardingDone || prefs.getBoolean("has_completed_or_skipped_onboarding", false)
+        set(value) = prefs.edit()
+            .putBoolean(KEY_ONBOARDING_DONE, value)
+            .putBoolean("has_completed_or_skipped_onboarding", value)
+            .apply()
+
     var isDarkMode: Boolean
         get() = prefs.getBoolean(KEY_DARK_MODE, false)
         set(value) = prefs.edit().putBoolean(KEY_DARK_MODE, value).apply()

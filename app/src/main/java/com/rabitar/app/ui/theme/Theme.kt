@@ -15,16 +15,16 @@ val RabitarGreen = Color(0xFF22C55E)
 val RabitarAmber = Color(0xFFF59E0B)
 
 // Light Mode Tokens (Borderless Warm Tonal Layering)
-val RabitarDark = Color(0xFF1C1C1A)
-val RabitarBackground = Color(0xFFF6F5F0)
+val RabitarDark = Color(0xFF141414)
+val RabitarBackground = Color(0xFFF5F5F0)
 val RabitarSurface = Color(0xFFECECE7)
-val RabitarSurfaceMuted = Color(0xFFE3E3DC)
-val RabitarSegmentedTrackLight = Color(0xFFE4E4DD)
+val RabitarSurfaceMuted = Color(0xFFE0E0D9)
+val RabitarSegmentedTrackLight = Color(0xFFE0E0D9)
 val RabitarActivePillLight = Color(0xFFFFFFFF)
-val RabitarLightDivider = Color(0xFFE0E0DA)
-val RabitarIconBoxLight = Color(0xFFDFDFD9)
-val RabitarTextPrimary = Color(0xFF1A1A18)
-val RabitarTextSecondary = Color(0xFF7A7A75)
+val RabitarLightDivider = Color(0xFFDADAD2)
+val RabitarIconBoxLight = Color(0xFFE0E0D9)
+val RabitarTextPrimary = Color(0xFF141414)
+val RabitarTextSecondary = Color(0xFF6B6B66)
 val RabitarLightSectionHeader = Color(0xFF8E8E89)
 val RabitarDestructiveLightBg = Color(0xFFF5E6E6)
 val RabitarDestructiveLightFg = Color(0xFFC63D3D)
@@ -32,11 +32,11 @@ val RabitarDestructiveLightFg = Color(0xFFC63D3D)
 // Dark Mode Tokens (Warm Charcoal Tonal Layering)
 val RabitarDarkBg = Color(0xFF141414)
 val RabitarDarkSurface = Color(0xFF1E1E1E)
-val RabitarDarkSurfaceMuted = Color(0xFF262626)
+val RabitarDarkSurfaceMuted = Color(0xFF2A2A2A)
 val RabitarActivePillDark = Color(0xFF3A3A3A)
 val RabitarDarkDivider = Color(0xFF2A2A2A)
 val RabitarIconBoxDark = Color(0xFF2A2A2A)
-val RabitarDarkTextPrimary = Color(0xFFF5F5F0)
+val RabitarDarkTextPrimary = Color(0xFFF2F2ED)
 val RabitarDarkTextSecondary = Color(0xFF9A9A95)
 val RabitarSectionHeader = Color(0xFF8A8A85)
 val RabitarTextMuted = Color(0xFF6E6E6A)
@@ -46,6 +46,8 @@ val RabitarDestructiveDarkFg = Color(0xFFE56B6B)
 private val LocalRabitarDarkTheme = compositionLocalOf { false }
 
 object RabitarTokens {
+    val isDark: Boolean
+        @Composable get() = LocalRabitarDarkTheme.current
     val iconBoxBg: Color
         @Composable get() = if (LocalRabitarDarkTheme.current) RabitarIconBoxDark else RabitarIconBoxLight
     val segmentedTrackBg: Color
@@ -76,7 +78,7 @@ private val RabitarLightColors = lightColorScheme(
 )
 
 private val RabitarDarkColors = darkColorScheme(
-    primary = Color(0xFFF2F2ED),
+    primary = RabitarDarkTextPrimary,
     onPrimary = RabitarDarkBg,
     secondary = RabitarLime,
     onSecondary = RabitarDarkBg,

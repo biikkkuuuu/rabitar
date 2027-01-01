@@ -46,6 +46,8 @@ object JobRepository {
     private var _isOnboardingDone by mutableStateOf(false)
     val isOnboardingDone: Boolean
         get() = _isOnboardingDone
+    val hasCompletedOrSkippedOnboarding: Boolean
+        get() = _isOnboardingDone || (session?.hasCompletedOrSkippedOnboarding == true)
 
     private var _resumeUploaded by mutableStateOf(false)
     var resumeUploaded: Boolean
@@ -237,7 +239,7 @@ object JobRepository {
         if (savedKey.isNotBlank()) {
             geminiApiKey = savedKey
         }
-        _isOnboardingDone = sessionManager.isOnboardingDone
+        _isOnboardingDone = sessionManager.hasCompletedOrSkippedOnboarding
         _resumeUploaded = sessionManager.resumeUploaded
         sessionManager.userProfile?.let { _userProfile = it }
         sessionManager.applications?.let {
@@ -282,7 +284,12 @@ object JobRepository {
 
     fun markOnboardingDone() {
         _isOnboardingDone = true
-        session?.isOnboardingDone = true
+        session?.hasCompletedOrSkippedOnboarding = true
+    }
+
+    fun skipOnboarding() {
+        _isOnboardingDone = true
+        session?.hasCompletedOrSkippedOnboarding = true
     }
 
     fun updateDarkMode(enabled: Boolean) {

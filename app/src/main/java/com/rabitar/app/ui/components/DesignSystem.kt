@@ -516,8 +516,7 @@ private fun rememberShimmerBrush(): Brush {
         label = "shimmerOffset"
     )
     val baseColor = colors.surfaceVariant
-    val highlightColor = Color(0xFF333333).takeIf { colors.background == Color(0xFF141414) }
-        ?: colors.outline.copy(alpha = 0.55f)
+    val highlightColor = if (RabitarTokens.isDark) Color(0xFF333333) else colors.outline.copy(alpha = 0.55f)
     val x = progress * 1200f
     return Brush.linearGradient(
         colors = listOf(baseColor, highlightColor, baseColor),

@@ -1,28 +1,34 @@
 package com.rabitar.app.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabitar.app.R
 import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.SegmentedPillBar
@@ -30,12 +36,13 @@ import com.rabitar.app.ui.components.SettingsIconBox
 import com.rabitar.app.ui.components.TonalDivider
 import com.rabitar.app.ui.components.TonalGroupedCard
 import com.rabitar.app.ui.theme.CardShape
-import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarTokens
 import com.rabitar.app.ui.theme.Spacing
 
 @Composable
 fun ProfileScreen(
+    isDarkTheme: Boolean = JobRepository.isDarkMode,
+    onThemeChange: (Boolean) -> Unit = { JobRepository.updateDarkMode(it) },
     onNavigateToSetting: (String) -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
@@ -55,85 +62,109 @@ fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
-            Text(
-                text = "Profile",
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onBackground
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp)
+            ) {
+                Text(
+                    text = "Profile",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onBackground,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
         }
 
-        // Borderless tonal Profile Header Card
+        // Borderless Editorial Hero Card matching Hopin reference
         item {
             val displayName = profile.name.trim().ifBlank { "Rabitar member" }
-            val initials = displayName
-                .split(" ")
-                .filter { it.isNotBlank() }
-                .take(2)
-                .joinToString("") { it.first().uppercaseChar().toString() }
-                .ifBlank { "R" }
-            val roleLabel = profile.field.ifBlank { profile.role }.ifBlank { "Candidate" }
+            val roleLabel = profile.field.ifBlank { profile.role }.ifBlank { "Software Engineering" }
 
-            TonalGroupedCard {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(176.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable { onNavigateToSetting(RabitarRoutes.SETTINGS_PROFILE) }
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.office_3),
+                    contentDescription = "Profile hero background",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color(0xD9141414)
+                                )
+                            )
+                        )
+                )
+                // Top-right Rabitar icon + wordmark
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.lg),
+                        .align(Alignment.TopEnd)
+                        .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(RabitarTokens.iconBoxBg),
+                            .size(20.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0x33F2F2ED)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = initials,
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "R",
+                            color = Color(0xFFF2F2ED),
                             fontWeight = FontWeight.SemiBold,
-                            color = colors.onSurface
+                            fontSize = 11.sp
                         )
                     }
+                    Text(
+                        text = "rabitar",
+                        color = Color(0xFFF2F2ED),
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        letterSpacing = 0.2.sp
+                    )
+                }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-                    ) {
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(PillShape)
-                                .background(colors.surfaceVariant)
-                                .padding(horizontal = Spacing.md, vertical = Spacing.xs)
-                        ) {
-                            Text(
-                                text = roleLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = { onNavigateToSetting(RabitarRoutes.SETTINGS_PROFILE) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = "Edit profile",
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                // Bottom row: Left Name, Right Primary Role/Domain
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Text(
+                        text = displayName,
+                        color = Color(0xFFF2F2ED),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp)
+                    )
+                    Text(
+                        text = roleLabel,
+                        color = Color(0xFFD6D6D0),
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -177,8 +208,8 @@ fun ProfileScreen(
                         Box(modifier = Modifier.width(148.dp)) {
                             SegmentedPillBar(
                                 labels = listOf("Light", "Dark"),
-                                selectedIndex = if (JobRepository.isDarkMode) 1 else 0,
-                                onSelect = { JobRepository.updateDarkMode(it == 1) }
+                                selectedIndex = if (isDarkTheme) 1 else 0,
+                                onSelect = { onThemeChange(it == 1) }
                             )
                         }
                     }
@@ -306,12 +337,20 @@ private fun StatCard(value: String, label: String, icon: ImageVector, modifier: 
                     .weight(1f)
                     .padding(end = Spacing.xs)
             )
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }

@@ -58,6 +58,7 @@ import com.rabitar.app.ui.theme.RabitarTheme
 import com.rabitar.app.ui.theme.RabitarTokens
 import com.rabitar.app.ui.theme.Spacing
 import com.rabitar.app.ui.viewmodel.MainViewModel
+import com.rabitar.app.ui.viewmodel.ThemeViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -81,22 +82,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val isDark = JobRepository.isDarkMode
+            val themeViewModel = remember { ThemeViewModel() }
+            val isDark by themeViewModel.isDarkTheme.collectAsState()
             val mainViewModel = remember { MainViewModel(RabitarApp.instance.networkMonitor) }
             val isOnline by mainViewModel.isOnline.collectAsState()
             var isRefreshing by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             var entryStage by remember { mutableStateOf(EntryStage.Splash) }
 
-            val useDarkSystemBars = isDark || entryStage == EntryStage.Welcome || entryStage == EntryStage.SignUp
-            DisposableEffect(useDarkSystemBars) {
+            DisposableEffect(isDark) {
                 enableEdgeToEdge(
-                    statusBarStyle = if (useDarkSystemBars) {
+                    statusBarStyle = if (isDark) {
                         SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                     } else {
                         SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                     },
-                    navigationBarStyle = if (useDarkSystemBars) {
+                    navigationBarStyle = if (isDark) {
                         SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                     } else {
                         SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -146,7 +147,7 @@ class MainActivity : ComponentActivity() {
                             EntryStage.Splash -> {
                                 AnimatedSplashScreen(
                                     onFinished = {
-                                        entryStage = if (JobRepository.isOnboardingDone) {
+                                        entryStage = if (JobRepository.hasCompletedOrSkippedOnboarding) {
                                             EntryStage.Main
                                         } else {
                                             EntryStage.SignUp
@@ -168,7 +169,10 @@ class MainActivity : ComponentActivity() {
                                         }
                                         entryStage = EntryStage.QuestionsAndResume
                                     },
-                                    onSkip = { entryStage = EntryStage.QuestionsAndResume }
+                                    onSkip = {
+                                        JobRepository.skipOnboarding()
+                                        entryStage = EntryStage.Main
+                                    }
                                 )
                             }
 
@@ -185,7 +189,10 @@ class MainActivity : ComponentActivity() {
                                         }
                                         entryStage = EntryStage.QuestionsAndResume
                                     },
-                                    onSkip = { entryStage = EntryStage.QuestionsAndResume }
+                                    onSkip = {
+                                        JobRepository.skipOnboarding()
+                                        entryStage = EntryStage.Main
+                                    }
                                 )
                             }
 
@@ -195,7 +202,11 @@ class MainActivity : ComponentActivity() {
                                         JobRepository.markOnboardingDone()
                                         entryStage = EntryStage.Main
                                     },
-                                    onBack = { entryStage = EntryStage.SignUp }
+                                    onBack = { entryStage = EntryStage.SignUp },
+                                    onSkip = {
+                                        JobRepository.skipOnboarding()
+                                        entryStage = EntryStage.Main
+                                    }
                                 )
                             }
 
@@ -332,6 +343,8 @@ class MainActivity : ComponentActivity() {
                                                             onRetry = ::handleRefresh
                                                         )
                                                         RabitarTab.Profile -> ProfileScreen(
+                                                            isDarkTheme = isDark,
+                                                            onThemeChange = { themeViewModel.setDarkMode(it) },
                                                             onNavigateToSetting = { route ->
                                                                 navController.navigate(route) {
                                                                     launchSingleTop = true
@@ -442,8 +455,9 @@ class MainActivity : ComponentActivity() {
                                             AccountSettingsScreen(
                                                 onBack = { navController.popBackStack() },
                                                 onSignedOut = {
+                                                    themeViewModel.syncFromRepository()
                                                     currentTab = RabitarTab.Home
-                                                    entryStage = EntryStage.Welcome
+                                                    entryStage = EntryStage.SignUp
                                                 }
                                             )
                                         }

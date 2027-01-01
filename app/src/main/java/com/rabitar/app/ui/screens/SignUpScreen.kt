@@ -61,6 +61,7 @@ import com.rabitar.app.ui.components.BackNavButton
 import com.rabitar.app.ui.components.PrimaryButton
 import com.rabitar.app.ui.theme.PillShape
 import com.rabitar.app.ui.theme.RabitarTheme
+import com.rabitar.app.ui.theme.RabitarTokens
 import com.rabitar.app.ui.theme.Spacing
 
 enum class AuthMethod {
@@ -72,15 +73,6 @@ enum class AuthMethod {
 private val EmailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 private val PhoneRegex = Regex("^[0-9]{10}$")
 private val OtpRegex = Regex("^[0-9]{6}$")
-
-private val LoginBg = Color(0xFF141414)
-private val LoginElevated = Color(0xFF262626)
-private val LoginDivider = Color(0xFF2A2A2A)
-private val LoginAccent = Color(0xFFF2F2ED)
-private val LoginTextPrimary = Color(0xFFF5F5F0)
-private val LoginTextSecondary = Color(0xFF9A9A95)
-private val HalftoneTileBg = Color(0xFFF5F5F0)
-private val HalftoneDotColor = Color(0xFF1A1A1A)
 
 @Composable
 fun SignUpScreen(
@@ -174,245 +166,272 @@ fun SignUpScreen(
         returnToAuthGate()
     }
 
-    RabitarTheme(darkTheme = true) {
-        val colors = MaterialTheme.colorScheme
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(LoginBg)
-        ) {
-            AnimatedContent(
-                targetState = selectedMethod,
-                transitionSpec = {
-                    when {
-                        initialState == null && targetState != null -> {
-                            (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 6 } +
-                                fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -it / 8 } +
-                                    fadeOut(tween(140)))
-                        }
-                        initialState != null && targetState == null -> {
-                            (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 6 } +
-                                fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 8 } +
-                                    fadeOut(tween(140)))
-                        }
-                        else -> fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        AnimatedContent(
+            targetState = selectedMethod,
+            transitionSpec = {
+                when {
+                    initialState == null && targetState != null -> {
+                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 6 } +
+                            fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -it / 8 } +
+                                fadeOut(tween(140)))
                     }
-                },
-                label = "authStep"
-            ) { method ->
-                if (method == null) {
-                    Box(
+                    initialState != null && targetState == null -> {
+                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 6 } +
+                            fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 8 } +
+                                fadeOut(tween(140)))
+                    }
+                    else -> fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                }
+            },
+            label = "authStep"
+        ) { method ->
+            if (method == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.background)
+                ) {
+                    // Top ~63% static 3-column x 4-row staggered showcase grid with smooth bottom scrim
+                    StaggeredShowcaseGrid(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(LoginBg)
-                    ) {
-                        // Top ~63% static 3-column x 4-row staggered showcase grid with smooth bottom scrim
-                        StaggeredShowcaseGrid(
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.63f)
+                            .align(Alignment.TopCenter)
+                            .clipToBounds()
+                    )
+
+                    // Top-right Skip button to jump straight to Home
+                    if (onSkip != null) {
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSkip()
+                            },
+                            shape = PillShape,
+                            color = colors.surface.copy(alpha = 0.90f),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight(0.63f)
-                                .align(Alignment.TopCenter)
-                                .clipToBounds()
+                                .align(Alignment.TopEnd)
+                                .statusBarsPadding()
+                                .padding(16.dp)
+                                .defaultMinSize(minHeight = 38.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Skip",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    // Bottom auth section sitting cleanly below the gradual 150.dp showcase fade
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomCenter)
+                            .background(colors.background)
+                            .navigationBarsPadding()
+                            .padding(horizontal = 22.dp)
+                            .padding(top = 12.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Small Rabitar icon + wordmark
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(colors.surfaceVariant)
+                                    .border(1.dp, colors.outline, RoundedCornerShape(7.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "R",
+                                    color = colors.onBackground,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                )
+                            }
+                            Text(
+                                text = "Rabitar",
+                                color = colors.onBackground,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        Text(
+                            text = "Your next role\non autopilot.",
+                            color = colors.onBackground,
+                            fontSize = 30.sp,
+                            lineHeight = 36.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.4).sp,
+                            modifier = Modifier.padding(bottom = 4.dp)
                         )
 
-                        // Bottom auth section sitting cleanly below the gradual 150.dp showcase fade
-                        Column(
+                        // Full-width primary "Continue with Google" pill with multi-color Google 'G' vector
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSignUpSuccess(
+                                    JobRepository.userProfile.name,
+                                    JobRepository.userProfile.email,
+                                    JobRepository.userProfile.phone
+                                )
+                            },
+                            shape = PillShape,
+                            color = colors.primary,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .align(Alignment.BottomCenter)
-                                .background(LoginBg)
-                                .navigationBarsPadding()
-                                .padding(horizontal = 22.dp)
-                                .padding(top = 12.dp, bottom = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .height(48.dp)
                         ) {
-                            // Small Rabitar icon + wordmark
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(26.dp)
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(LoginElevated)
-                                        .border(1.dp, LoginDivider, RoundedCornerShape(7.dp)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "R",
-                                        color = LoginTextPrimary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    )
-                                }
+                                Image(
+                                    painter = painterResource(R.drawable.ic_google_g),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Rabitar",
-                                    color = LoginTextPrimary,
+                                    text = "Continue with Google",
+                                    color = colors.onPrimary,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
+                        }
 
-                            Text(
-                                text = "Your next role\non autopilot.",
-                                color = LoginTextPrimary,
-                                fontSize = 30.sp,
-                                lineHeight = 36.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = (-0.4).sp,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-
-                            // Full-width off-white "Continue with Google" pill with multi-color Google 'G' vector
-                            Surface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onSignUpSuccess(
-                                        JobRepository.userProfile.name,
-                                        JobRepository.userProfile.email,
-                                        JobRepository.userProfile.phone
-                                    )
-                                },
-                                shape = PillShape,
-                                color = LoginAccent,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
+                        // Tonal "Continue with WhatsApp" pill with official #25D366 WhatsApp vector icon
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                JobRepository.isWhatsAppConnected = true
+                                onSignUpSuccess(
+                                    JobRepository.userProfile.name,
+                                    JobRepository.userProfile.email,
+                                    JobRepository.userProfile.phone
+                                )
+                            },
+                            shape = PillShape,
+                            color = colors.surfaceVariant,
+                            border = BorderStroke(1.dp, colors.outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Image(
-                                        painter = painterResource(R.drawable.ic_google_g),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = "Continue with Google",
-                                        color = LoginBg,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-
-                            // Dark tonal "Continue with WhatsApp" pill with official #25D366 WhatsApp vector icon
-                            Surface(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    JobRepository.isWhatsAppConnected = true
-                                    onSignUpSuccess(
-                                        JobRepository.userProfile.name,
-                                        JobRepository.userProfile.email,
-                                        JobRepository.userProfile.phone
-                                    )
-                                },
-                                shape = PillShape,
-                                color = LoginElevated,
-                                border = BorderStroke(1.dp, LoginDivider),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Image(
-                                        painter = painterResource(R.drawable.ic_whatsapp),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = "Continue with WhatsApp",
-                                        color = LoginTextPrimary,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-
-                            // Centered underlined text link: "Sign in with email"
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { selectMethod(AuthMethod.Email) },
-                                contentAlignment = Alignment.Center
-                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.ic_whatsapp),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Sign in with email",
-                                    color = LoginTextPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textDecoration = TextDecoration.Underline
+                                    text = "Continue with WhatsApp",
+                                    color = colors.onSurface,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
-
-                            // Muted footer
-                            Text(
-                                text = "By continuing you agree to our Terms and Privacy Policy.",
-                                color = LoginTextSecondary,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 2.dp)
-                            )
                         }
-                    }
-                } else {
-                    // Email / Complete Profile Step
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(LoginBg)
-                            .statusBarsPadding()
-                            .navigationBarsPadding()
-                            .verticalScroll(rememberScrollState())
-                            .imePadding()
-                            .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.lg)
-                    ) {
-                        AuthTopBar(
-                            onBack = { returnToAuthGate() },
-                            onSkip = onSkip?.let { skip ->
-                                {
-                                    focusManager.clearFocus()
-                                    clearErrors()
-                                    skip()
-                                }
-                            }
-                        )
 
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        // Centered underlined text link: "Sign in with email"
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { selectMethod(AuthMethod.Email) },
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Complete profile",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = LoginTextPrimary,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = "Sign in with your email to personalize matches and outreach.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = LoginTextSecondary,
-                                textAlign = TextAlign.Center
+                                text = "Sign in with email",
+                                color = colors.onBackground,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                textDecoration = TextDecoration.Underline
                             )
                         }
+
+                        // Muted footer
+                        Text(
+                            text = "By continuing you agree to our Terms and Privacy Policy.",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp)
+                        )
+                    }
+                }
+            } else {
+                // Email / Complete Profile Step
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.background)
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
+                        .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.lg)
+                ) {
+                    AuthTopBar(
+                        onBack = { returnToAuthGate() },
+                        onSkip = onSkip?.let { skip ->
+                            {
+                                focusManager.clearFocus()
+                                clearErrors()
+                                skip()
+                            }
+                        }
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        Text(
+                            text = "Complete profile",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = colors.onBackground,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Sign in with your email to personalize matches and outreach.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
 
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -532,10 +551,10 @@ fun SignUpScreen(
             }
         }
     }
-}
 
 @Composable
 private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Box(modifier = modifier.clipToBounds()) {
         Row(
             modifier = Modifier
@@ -628,9 +647,9 @@ private fun StaggeredShowcaseGrid(modifier: Modifier = Modifier) {
                     Brush.verticalGradient(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
-                            0.35f to LoginBg.copy(alpha = 0.42f),
-                            0.72f to LoginBg.copy(alpha = 0.88f),
-                            1.0f to LoginBg
+                            0.35f to colors.background.copy(alpha = 0.42f),
+                            0.72f to colors.background.copy(alpha = 0.88f),
+                            1.0f to colors.background
                         )
                     )
                 )
@@ -643,10 +662,11 @@ private fun OfficePhotoTile(
     @DrawableRes photoRes: Int,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(LoginElevated)
+            .background(colors.surfaceVariant)
     ) {
         Image(
             painter = painterResource(photoRes),
@@ -786,11 +806,15 @@ private fun HalftoneLogoTile(
         sampled
     }
 
+    val colors = MaterialTheme.colorScheme
+    val tileBg = if (RabitarTokens.isDark) colors.onBackground else colors.tertiary
+    val dotColor = if (RabitarTokens.isDark) colors.background else colors.onBackground
+
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(20.dp))
-            .background(HalftoneTileBg)
+            .background(tileBg)
             .padding(14.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -800,7 +824,7 @@ private fun HalftoneLogoTile(
             val offsetX = (size.width - side) / 2f
             val offsetY = (size.height - side) / 2f
             val maxRadius = cellSize * 0.45f
-            val bgDotColor = HalftoneDotColor.copy(alpha = 0.04f)
+            val bgDotColor = dotColor.copy(alpha = 0.04f)
             val bgDotRadius = maxRadius * 0.35f
 
             for (y in 0 until gridSize) {
@@ -835,7 +859,7 @@ private fun HalftoneLogoTile(
                         }
                         val factor = rawStrength.coerceIn(0.62f, 1f)
                         drawCircle(
-                            color = HalftoneDotColor,
+                            color = dotColor,
                             radius = maxRadius * factor,
                             center = Offset(cx, cy)
                         )
@@ -851,6 +875,7 @@ private fun AuthTopBar(
     onBack: () -> Unit,
     onSkip: (() -> Unit)?
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -865,7 +890,7 @@ private fun AuthTopBar(
                 Text(
                     text = "Skip",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = LoginTextSecondary
+                    color = colors.onSurfaceVariant
                 )
             }
         }

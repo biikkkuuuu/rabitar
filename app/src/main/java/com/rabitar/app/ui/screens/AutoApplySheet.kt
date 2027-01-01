@@ -49,6 +49,14 @@ fun AutoApplySheet(
     val profile = JobRepository.userProfile
     val gmailConnected = JobRepository.isGmailConnected
     val tailoredCvName = CvGenerator.fileNameForJob(job)
+    val syncedApp = JobRepository.applications.firstOrNull { it.jobId == job.id }
+    val matchedReferralEmail = remember(job.company, JobRepository.referrals.size) {
+        val hint = JobRepository.referrals.firstOrNull { it.company.equals(job.company, ignoreCase = true) }?.recipientHint.orEmpty()
+        Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}").find(hint)?.value.orEmpty()
+    }
+    var recipientEmail by remember(job.id, syncedApp?.recipientEmail, matchedReferralEmail) {
+        mutableStateOf(syncedApp?.recipientEmail?.ifBlank { matchedReferralEmail } ?: matchedReferralEmail)
+    }
     var isGeneratingPdf by remember { mutableStateOf(false) }
     var pdfError by remember { mutableStateOf<String?>(null) }
 
@@ -180,7 +188,7 @@ fun AutoApplySheet(
         PrimaryButton(
             text = if (gmailConnected) "Approve & Submit" else "Done, auto apply",
             onClick = {
-                JobRepository.approveAndSubmit(job)
+                JobRepository.approveAndSubmit(job, recipientEmail = recipientEmail.trim())
                 onDismiss()
             }
         )
@@ -196,7 +204,6 @@ fun AutoApplySheet(
             shape = CardShape,
             color = colors.surface
         ) {
-            val syncedApp = JobRepository.applications.firstOrNull { it.jobId == job.id }
             val previewSubject = syncedApp?.emailSubject?.takeIf { it.isNotBlank() }
                 ?: "Application for ${job.title}"
             val previewBody = syncedApp?.emailDraft?.takeIf { it.isNotBlank() }
@@ -210,6 +217,12 @@ fun AutoApplySheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("From", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.width(52.dp))
                     Text(profile.email.ifBlank { "vikash@rabitar.app" }, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
+                if (recipientEmail.isNotBlank()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("To", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.width(52.dp))
+                        Text(recipientEmail, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Subject", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.width(52.dp))

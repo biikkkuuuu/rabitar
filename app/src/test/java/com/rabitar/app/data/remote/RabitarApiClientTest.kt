@@ -347,6 +347,7 @@ class RabitarApiClientTest {
             readTimeoutMs = 3_000
         )
         val capturedAuth = AtomicReference("")
+        val capturedPatchBody = AtomicReference("")
         val capturedSendBody = AtomicReference("")
         val capturedUploadBody = AtomicReference("")
 
@@ -367,7 +368,8 @@ class RabitarApiClientTest {
                 HttpReply(200, """{"items":[],"total":0}""")
             }
         }
-        server.route(NetworkConfig.applicationPatchEndpoint("app-99")) {
+        server.route(NetworkConfig.applicationPatchEndpoint("app-99")) { req ->
+            capturedPatchBody.set(req.body)
             HttpReply(200, """{"id":"app-99","jobId":"6b3790217523b74acc1a6eb9","jobTitle":"Backend Engineer","company":"Pinterest","stage":"Applied","date":"2027-01-01","filledCount":7,"totalQuestions":7,"cvVersionTag":"v1.0 · Tailored"}""")
         }
         server.route(NetworkConfig.ENDPOINT_REFERRALS) {
@@ -392,8 +394,13 @@ class RabitarApiClientTest {
         assertEquals("Ready", createdApp.stage)
         assertEquals("Draft note", createdApp.emailDraft)
 
-        val patchedApp = tokenClient.patchApplication("app-99", stage = "Applied").getOrThrow()
+        val patchedApp = tokenClient.patchApplication(
+            applicationId = "app-99",
+            stage = "Applied",
+            recipientEmail = "recruiter@pinterest.com"
+        ).getOrThrow()
         assertEquals("Applied", patchedApp.stage)
+        assertTrue(capturedPatchBody.get().contains("\"recipientEmail\":\"recruiter@pinterest.com\""))
 
         val refs = tokenClient.fetchReferrals().getOrThrow()
         assertEquals(1, refs.size)

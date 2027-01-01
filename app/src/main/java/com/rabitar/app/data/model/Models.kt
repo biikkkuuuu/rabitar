@@ -39,7 +39,8 @@ data class ApplicationItem(
     val totalQuestions: Int = 7,
     val cvVersionTag: String = "v1.0 · Master",
     val emailSubject: String = "",
-    val emailDraft: String = ""
+    val emailDraft: String = "",
+    val recipientEmail: String = ""
 )
 
 data class ReferralDraft(

@@ -848,7 +848,18 @@ object JobRepository {
         }
     }
 
-    fun approveAndSubmit(job: Job) {
+    private fun resolveRecipientEmail(job: Job, explicitRecipient: String = ""): String {
+        val cleanExplicit = explicitRecipient.trim()
+        if (cleanExplicit.isNotEmpty()) return cleanExplicit
+        val existingAppEmail = applications.firstOrNull { it.jobId == job.id }?.recipientEmail?.trim().orEmpty()
+        if (existingAppEmail.isNotEmpty()) return existingAppEmail
+        val hint = referrals.firstOrNull { it.company.equals(job.company, ignoreCase = true) }?.recipientHint.orEmpty()
+        val emailMatch = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}").find(hint)?.value
+        return emailMatch.orEmpty()
+    }
+
+    fun approveAndSubmit(job: Job, recipientEmail: String = "") {
+        val resolvedRecipient = resolveRecipientEmail(job, recipientEmail)
         val index = applications.indexOfFirst { it.jobId == job.id }
         val existingApp = if (index != -1) applications[index] else null
         if (index != -1) {
@@ -856,32 +867,41 @@ object JobRepository {
                 filledCount = job.totalQuestions,
                 totalQuestions = job.totalQuestions,
                 stage = "Applied",
-                date = "Just now"
+                date = "Just now",
+                recipientEmail = resolvedRecipient
             )
             persistApplications()
         } else {
-            applyToJob(job)
+            applyToJob(job, resolvedRecipient)
         }
 
         repoScope.launch {
             ensureDevSession()
             val targetId = existingApp?.id
             if (targetId != null && isMongoObjectId(targetId)) {
-                val updated = remoteClient.patchApplication(targetId, stage = "Applied").getOrNull()
+                val updated = remoteClient.patchApplication(
+                    applicationId = targetId,
+                    stage = "Applied",
+                    recipientEmail = resolvedRecipient
+                ).getOrNull()
                 if (updated != null) {
                     val idx = applications.indexOfFirst { it.id == targetId || it.jobId == job.id }
                     if (idx != -1) {
-                        applications[idx] = updated
+                        applications[idx] = updated.copy(recipientEmail = resolvedRecipient)
                         persistApplications()
                     }
                 }
             } else if (isMongoObjectId(job.id)) {
                 val created = remoteClient.createApplication(job.id).getOrNull()
                 if (created != null) {
-                    val updated = remoteClient.patchApplication(created.id, stage = "Applied").getOrNull() ?: created.copy(stage = "Applied")
+                    val updated = remoteClient.patchApplication(
+                        applicationId = created.id,
+                        stage = "Applied",
+                        recipientEmail = resolvedRecipient
+                    ).getOrNull() ?: created.copy(stage = "Applied")
                     val idx = applications.indexOfFirst { it.jobId == job.id }
                     if (idx != -1) {
-                        applications[idx] = updated
+                        applications[idx] = updated.copy(recipientEmail = resolvedRecipient)
                         persistApplications()
                     }
                 }
@@ -889,7 +909,8 @@ object JobRepository {
         }
     }
 
-    fun applyToJob(job: Job) {
+    fun applyToJob(job: Job, recipientEmail: String = "") {
+        val resolvedRecipient = resolveRecipientEmail(job, recipientEmail)
         val existingIndex = applications.indexOfFirst { it.jobId == job.id }
         if (existingIndex == -1) {
             applications.add(
@@ -903,7 +924,8 @@ object JobRepository {
                     date = "Today",
                     filledCount = job.totalQuestions,
                     totalQuestions = job.totalQuestions,
-                    cvVersionTag = "v1.1 · ${job.countryFormat}"
+                    cvVersionTag = "v1.1 · ${job.countryFormat}",
+                    recipientEmail = resolvedRecipient
                 )
             )
             persistApplications()
@@ -913,12 +935,16 @@ object JobRepository {
                 ensureDevSession()
                 val created = remoteClient.createApplication(job.id).getOrNull()
                 if (created != null) {
-                    val updated = remoteClient.patchApplication(created.id, stage = "Applied").getOrNull() ?: created.copy(stage = "Applied")
+                    val updated = remoteClient.patchApplication(
+                        applicationId = created.id,
+                        stage = "Applied",
+                        recipientEmail = resolvedRecipient
+                    ).getOrNull() ?: created.copy(stage = "Applied")
                     val idx = applications.indexOfFirst { it.jobId == job.id }
                     if (idx != -1) {
-                        applications[idx] = updated
+                        applications[idx] = updated.copy(recipientEmail = resolvedRecipient)
                     } else {
-                        applications.add(0, updated)
+                        applications.add(0, updated.copy(recipientEmail = resolvedRecipient))
                     }
                     persistApplications()
                 }

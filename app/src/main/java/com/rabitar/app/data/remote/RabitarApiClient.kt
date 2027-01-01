@@ -129,6 +129,7 @@ interface RabitarRemoteClient {
         stage: String? = null,
         emailSubject: String? = null,
         emailDraft: String? = null,
+        recipientEmail: String? = null,
         sentVia: String? = null
     ): Result<ApplicationItem> = Result.failure(UnsupportedOperationException("Not implemented"))
 
@@ -431,12 +432,14 @@ class RabitarApiClient(
         stage: String?,
         emailSubject: String?,
         emailDraft: String?,
+        recipientEmail: String?,
         sentVia: String?
     ): Result<ApplicationItem> {
         val payload = linkedMapOf<String, Any?>()
         if (!stage.isNullOrBlank()) payload["stage"] = stage.trim()
         if (emailSubject != null) payload["emailSubject"] = emailSubject.trim()
         if (emailDraft != null) payload["emailDraft"] = emailDraft.trim()
+        if (recipientEmail != null) payload["recipientEmail"] = recipientEmail.trim()
         if (!sentVia.isNullOrBlank()) payload["sentVia"] = sentVia.trim()
         return executeJson(
             method = "PATCH",
@@ -528,13 +531,36 @@ class RabitarApiClient(
             }
 
             val obj = SimpleJson.parse(responseText).asJsonObject("resume upload response")
+            val expStrings = obj.stringList("experienceSummaries")
+                ?: obj.stringList("experience")
+                ?: obj.arrayOrNull("experience")?.mapNotNull { entry ->
+                    val m = entry.asObjectOrNull() ?: return@mapNotNull null
+                    listOfNotNull(
+                        m.stringOrNull("role")?.takeIf { it.isNotBlank() },
+                        m.stringOrNull("company")?.takeIf { it.isNotBlank() }?.let { "@ $it" },
+                        m.stringOrNull("duration")?.takeIf { it.isNotBlank() }?.let { "($it)" }
+                    ).joinToString(" ").trim().takeIf { it.isNotEmpty() }
+                }
+                ?: emptyList()
+            val eduStrings = obj.stringList("educationSummaries")
+                ?: obj.stringList("education")
+                ?: obj.arrayOrNull("education")?.mapNotNull { entry ->
+                    val m = entry.asObjectOrNull() ?: return@mapNotNull null
+                    listOfNotNull(
+                        m.stringOrNull("degree")?.takeIf { it.isNotBlank() },
+                        m.stringOrNull("institution")?.takeIf { it.isNotBlank() },
+                        m.stringOrNull("year")?.takeIf { it.isNotBlank() }
+                    ).joinToString(" · ").trim().takeIf { it.isNotEmpty() }
+                }
+                ?: emptyList()
+
             Result.success(
                 ResumeUploadResult(
                     resumeName = sanitize(obj.stringOrNull("resumeName"), 240).ifBlank { safeFileName },
                     resumeUrl = sanitize(obj.stringOrNull("resumeUrl"), 500),
                     skills = obj.stringList("skills")?.map { sanitize(it, 60) }?.filter { it.isNotEmpty() }.orEmpty(),
-                    experience = obj.stringList("experience")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }.orEmpty(),
-                    education = obj.stringList("education")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }.orEmpty()
+                    experience = expStrings.map { sanitize(it, 500) }.filter { it.isNotEmpty() },
+                    education = eduStrings.map { sanitize(it, 500) }.filter { it.isNotEmpty() }
                 )
             )
         } catch (ce: CancellationException) {

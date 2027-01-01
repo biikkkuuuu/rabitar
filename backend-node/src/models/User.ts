@@ -1,5 +1,25 @@
 import { Document, Schema, model } from "mongoose";
 
+export interface IResumeExperienceEntry {
+  company: string;
+  role: string;
+  duration: string;
+  highlights: string[];
+}
+
+export interface IResumeEducationEntry {
+  degree: string;
+  institution: string;
+  year: string;
+  grade: string;
+}
+
+export interface IResumeProjectEntry {
+  name: string;
+  techStack: string[];
+  summary: string;
+}
+
 export interface IUser extends Document {
   email: string;
   googleId?: string;
@@ -22,6 +42,9 @@ export interface IUser extends Document {
   skills: string[];
   experience: string[];
   education: string[];
+  experienceEntries: IResumeExperienceEntry[];
+  educationEntries: IResumeEducationEntry[];
+  projects: IResumeProjectEntry[];
   gender: string;
   dateOfBirth: string;
   expectedAnnualPay: string;
@@ -74,6 +97,41 @@ const UserSchema = new Schema<IUser>(
     skills: { type: [String], default: [] },
     experience: { type: [String], default: [] },
     education: { type: [String], default: [] },
+    experienceEntries: {
+      type: [
+        {
+          _id: false,
+          company: { type: String, trim: true, default: "" },
+          role: { type: String, trim: true, default: "" },
+          duration: { type: String, trim: true, default: "" },
+          highlights: { type: [String], default: [] }
+        }
+      ],
+      default: []
+    },
+    educationEntries: {
+      type: [
+        {
+          _id: false,
+          degree: { type: String, trim: true, default: "" },
+          institution: { type: String, trim: true, default: "" },
+          year: { type: String, trim: true, default: "" },
+          grade: { type: String, trim: true, default: "" }
+        }
+      ],
+      default: []
+    },
+    projects: {
+      type: [
+        {
+          _id: false,
+          name: { type: String, trim: true, default: "" },
+          techStack: { type: [String], default: [] },
+          summary: { type: String, trim: true, default: "" }
+        }
+      ],
+      default: []
+    },
     gender: { type: String, trim: true, default: "" },
     dateOfBirth: { type: String, trim: true, default: "" },
     expectedAnnualPay: { type: String, trim: true, default: "" },

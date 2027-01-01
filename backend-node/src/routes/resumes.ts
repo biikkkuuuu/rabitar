@@ -47,7 +47,12 @@ router.post(
 
       const userId = req.authUser!.userId;
       const parsed = await parseResumeBuffer(file.buffer, file.originalname, file.mimetype);
-      const stored = await storeResumeFile(userId, file.originalname, file.buffer);
+      const stored = await storeResumeFile(
+        userId,
+        file.originalname,
+        file.buffer,
+        file.mimetype || "application/pdf"
+      );
 
       const updatedUser = await UserModel.findByIdAndUpdate(
         userId,
@@ -59,7 +64,10 @@ router.post(
             resumeText: parsed.rawText,
             skills: parsed.skills,
             experience: parsed.experience,
-            education: parsed.education
+            education: parsed.education,
+            experienceEntries: parsed.experienceEntries,
+            educationEntries: parsed.educationEntries,
+            projects: parsed.projects
           }
         },
         { new: true }
@@ -75,9 +83,13 @@ router.post(
         resumeUrl: updatedUser.resumeUrl,
         storageKey: updatedUser.resumeStorageKey,
         storageProvider: stored.provider,
+        extractionMode: parsed.extractionMode,
         skills: updatedUser.skills,
-        experience: updatedUser.experience,
-        education: updatedUser.education,
+        experience: updatedUser.experienceEntries,
+        education: updatedUser.educationEntries,
+        projects: updatedUser.projects,
+        experienceSummaries: updatedUser.experience,
+        educationSummaries: updatedUser.education,
         textLength: parsed.textLength,
         parsedAt: new Date().toISOString()
       });

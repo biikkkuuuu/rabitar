@@ -24,6 +24,7 @@ const EnvSchema = z.object({
   R2_ACCESS_KEY_ID: z.string().optional().default(""),
   R2_SECRET_ACCESS_KEY: z.string().optional().default(""),
   R2_BUCKET_NAME: z.string().default("rabitar-resumes"),
+  R2_PUBLIC_URL: z.string().optional().default(""),
   R2_PUBLIC_BASE_URL: z.string().optional().default(""),
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
@@ -59,6 +60,7 @@ export interface IntegrationChecklist {
     jsearchIndiaJobs: boolean;
     adzunaIndiaJobs: boolean;
     gmailSendOAuth: boolean;
+    cloudflareR2: boolean;
   };
 }
 
@@ -71,7 +73,10 @@ export function getIntegrationChecklist(): IntegrationChecklist {
     ["ADZUNA_APP_ID", Boolean(env.ADZUNA_APP_ID.trim())],
     ["ADZUNA_APP_KEY", Boolean(env.ADZUNA_APP_KEY.trim())],
     ["GOOGLE_CLIENT_ID", Boolean(env.GOOGLE_CLIENT_ID.trim())],
-    ["GOOGLE_CLIENT_SECRET", Boolean(env.GOOGLE_CLIENT_SECRET.trim())]
+    ["GOOGLE_CLIENT_SECRET", Boolean(env.GOOGLE_CLIENT_SECRET.trim())],
+    ["R2_ACCOUNT_ID", Boolean(env.R2_ACCOUNT_ID.trim())],
+    ["R2_ACCESS_KEY_ID", Boolean(env.R2_ACCESS_KEY_ID.trim())],
+    ["R2_SECRET_ACCESS_KEY", Boolean(env.R2_SECRET_ACCESS_KEY.trim())]
   ];
 
   const configuredKeys = checks.filter(([, ok]) => ok).map(([k]) => k);
@@ -87,7 +92,13 @@ export function getIntegrationChecklist(): IntegrationChecklist {
       hunterContacts: Boolean(env.HUNTER_API_KEY.trim()),
       jsearchIndiaJobs: Boolean(env.JSEARCH_API_KEY.trim()),
       adzunaIndiaJobs: Boolean(env.ADZUNA_APP_ID.trim() && env.ADZUNA_APP_KEY.trim()),
-      gmailSendOAuth: Boolean(env.GOOGLE_CLIENT_ID.trim() && env.GOOGLE_CLIENT_SECRET.trim())
+      gmailSendOAuth: Boolean(env.GOOGLE_CLIENT_ID.trim() && env.GOOGLE_CLIENT_SECRET.trim()),
+      cloudflareR2: Boolean(
+        env.R2_ACCOUNT_ID.trim() &&
+          env.R2_ACCESS_KEY_ID.trim() &&
+          env.R2_SECRET_ACCESS_KEY.trim() &&
+          env.R2_BUCKET_NAME.trim()
+      )
     }
   };
 }

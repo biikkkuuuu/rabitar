@@ -11,7 +11,7 @@ import {
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
 import { generateGeminiText } from "../services/geminiClient.js";
-import { sendGmailEmail } from "../services/gmailService.js";
+import { loadUserResumePdfAttachment, sendGmailEmail } from "../services/gmailService.js";
 import {
   buildOutreachDrafterPrompt,
   generateDeterministicFallbackOutreach,
@@ -272,9 +272,10 @@ referralsRouter.post(
             user,
             to: referral.contactEmail,
             subject: referral.subject || `Referral request: ${referral.role} at ${referral.company}`,
-            body: referral.messageBody
+            body: referral.messageBody,
+            attachment: await loadUserResumePdfAttachment(user)
           })
-        : { sentViaGmail: false, mode: "dry_run_draft" as const, reason: "User not found" };
+        : { sentViaGmail: false, mode: "dry_run_draft" as const, hasAttachment: false, reason: "User not found" };
 
       referral.deliveryMode = gmailResult.mode;
       referral.gmailMessageId = gmailResult.messageId ?? "";
@@ -285,6 +286,7 @@ referralsRouter.post(
 
       res.json({
         ...serializeReferral(updated),
+        hasAttachment: Boolean(gmailResult.hasAttachment),
         gmailDispatchReason: gmailResult.reason ?? null
       });
     } catch (err) {

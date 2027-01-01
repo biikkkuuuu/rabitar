@@ -28,6 +28,12 @@ const EnvSchema = z.object({
   R2_PUBLIC_BASE_URL: z.string().optional().default(""),
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
+  GROQ_API_KEY: z.string().optional().default(""),
+  GROQ_MODEL: z.string().default("llama-3.3-70b-versatile"),
+  OPENROUTER_API_KEY: z.string().optional().default(""),
+  OPENROUTER_MODEL: z.string().default("google/gemini-2.0-flash-001"),
+  AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60000).default(12000),
+  AI_MAX_TOKENS_CAP: z.coerce.number().int().min(100).max(4096).default(1600),
   HUNTER_API_KEY: z.string().optional().default(""),
   APOLLO_API_KEY: z.string().optional().default(""),
   JSEARCH_API_KEY: z.string().optional().default(""),
@@ -59,6 +65,8 @@ export interface IntegrationChecklist {
   missingKeys: string[];
   capabilities: {
     realAiGemini: boolean;
+    groqAi: boolean;
+    openRouterAi: boolean;
     apolloContacts: boolean;
     hunterContacts: boolean;
     jsearchIndiaJobs: boolean;
@@ -73,6 +81,8 @@ export interface IntegrationChecklist {
 export function getIntegrationChecklist(): IntegrationChecklist {
   const checks: Array<[string, boolean]> = [
     ["GEMINI_API_KEY", Boolean(env.GEMINI_API_KEY.trim())],
+    ["GROQ_API_KEY", Boolean(env.GROQ_API_KEY.trim())],
+    ["OPENROUTER_API_KEY", Boolean(env.OPENROUTER_API_KEY.trim())],
     ["APOLLO_API_KEY", Boolean(env.APOLLO_API_KEY.trim())],
     ["HUNTER_API_KEY", Boolean(env.HUNTER_API_KEY.trim())],
     ["JSEARCH_API_KEY", Boolean(env.JSEARCH_API_KEY.trim())],
@@ -98,6 +108,8 @@ export function getIntegrationChecklist(): IntegrationChecklist {
     missingKeys,
     capabilities: {
       realAiGemini: Boolean(env.GEMINI_API_KEY.trim()),
+      groqAi: Boolean(env.GROQ_API_KEY.trim()),
+      openRouterAi: Boolean(env.OPENROUTER_API_KEY.trim()),
       apolloContacts: Boolean(env.APOLLO_API_KEY.trim()),
       hunterContacts: Boolean(env.HUNTER_API_KEY.trim()),
       jsearchIndiaJobs: Boolean(env.JSEARCH_API_KEY.trim()),

@@ -2,8 +2,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import mammoth from "mammoth";
 import { z } from "zod";
-import { env } from "../config/env.js";
-import { generateGeminiText } from "./geminiClient.js";
+import { generateAiResponse, type AiProviderName } from "./aiRouter.js";
 
 const require = createRequire(import.meta.url);
 
@@ -30,7 +29,7 @@ export interface StructuredProject {
 export interface ParsedResumeResult {
   rawText: string;
   textLength: number;
-  extractionMode: "gemini" | "deterministic_fallback";
+  extractionMode: AiProviderName | "deterministic_fallback";
   skills: string[];
   experience: string[];
   education: string[];
@@ -144,13 +143,14 @@ function formatEducationSummary(entry: StructuredEducation): string {
     .slice(0, 480);
 }
 
-async function tryGeminiStructuredExtraction(normalizedText: string): Promise<{
+async function tryAiStructuredExtraction(normalizedText: string): Promise<{
+  providerUsed: AiProviderName;
   skills: string[];
   experienceEntries: StructuredExperience[];
   educationEntries: StructuredEducation[];
   projects: StructuredProject[];
 } | null> {
-  if (!env.GEMINI_API_KEY.trim() || normalizedText.length < 20) {
+  if (normalizedText.length < 20) {
     return null;
   }
 
@@ -167,19 +167,20 @@ Rules:
 - Never invent companies, degrees, dates, or CGPA/percentages not in the text.
 - If a field like grade/CGPA/duration is absent, use "".`;
 
-  const rawJson = await generateGeminiText({
+  const aiRes = await generateAiResponse({
+    task: "structured",
     systemInstruction,
     prompt: `RESUME_TEXT:\n${normalizedText.slice(0, 18_000)}`,
     temperature: 0.1,
-    maxOutputTokens: 1500,
-    jsonMode: true
+    maxTokens: 1500,
+    jsonMode: true,
+    validateJson: (parsed) => GeminiResumeSchema.safeParse(parsed).success
   });
 
-  if (!rawJson) return null;
+  if (!aiRes) return null;
 
   try {
-    const cleaned = rawJson.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-    const parsed = GeminiResumeSchema.safeParse(JSON.parse(cleaned));
+    const parsed = GeminiResumeSchema.safeParse(JSON.parse(aiRes.text));
     if (!parsed.success) return null;
 
     const data = parsed.data;
@@ -197,7 +198,13 @@ Rules:
       return null;
     }
 
-    return { skills, experienceEntries, educationEntries, projects };
+    return {
+      providerUsed: aiRes.providerUsed,
+      skills,
+      experienceEntries,
+      educationEntries,
+      projects
+    };
   } catch {
     return null;
   }
@@ -225,19 +232,19 @@ export async function parseResumeBuffer(
 
   const normalized = rawText.replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").trim();
 
-  // Primary: Gemini structured JSON extraction when GEMINI_API_KEY is configured
-  const geminiResult = await tryGeminiStructuredExtraction(normalized);
-  if (geminiResult) {
+  // Primary: Multi-provider AI structured JSON extraction (Gemini -> Groq -> OpenRouter)
+  const aiResult = await tryAiStructuredExtraction(normalized);
+  if (aiResult) {
     return {
       rawText: normalized.slice(0, 25_000),
       textLength: normalized.length,
-      extractionMode: "gemini",
-      skills: geminiResult.skills,
-      experienceEntries: geminiResult.experienceEntries,
-      educationEntries: geminiResult.educationEntries,
-      projects: geminiResult.projects,
-      experience: geminiResult.experienceEntries.map(formatExperienceSummary).filter(Boolean),
-      education: geminiResult.educationEntries.map(formatEducationSummary).filter(Boolean)
+      extractionMode: aiResult.providerUsed,
+      skills: aiResult.skills,
+      experienceEntries: aiResult.experienceEntries,
+      educationEntries: aiResult.educationEntries,
+      projects: aiResult.projects,
+      experience: aiResult.experienceEntries.map(formatExperienceSummary).filter(Boolean),
+      education: aiResult.educationEntries.map(formatEducationSummary).filter(Boolean)
     };
   }
 

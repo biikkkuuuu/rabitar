@@ -10,7 +10,7 @@ import {
 } from "../models/index.js";
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
-import { generateGeminiText } from "../services/geminiClient.js";
+import { generateAiResponse } from "../services/aiRouter.js";
 import { loadUserResumePdfAttachment, sendGmailEmail } from "../services/gmailService.js";
 import {
   buildOutreachDrafterPrompt,
@@ -128,7 +128,7 @@ outreachRouter.post(
       let subject = `Referral request: ${role} at ${company} — ${user.name || "Candidate"}`;
       let modelUsed = "deterministic-fallback";
 
-      // Try Gemini Flash for all 3 personas when configured
+      // Route across Gemini -> Groq -> OpenRouter -> deterministic fallback
       await Promise.all(
         personas.map(async (persona) => {
           const contact =
@@ -143,17 +143,22 @@ outreachRouter.post(
             persona,
             contact?.name
           );
-          const aiRaw = await generateGeminiText({
+          const aiRes = await generateAiResponse({
+            task: "draft",
             systemInstruction: promptBundle.systemInstruction,
             prompt: promptBundle.userPrompt,
             temperature: 0.4,
-            maxOutputTokens: 380,
-            jsonMode: true
+            maxTokens: 380,
+            jsonMode: true,
+            validateJson: (obj) =>
+              Boolean(
+                obj && typeof obj === "object" && typeof (obj as Record<string, unknown>).emailBody === "string"
+              )
           });
-          const parsed = aiRaw ? parseJsonObject(aiRaw) : null;
+          const parsed = aiRes ? parseJsonObject(aiRes.text) : null;
           if (typeof parsed?.emailBody === "string" && parsed.emailBody.trim()) {
             messagesByPersona[persona] = parsed.emailBody.trim();
-            modelUsed = "gemini";
+            modelUsed = aiRes!.providerUsed;
             if (persona === "Recruiter" && typeof parsed.subject === "string" && parsed.subject.trim()) {
               subject = parsed.subject.trim();
             }

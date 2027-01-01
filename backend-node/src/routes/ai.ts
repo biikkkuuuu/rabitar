@@ -3,7 +3,7 @@ import { z } from "zod";
 import { JobModel, UserModel } from "../models/index.js";
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
-import { generateGeminiText } from "../services/geminiClient.js";
+import { generateAiResponse } from "../services/aiRouter.js";
 import { scoreJobForUser } from "../services/jobScoring.js";
 import { guardUntrustedJobPosting } from "../utils/postingGuard.js";
 
@@ -140,19 +140,20 @@ ${
 ${historyBlock ? `RECENT_HISTORY:\n${historyBlock}\n` : ""}USER_MESSAGE:
 ${userMessage}`;
 
-      const llmReply = await generateGeminiText({
+      const aiRes = await generateAiResponse({
+        task: "chat",
         systemInstruction,
         prompt,
         temperature: 0.35,
-        maxOutputTokens: 320
+        maxTokens: 320
       });
 
-      const reply = llmReply ?? buildDeterministicChatReply(userMessage, user, topMatches);
+      const reply = aiRes?.text ?? buildDeterministicChatReply(userMessage, user, topMatches);
 
       res.json({
         reply,
         matchedJobsCount: topMatches.length,
-        modelUsed: llmReply ? "gemini" : "deterministic-fallback"
+        modelUsed: aiRes?.providerUsed ?? "deterministic-fallback"
       });
     } catch (err) {
       next(err);

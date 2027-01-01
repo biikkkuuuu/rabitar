@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ApplicationModel, JobModel, UserModel, type IApplication } from "../models/index.js";
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 import { validateBody } from "../middleware/validate.js";
-import { generateGeminiText } from "../services/geminiClient.js";
+import { generateAiResponse } from "../services/aiRouter.js";
 import { loadUserResumePdfAttachment, sendGmailEmail } from "../services/gmailService.js";
 import { scoreJobForUser } from "../services/jobScoring.js";
 import {
@@ -60,16 +60,19 @@ async function generateTailoredApplicationNote(
   const defaultSubject = `Application for ${job.title || "Role"} — ${user.name || "Candidate"}`;
   const drafterBundle = buildOutreachDrafterPrompt(user, job, persona);
 
-  const rawDraft = await generateGeminiText({
+  const drafterRes = await generateAiResponse({
+    task: "draft",
     systemInstruction: drafterBundle.systemInstruction,
     prompt: drafterBundle.userPrompt,
     temperature: 0.35,
-    maxOutputTokens: 450,
-    jsonMode: true
+    maxTokens: 450,
+    jsonMode: true,
+    validateJson: (obj) =>
+      Boolean(obj && typeof obj === "object" && typeof (obj as Record<string, unknown>).emailBody === "string")
   });
 
-  if (rawDraft) {
-    const parsedDraft = parseJsonObject(rawDraft);
+  if (drafterRes) {
+    const parsedDraft = parseJsonObject(drafterRes.text);
     const subject =
       typeof parsedDraft?.subject === "string" && parsedDraft.subject.trim()
         ? parsedDraft.subject.trim()
@@ -87,18 +90,23 @@ async function generateTailoredApplicationNote(
         job.title || "Role",
         job.company || "Company"
       );
-      const rawReview = await generateGeminiText({
+      const reviewRes = await generateAiResponse({
+        task: "draft",
         systemInstruction: reviewer.systemInstruction,
         prompt: reviewer.userPrompt,
         temperature: 0.2,
-        maxOutputTokens: 450,
+        maxTokens: 450,
         jsonMode: true
       });
-      const parsedReview = rawReview ? parseJsonObject(rawReview) : null;
+      const parsedReview = reviewRes ? parseJsonObject(reviewRes.text) : null;
       if (typeof parsedReview?.revisedText === "string" && parsedReview.revisedText.trim()) {
         body = parsedReview.revisedText.trim();
       }
-      return { subject, emailDraft: body, modelUsed: "gemini-drafter-reviewer" };
+      return {
+        subject,
+        emailDraft: body,
+        modelUsed: `${drafterRes.providerUsed}-drafter-reviewer`
+      };
     }
   }
 

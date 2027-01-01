@@ -1,11 +1,17 @@
 import { connectDatabase } from "./config/database.js";
 import { env } from "./config/env.js";
 import { createApp } from "./app.js";
+import { upsertCuratedAtsSources } from "./seeds/atsSources.js";
 
 async function startServer() {
   try {
     await connectDatabase();
     console.log(`[Rabitar] Connected to MongoDB at ${env.MONGODB_URI}`);
+
+    const seededCount = await upsertCuratedAtsSources();
+    if (seededCount > 0) {
+      console.log(`[Rabitar] Seeded ${seededCount} curated ATS employer boards into ats_sources`);
+    }
 
     const app = createApp();
     app.listen(env.PORT, () => {

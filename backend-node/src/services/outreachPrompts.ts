@@ -1,5 +1,11 @@
-import type { IJob, IUser } from "../models/index.js";
+import type { ScoreableJob, ScoreableUser } from "./jobScoring.js";
 import { guardUntrustedJobPosting } from "../utils/postingGuard.js";
+
+export type PromptCandidate = ScoreableUser & {
+  name?: string;
+  experience?: string[];
+  education?: string[];
+};
 
 /**
  * Grounded Drafter -> Reviewer prompt architecture for outreach & tailored CVs.
@@ -25,8 +31,8 @@ const ANTI_AI_SLOP_RULES = [
 ].join("\n- ");
 
 export function buildOutreachDrafterPrompt(
-  user: Partial<IUser>,
-  job: Partial<IJob>,
+  user: PromptCandidate,
+  job: ScoreableJob,
   persona: OutreachPersona,
   contactName?: string
 ): OutreachPromptBundle {
@@ -72,7 +78,7 @@ ${guarded.cleanText || `${job.title ?? ""} at ${job.company ?? ""}`}
 }
 
 export function buildApplicationReviewerPrompt(
-  user: Partial<IUser>,
+  user: PromptCandidate,
   draftText: string,
   jobTitle: string,
   company: string
@@ -94,8 +100,8 @@ ${draftText}`
 }
 
 export function generateDeterministicFallbackOutreach(
-  user: Partial<IUser>,
-  job: Partial<IJob>,
+  user: PromptCandidate,
+  job: ScoreableJob,
   contactName?: string
 ): Record<OutreachPersona, string> {
   const firstName = (contactName || "").trim().split(" ")[0] || "there";

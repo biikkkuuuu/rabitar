@@ -5,6 +5,8 @@ import multer from "multer";
 import { getDatabaseStatus } from "./config/database.js";
 import { env } from "./config/env.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
+import aiRouter from "./routes/ai.js";
+import applicationsRouter from "./routes/applications.js";
 import authRouter from "./routes/auth.js";
 import jobsRouter from "./routes/jobs.js";
 import profileRouter from "./routes/profile.js";
@@ -37,6 +39,8 @@ export function createApp() {
   });
 
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/ai", aiRouter);
+  app.use("/api/v1/applications", applicationsRouter);
   app.use("/api/v1/jobs", jobsRouter);
   app.use("/api/v1/profile", profileRouter);
   app.use("/api/v1/resumes", resumesRouter);

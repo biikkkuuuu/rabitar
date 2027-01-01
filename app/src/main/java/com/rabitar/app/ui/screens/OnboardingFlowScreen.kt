@@ -188,21 +188,41 @@ fun OnboardingFlowScreen(
         parseStatus = "Reading your experience..."
         val uri = selectedResumeUri
         val fileName = JobRepository.userProfile.resumeName
-        val parsed = withContext(Dispatchers.IO) {
-            if (uri != null) {
-                ResumeParser.parse(context, uri, fileName)
-            } else {
-                ParsedResume(
-                    skills = ResumeParser.DEFAULT_FALLBACK_SKILLS,
-                    usedFallback = true,
-                    detectedFormat = "fallback"
+        var uploadedRemotely = false
+        if (uri != null) {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }.getOrNull()
+            }
+            if (bytes != null && bytes.isNotEmpty()) {
+                val mimeType = context.contentResolver.getType(uri) ?: "application/pdf"
+                parseStatus = "Spotting your strongest skills..."
+                uploadedRemotely = JobRepository.uploadResumeToBackend(
+                    fileName = fileName,
+                    mimeType = mimeType,
+                    bytes = bytes
                 )
             }
         }
-        parseStatus = "Spotting your strongest skills..."
-        delay(280)
-        JobRepository.userProfile = JobRepository.userProfile.copy(skills = parsed.skills)
-        JobRepository.resumeUploaded = true
+        if (!uploadedRemotely) {
+            val parsed = withContext(Dispatchers.IO) {
+                if (uri != null) {
+                    ResumeParser.parse(context, uri, fileName)
+                } else {
+                    ParsedResume(
+                        skills = ResumeParser.DEFAULT_FALLBACK_SKILLS,
+                        usedFallback = true,
+                        detectedFormat = "fallback"
+                    )
+                }
+            }
+            parseStatus = "Spotting your strongest skills..."
+            delay(280)
+            JobRepository.userProfile = JobRepository.userProfile.copy(skills = parsed.skills)
+            JobRepository.resumeUploaded = true
+            JobRepository.syncProfileInBackground()
+        }
         isParsed = true
         isParsing = false
     }
@@ -591,6 +611,7 @@ fun OnboardingFlowScreen(
                             expectedMonthlyStipend = stipend,
                             openToRelocate = relocate
                         )
+                        JobRepository.syncProfileInBackground()
                         preferencesSaved = true
                         showPreferencesSheet = false
 

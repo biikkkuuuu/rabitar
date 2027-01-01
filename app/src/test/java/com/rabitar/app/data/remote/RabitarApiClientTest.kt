@@ -339,6 +339,78 @@ class RabitarApiClientTest {
     }
 
     @Test
+    fun authHeaderAndNewBackendRoutes_roundTripCleanly() = runBlocking {
+        val tokenClient = RabitarApiClient(
+            baseUrlProvider = { baseUrl },
+            authTokenProvider = { "jwt-test-token-123" },
+            connectTimeoutMs = 3_000,
+            readTimeoutMs = 3_000
+        )
+        val capturedAuth = AtomicReference("")
+        val capturedSendBody = AtomicReference("")
+        val capturedUploadBody = AtomicReference("")
+
+        server.route(NetworkConfig.ENDPOINT_AUTH_DEV_LOGIN) {
+            HttpReply(
+                200,
+                """{"token":"jwt-issued","user":{"id":"u1","email":"vikash@rabitar.app","name":"Vikash","hasCompletedOrSkippedOnboarding":true}}"""
+            )
+        }
+        server.route(NetworkConfig.jobSwipeEndpoint("6b3790217523b74acc1a6eb9")) { req ->
+            capturedAuth.set(req.headers["authorization"].orEmpty())
+            HttpReply(200, """{"status":"ok","jobId":"6b3790217523b74acc1a6eb9","action":"like"}""")
+        }
+        server.route(NetworkConfig.ENDPOINT_APPLICATIONS) { req ->
+            if (req.method == "POST") {
+                HttpReply(201, """{"id":"app-99","jobId":"6b3790217523b74acc1a6eb9","jobTitle":"Backend Engineer","company":"Pinterest","stage":"Ready","date":"2027-01-01","filledCount":7,"totalQuestions":7,"cvVersionTag":"v1.0 · Tailored","emailSubject":"Subj","emailDraft":"Draft note"}""")
+            } else {
+                HttpReply(200, """{"items":[],"total":0}""")
+            }
+        }
+        server.route(NetworkConfig.applicationPatchEndpoint("app-99")) {
+            HttpReply(200, """{"id":"app-99","jobId":"6b3790217523b74acc1a6eb9","jobTitle":"Backend Engineer","company":"Pinterest","stage":"Applied","date":"2027-01-01","filledCount":7,"totalQuestions":7,"cvVersionTag":"v1.0 · Tailored"}""")
+        }
+        server.route(NetworkConfig.ENDPOINT_REFERRALS) {
+            HttpReply(200, """{"items":[{"id":"ref-1","company":"Pinterest","role":"Backend Engineer","recipientHint":"Jane","messagesByPersona":{"Recruiter":"Hi R","Hiring Manager":"Hi HM","Peer":"Hi Peer"},"isSent":false}],"total":1}""")
+        }
+        server.route(NetworkConfig.referralSendEndpoint("ref-1")) { req ->
+            capturedSendBody.set(req.body)
+            HttpReply(200, """{"id":"ref-1","company":"Pinterest","role":"Backend Engineer","recipientHint":"Jane","messagesByPersona":{"Recruiter":"Hi R","Hiring Manager":"Hi HM","Peer":"Hi Peer"},"isSent":true}""")
+        }
+        server.route(NetworkConfig.ENDPOINT_RESUME_UPLOAD) { req ->
+            capturedUploadBody.set(req.body)
+            HttpReply(201, """{"resumeName":"cv.pdf","resumeUrl":"/uploads/cv.pdf","skills":["kotlin","node"],"experience":["Intern"],"education":["BTech"]}""")
+        }
+
+        val login = tokenClient.devLogin("vikash@rabitar.app", "Vikash").getOrThrow()
+        assertEquals("jwt-issued", login.token)
+
+        assertTrue(tokenClient.swipeJob("6b3790217523b74acc1a6eb9", "like").getOrThrow())
+        assertEquals("Bearer jwt-test-token-123", capturedAuth.get())
+
+        val createdApp = tokenClient.createApplication("6b3790217523b74acc1a6eb9").getOrThrow()
+        assertEquals("Ready", createdApp.stage)
+        assertEquals("Draft note", createdApp.emailDraft)
+
+        val patchedApp = tokenClient.patchApplication("app-99", stage = "Applied").getOrThrow()
+        assertEquals("Applied", patchedApp.stage)
+
+        val refs = tokenClient.fetchReferrals().getOrThrow()
+        assertEquals(1, refs.size)
+        assertEquals("Hi Peer", refs.first().messagesByPersona[OutreachPersona.Referral])
+
+        val sentRef = tokenClient.sendReferral("ref-1", persona = OutreachPersona.Referral).getOrThrow()
+        assertTrue(sentRef.isSent)
+        assertTrue(capturedSendBody.get().contains("\"persona\":\"Peer\""))
+
+        val uploaded = tokenClient.uploadResume("cv.pdf", "application/pdf", "PDF-BYTES".toByteArray()).getOrThrow()
+        assertEquals("cv.pdf", uploaded.resumeName)
+        assertEquals(listOf("kotlin", "node"), uploaded.skills)
+        assertTrue(capturedUploadBody.get().contains("name=\"resume\""))
+        assertTrue(capturedUploadBody.get().contains("PDF-BYTES"))
+    }
+
+    @Test
     fun fetchJobs_unreachablePort_returnsFailure() = runBlocking {
         val unusedPort = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
         val unreachableClient = RabitarApiClient(
@@ -414,7 +486,7 @@ class RabitarApiClientTest {
                 val requestParts = lines.firstOrNull()?.split(" ").orEmpty()
                 if (requestParts.size < 2) return
 
-                val method = requestParts[0]
+                val rawMethod = requestParts[0]
                 val uri = URI(requestParts[1])
                 val headers = LinkedHashMap<String, String>()
                 for (line in lines.drop(1)) {
@@ -423,6 +495,11 @@ class RabitarApiClientTest {
                         headers[line.substring(0, sep).trim().lowercase()] =
                             line.substring(sep + 1).trim()
                     }
+                }
+                val method = if (rawMethod == "POST" && headers["x-http-method-override"]?.uppercase() == "PATCH") {
+                    "PATCH"
+                } else {
+                    rawMethod
                 }
                 val contentLength = headers["content-length"]?.toIntOrNull() ?: 0
                 val body = if (contentLength > 0) {

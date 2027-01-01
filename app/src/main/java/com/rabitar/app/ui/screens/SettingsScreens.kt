@@ -291,19 +291,38 @@ fun ProfilePreferencesScreen(
                 }
             }.getOrNull() ?: uri.lastPathSegment ?: "Resume.pdf"
 
-            resumeStatusNote = "Parsing skills..."
+            resumeStatusNote = "Uploading & parsing skills..."
             scope.launch {
-                val parsed = withContext(Dispatchers.IO) {
-                    ResumeParser.parse(context, uri, resolvedName)
+                val bytes = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    }.getOrNull()
                 }
-                JobRepository.userProfile = JobRepository.userProfile.copy(
-                    resumeName = resolvedName,
-                    skills = parsed.skills
-                )
-                JobRepository.resumeUploaded = true
-                resumeStatusNote = "Ready to send · ${parsed.skills.size} skills"
+                val mimeType = context.contentResolver.getType(uri) ?: "application/pdf"
+                val uploadedRemotely = if (bytes != null && bytes.isNotEmpty()) {
+                    JobRepository.uploadResumeToBackend(resolvedName, mimeType, bytes)
+                } else {
+                    false
+                }
+                if (!uploadedRemotely) {
+                    val parsed = withContext(Dispatchers.IO) {
+                        ResumeParser.parse(context, uri, resolvedName)
+                    }
+                    JobRepository.userProfile = JobRepository.userProfile.copy(
+                        resumeName = resolvedName,
+                        skills = parsed.skills
+                    )
+                    JobRepository.resumeUploaded = true
+                    JobRepository.syncProfileInBackground()
+                }
+                resumeStatusNote = "Ready to send · ${JobRepository.userProfile.skills.size} skills"
             }
         }
+    }
+
+    LaunchedEffect(profile) {
+        // Keep backend profile in sync when preferences change on this screen
+        JobRepository.syncProfileInBackground()
     }
 
     val targetRolesCatalog = listOf(
@@ -728,7 +747,10 @@ fun RecruiterVisibilityScreen(onBack: () -> Unit) {
                 title = "Visible to recruiters",
                 subtitle = "Let verified recruiters discover your profile",
                 checked = isRecruiterVisible,
-                onCheckedChange = { JobRepository.isRecruiterVisible = it }
+                onCheckedChange = {
+                    JobRepository.isRecruiterVisible = it
+                    JobRepository.syncProfileInBackground()
+                }
             )
         }
 
@@ -745,6 +767,7 @@ fun RecruiterVisibilityScreen(onBack: () -> Unit) {
                         .defaultMinSize(minHeight = 48.dp)
                         .clickable {
                             JobRepository.userProfile = JobRepository.userProfile.copy(availabilityStatus = label)
+                            JobRepository.syncProfileInBackground()
                         }
                         .padding(horizontal = Spacing.lg, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -837,7 +860,10 @@ fun RecruiterVisibilityScreen(onBack: () -> Unit) {
                 title = "Show my resume",
                 subtitle = "Recruiters can view and download it",
                 checked = showResume,
-                onCheckedChange = { JobRepository.showResumeToRecruiters = it }
+                onCheckedChange = {
+                    JobRepository.showResumeToRecruiters = it
+                    JobRepository.syncProfileInBackground()
+                }
             )
         }
     }
@@ -955,7 +981,10 @@ fun WhatsAppSettingsScreen(onBack: () -> Unit) {
                 icon = Icons.Outlined.ChatBubbleOutline,
                 showChevron = false,
                 trailingActionText = if (isConnected) "Disconnect" else "Connect",
-                onClick = { JobRepository.isWhatsAppConnected = !isConnected }
+                onClick = {
+                    JobRepository.isWhatsAppConnected = !isConnected
+                    JobRepository.syncProfileInBackground()
+                }
             )
         }
     }
@@ -1002,7 +1031,10 @@ fun NotificationsSettingsScreen(onBack: () -> Unit) {
                 subtitle = "Fresh matches based on your resume and filters",
                 leadingIcon = Icons.Outlined.WorkOutline,
                 checked = JobRepository.notifyNewJobs,
-                onCheckedChange = { JobRepository.notifyNewJobs = it }
+                onCheckedChange = {
+                    JobRepository.notifyNewJobs = it
+                    JobRepository.syncProfileInBackground()
+                }
             )
             TonalDivider()
             SettingsSwitchRow(
@@ -1010,7 +1042,10 @@ fun NotificationsSettingsScreen(onBack: () -> Unit) {
                 subtitle = "Status updates, replies, and draft approvals",
                 leadingIcon = Icons.Outlined.Notifications,
                 checked = JobRepository.notifyUpdates,
-                onCheckedChange = { JobRepository.notifyUpdates = it }
+                onCheckedChange = {
+                    JobRepository.notifyUpdates = it
+                    JobRepository.syncProfileInBackground()
+                }
             )
             TonalDivider()
             SettingsSwitchRow(
@@ -1018,7 +1053,10 @@ fun NotificationsSettingsScreen(onBack: () -> Unit) {
                 subtitle = "A digest of your weekly outreach and stats",
                 leadingIcon = Icons.Outlined.CalendarToday,
                 checked = JobRepository.notifyWeeklySummary,
-                onCheckedChange = { JobRepository.notifyWeeklySummary = it }
+                onCheckedChange = {
+                    JobRepository.notifyWeeklySummary = it
+                    JobRepository.syncProfileInBackground()
+                }
             )
         }
 

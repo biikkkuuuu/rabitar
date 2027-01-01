@@ -397,6 +397,7 @@ fun TrackerScreen(
                             .background(if (mobileInput.isNotBlank()) colors.primary else colors.surfaceVariant)
                             .clickable(enabled = mobileInput.isNotBlank()) {
                                 JobRepository.userProfile = JobRepository.userProfile.copy(phone = mobileInput.trim())
+                                JobRepository.syncProfileInBackground()
                                 showQuickQuestion = false
                                 onOpenAutoApplyFirst()
                             },

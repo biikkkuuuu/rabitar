@@ -334,7 +334,12 @@ fun HomeScreen(
                                             onSwipeMatch = { job -> onOpenAutoApply(job) },
                                             onSwipeSkip = { job -> JobRepository.skipJob(job.id) },
                                             onShowLink = { visibleDeckJobs.firstOrNull()?.let(onOpenJobDetail) },
-                                            onReferral = onOpenReferrals,
+                                            onReferral = {
+                                                visibleDeckJobs.firstOrNull()?.let { topJob ->
+                                                    JobRepository.generateOutreachForJob(topJob, scope)
+                                                }
+                                                onOpenReferrals()
+                                            },
                                             onResetDeck = { JobRepository.resetDeck() }
                                         )
                                     }
@@ -589,6 +594,7 @@ fun HomeScreen(
                         checked = JobRepository.notifyNewJobs,
                         onCheckedChange = {
                             JobRepository.notifyNewJobs = it
+                            JobRepository.syncProfileInBackground()
                             showSavedToast = true
                         }
                     )
@@ -598,6 +604,7 @@ fun HomeScreen(
                         checked = JobRepository.notifyUpdates,
                         onCheckedChange = {
                             JobRepository.notifyUpdates = it
+                            JobRepository.syncProfileInBackground()
                             showSavedToast = true
                         }
                     )
@@ -685,14 +692,20 @@ fun HomeScreen(
                         title = "New jobs",
                         subtitle = "When new roles match you, in the app and on WhatsApp",
                         checked = JobRepository.notifyNewJobs,
-                        onCheckedChange = { JobRepository.notifyNewJobs = it }
+                        onCheckedChange = {
+                            JobRepository.notifyNewJobs = it
+                            JobRepository.syncProfileInBackground()
+                        }
                     )
                     TonalDivider()
                     ChatSettingToggleRow(
                         title = "Application updates",
                         subtitle = "When a referral email is ready, or an application is sent",
                         checked = JobRepository.notifyUpdates,
-                        onCheckedChange = { JobRepository.notifyUpdates = it }
+                        onCheckedChange = {
+                            JobRepository.notifyUpdates = it
+                            JobRepository.syncProfileInBackground()
+                        }
                     )
                 }
             }

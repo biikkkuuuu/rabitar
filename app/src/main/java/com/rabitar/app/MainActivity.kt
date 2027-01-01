@@ -51,6 +51,7 @@ import com.rabitar.app.data.repository.JobRepository
 import com.rabitar.app.navigation.RabitarRoutes
 import com.rabitar.app.ui.components.MiniFillingProgressBar
 import com.rabitar.app.ui.components.OfflineStatusPill
+import com.rabitar.app.ui.components.UiLoadState
 import com.rabitar.app.ui.screens.*
 import com.rabitar.app.ui.theme.RabitarDark
 import com.rabitar.app.ui.theme.RabitarLime
@@ -106,22 +107,6 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             RabitarTheme(darkTheme = isDark) {
-                fun handleRefresh() {
-                    if (isRefreshing) return
-                    scope.launch {
-                        isRefreshing = true
-                        try {
-                            val onlineNow = mainViewModel.refreshConnectivity()
-                            if (onlineNow) {
-                                JobRepository.refreshJobs(isOnline = true, syncRemote = false)
-                            }
-                            delay(250L)
-                        } finally {
-                            isRefreshing = false
-                        }
-                    }
-                }
-
                 var currentTab by remember { mutableStateOf(RabitarTab.Home) }
                 var activeSheetJob by remember { mutableStateOf<Job?>(null) }
                 var showBatchSheet by remember { mutableStateOf(false) }
@@ -130,6 +115,27 @@ class MainActivity : ComponentActivity() {
                 var showFiltersSheet by remember { mutableStateOf(false) }
                 var detailJobId by remember { mutableStateOf<String?>(null) }
                 val detailJob = detailJobId?.let { id -> JobRepository.jobs.firstOrNull { it.id == id } }
+
+                fun handleRefresh() {
+                    if (isRefreshing) return
+                    scope.launch {
+                        isRefreshing = true
+                        try {
+                            val onlineNow = mainViewModel.refreshConnectivity()
+                            if (onlineNow) {
+                                val regionParam = jobFilters.region.takeIf { it != "All" }
+                                JobRepository.bootstrapBackendData(
+                                    isOnline = true,
+                                    region = regionParam,
+                                    syncRemote = false
+                                )
+                            }
+                            delay(250L)
+                        } finally {
+                            isRefreshing = false
+                        }
+                    }
+                }
 
                 Box(
                     modifier = Modifier
@@ -167,6 +173,12 @@ class MainActivity : ComponentActivity() {
                                                 phone = phone.ifBlank { JobRepository.userProfile.phone }
                                             )
                                         }
+                                        scope.launch {
+                                            JobRepository.authenticateWithDevAccount(
+                                                email = JobRepository.userProfile.email,
+                                                name = JobRepository.userProfile.name
+                                            )
+                                        }
                                         entryStage = EntryStage.QuestionsAndResume
                                     },
                                     onSkip = {
@@ -185,6 +197,12 @@ class MainActivity : ComponentActivity() {
                                                 name = fullName.ifBlank { JobRepository.userProfile.name },
                                                 email = email.ifBlank { JobRepository.userProfile.email },
                                                 phone = phone.ifBlank { JobRepository.userProfile.phone }
+                                            )
+                                        }
+                                        scope.launch {
+                                            JobRepository.authenticateWithDevAccount(
+                                                email = JobRepository.userProfile.email,
+                                                name = JobRepository.userProfile.name
                                             )
                                         }
                                         entryStage = EntryStage.QuestionsAndResume
@@ -211,27 +229,28 @@ class MainActivity : ComponentActivity() {
                             }
 
                             EntryStage.Main -> {
-                                LaunchedEffect(isOnline) {
-                                    if (isOnline && !JobRepository.isBackendConnected) {
-                                        JobRepository.refreshJobs(isOnline = true, syncRemote = false)
+                                val regionParam = jobFilters.region.takeIf { it != "All" }
+                                LaunchedEffect(isOnline, regionParam) {
+                                    if (isOnline) {
+                                        JobRepository.bootstrapBackendData(
+                                            isOnline = true,
+                                            region = regionParam,
+                                            syncRemote = false
+                                        )
                                     }
                                 }
                                 val colors = MaterialTheme.colorScheme
                                 val homeLoadState = mainViewModel.resolveLoadState(
                                     isOnline = isOnline,
-                                    hasItems = JobRepository.jobs.isNotEmpty()
+                                    hasItems = JobRepository.jobs.isNotEmpty(),
+                                    isLoading = JobRepository.isSyncingJobs && JobRepository.jobs.isEmpty()
                                 )
-                                val trackerLoadState = mainViewModel.resolveLoadState(
-                                    isOnline = isOnline,
-                                    hasItems = JobRepository.applications.isNotEmpty()
-                                )
-                                val referralsLoadState = mainViewModel.resolveLoadState(
-                                    isOnline = isOnline,
-                                    hasItems = JobRepository.referrals.isNotEmpty()
-                                )
+                                val trackerLoadState = UiLoadState.Content
+                                val referralsLoadState = UiLoadState.Content
                                 val batchLoadState = mainViewModel.resolveLoadState(
                                     isOnline = isOnline,
-                                    hasItems = JobRepository.jobs.isNotEmpty()
+                                    hasItems = JobRepository.jobs.isNotEmpty(),
+                                    isLoading = JobRepository.isSyncingJobs && JobRepository.jobs.isEmpty()
                                 )
                                 val hasOpenOverlay = showBatchSheet ||
                                     showConnectGmail ||
@@ -576,6 +595,7 @@ class MainActivity : ComponentActivity() {
                                                     onReferral = {
                                                         detailJobId = null
                                                         showBatchSheet = false
+                                                        JobRepository.generateOutreachForJob(job, scope)
                                                         currentTab = RabitarTab.Referrals
                                                     }
                                                 )

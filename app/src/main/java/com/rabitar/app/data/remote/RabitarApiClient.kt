@@ -12,15 +12,64 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.ProtocolException
 import java.net.URL
 import java.net.URLEncoder
 import kotlin.math.roundToInt
 
+data class AuthSessionResult(
+    val token: String,
+    val userId: String,
+    val email: String,
+    val name: String,
+    val hasCompletedOrSkippedOnboarding: Boolean
+)
+
+data class ProfileSyncFlags(
+    val isRecruiterVisible: Boolean? = null,
+    val showResumeToRecruiters: Boolean? = null,
+    val notifyNewJobs: Boolean? = null,
+    val notifyAppUpdates: Boolean? = null,
+    val notifyWeeklySummary: Boolean? = null,
+    val isWhatsAppConnected: Boolean? = null,
+    val hasCompletedOrSkippedOnboarding: Boolean? = null
+)
+
+data class ProfileRemoteSnapshot(
+    val profile: UserProfile,
+    val isRecruiterVisible: Boolean = true,
+    val showResumeToRecruiters: Boolean = true,
+    val notifyNewJobs: Boolean = true,
+    val notifyAppUpdates: Boolean = true,
+    val notifyWeeklySummary: Boolean = false,
+    val isWhatsAppConnected: Boolean = false,
+    val isGmailConnected: Boolean = false,
+    val hasCompletedOrSkippedOnboarding: Boolean = false
+)
+
+data class ResumeUploadResult(
+    val resumeName: String,
+    val resumeUrl: String,
+    val skills: List<String>,
+    val experience: List<String>,
+    val education: List<String>
+)
+
 interface RabitarRemoteClient {
     suspend fun checkHealth(): Result<Boolean>
+
+    suspend fun devLogin(
+        email: String,
+        name: String? = null
+    ): Result<AuthSessionResult> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    suspend fun googleLogin(
+        idToken: String
+    ): Result<AuthSessionResult> = Result.failure(UnsupportedOperationException("Not implemented"))
 
     suspend fun fetchJobs(
         region: String? = null,
@@ -35,6 +84,11 @@ interface RabitarRemoteClient {
         useSeedFallback: Boolean = true
     ): Result<Int>
 
+    suspend fun swipeJob(
+        jobId: String,
+        action: String
+    ): Result<Boolean> = Result.failure(UnsupportedOperationException("Not implemented"))
+
     suspend fun chat(
         prompt: String,
         profile: UserProfile,
@@ -46,16 +100,90 @@ interface RabitarRemoteClient {
         profile: UserProfile
     ): Result<ReferralDraft>
 
+    suspend fun generateOutreachForCompany(
+        company: String,
+        role: String
+    ): Result<ReferralDraft> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    suspend fun fetchReferrals(
+        status: String? = null
+    ): Result<List<ReferralDraft>> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    suspend fun sendReferral(
+        referralId: String,
+        persona: OutreachPersona? = null,
+        subject: String? = null,
+        messageBody: String? = null
+    ): Result<ReferralDraft> = Result.failure(UnsupportedOperationException("Not implemented"))
+
     suspend fun fetchApplications(): Result<List<ApplicationItem>>
 
+    suspend fun createApplication(
+        jobId: String,
+        persona: String = "Recruiter",
+        sentVia: String = "gmail"
+    ): Result<ApplicationItem> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    suspend fun patchApplication(
+        applicationId: String,
+        stage: String? = null,
+        emailSubject: String? = null,
+        emailDraft: String? = null,
+        sentVia: String? = null
+    ): Result<ApplicationItem> = Result.failure(UnsupportedOperationException("Not implemented"))
+
+    suspend fun fetchProfile(): Result<ProfileRemoteSnapshot> =
+        Result.failure(UnsupportedOperationException("Not implemented"))
+
     suspend fun upsertProfile(profile: UserProfile): Result<UserProfile>
+
+    suspend fun upsertProfileWithFlags(
+        profile: UserProfile,
+        flags: ProfileSyncFlags
+    ): Result<ProfileRemoteSnapshot> = upsertProfile(profile).map { ProfileRemoteSnapshot(it) }
+
+    suspend fun uploadResume(
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray
+    ): Result<ResumeUploadResult> = Result.failure(UnsupportedOperationException("Not implemented"))
 }
 
 class RabitarApiClient(
     private val baseUrlProvider: () -> String = { NetworkConfig.DEFAULT_API_BASE_URL },
+    private val authTokenProvider: () -> String = { "" },
     private val connectTimeoutMs: Int = NetworkConfig.CONNECT_TIMEOUT_MS,
     private val readTimeoutMs: Int = NetworkConfig.READ_TIMEOUT_MS
 ) : RabitarRemoteClient {
+
+    override suspend fun devLogin(
+        email: String,
+        name: String?
+    ): Result<AuthSessionResult> {
+        val payload = linkedMapOf<String, Any?>(
+            "email" to email.trim().lowercase()
+        )
+        if (!name.isNullOrBlank()) {
+            payload["name"] = name.trim()
+        }
+        return executeJson(
+            method = "POST",
+            path = NetworkConfig.ENDPOINT_AUTH_DEV_LOGIN,
+            body = payload
+        ) { parsed ->
+            parseAuthSession(parsed.asJsonObject("dev-login response"))
+        }
+    }
+
+    override suspend fun googleLogin(idToken: String): Result<AuthSessionResult> {
+        return executeJson(
+            method = "POST",
+            path = NetworkConfig.ENDPOINT_AUTH_GOOGLE,
+            body = mapOf("idToken" to idToken.trim())
+        ) { parsed ->
+            parseAuthSession(parsed.asJsonObject("google auth response"))
+        }
+    }
 
     override suspend fun checkHealth(): Result<Boolean> = executeJson(
         method = "GET",
@@ -117,6 +245,24 @@ class RabitarApiClient(
         }
     }
 
+    override suspend fun swipeJob(
+        jobId: String,
+        action: String
+    ): Result<Boolean> {
+        val cleanId = jobId.trim()
+        if (cleanId.isEmpty()) {
+            return Result.failure(IllegalArgumentException("jobId must not be blank"))
+        }
+        return executeJson(
+            method = "POST",
+            path = NetworkConfig.jobSwipeEndpoint(cleanId),
+            body = mapOf("action" to action)
+        ) { parsed ->
+            val obj = parsed.asJsonObject("swipe response")
+            obj.stringOrNull("status")?.equals("ok", ignoreCase = true) ?: true
+        }
+    }
+
     override suspend fun chat(
         prompt: String,
         profile: UserProfile,
@@ -168,30 +314,78 @@ class RabitarApiClient(
             path = NetworkConfig.ENDPOINT_OUTREACH_GENERATE,
             body = payload
         ) { parsed ->
-            val obj = parsed.asJsonObject("outreach response")
-            val rawMessages = obj.objectOrNull("messagesByPersona")
-                ?: throw IllegalStateException("Outreach response missing 'messagesByPersona'")
-
-            val messages = linkedMapOf<OutreachPersona, String>()
-            for ((rawKey, rawValue) in rawMessages) {
-                val persona = parsePersona(rawKey) ?: continue
-                val text = (rawValue as? String)?.trim().orEmpty()
-                if (text.isNotEmpty()) {
-                    messages[persona] = MatchJobUseCase.sanitizeJobText(text, maxLength = 2000)
-                }
-            }
-            if (messages.isEmpty()) {
-                throw IllegalStateException("Outreach response contained no valid persona messages")
-            }
-
-            ReferralDraft(
-                id = obj.stringOrNull("id")?.takeIf { it.isNotBlank() } ?: "draft_${job.id}",
-                company = sanitize(obj.stringOrNull("company"), 240).ifBlank { job.company },
-                role = sanitize(obj.stringOrNull("role"), 240).ifBlank { job.title },
-                recipientHint = sanitize(obj.stringOrNull("recipientHint"), 240),
-                messagesByPersona = messages,
-                isSent = obj.boolOrNull("isSent") ?: false
+            parseReferralDraft(
+                parsed.asJsonObject("outreach response"),
+                fallbackId = "draft_${job.id}",
+                fallbackCompany = job.company,
+                fallbackRole = job.title
             )
+        }
+    }
+
+    override suspend fun generateOutreachForCompany(
+        company: String,
+        role: String
+    ): Result<ReferralDraft> {
+        return executeJson(
+            method = "POST",
+            path = NetworkConfig.ENDPOINT_OUTREACH_GENERATE,
+            body = mapOf(
+                "company" to company.trim(),
+                "role" to role.trim()
+            )
+        ) { parsed ->
+            parseReferralDraft(
+                parsed.asJsonObject("outreach response"),
+                fallbackId = "draft_${System.currentTimeMillis()}",
+                fallbackCompany = company.trim(),
+                fallbackRole = role.trim()
+            )
+        }
+    }
+
+    override suspend fun fetchReferrals(status: String?): Result<List<ReferralDraft>> {
+        val query = if (!status.isNullOrBlank()) {
+            "?status=${URLEncoder.encode(status.trim(), UTF_8)}"
+        } else {
+            ""
+        }
+        return executeJson(
+            method = "GET",
+            path = "${NetworkConfig.ENDPOINT_REFERRALS}$query"
+        ) { parsed ->
+            val obj = parsed.asJsonObject("referrals response")
+            val items = obj.arrayOrNull("items")
+                ?: throw IllegalStateException("Referrals response missing 'items'")
+            items.mapNotNull { entry ->
+                val map = entry.asObjectOrNull() ?: return@mapNotNull null
+                runCatching { parseReferralDraft(map) }.getOrNull()
+            }
+        }
+    }
+
+    override suspend fun sendReferral(
+        referralId: String,
+        persona: OutreachPersona?,
+        subject: String?,
+        messageBody: String?
+    ): Result<ReferralDraft> {
+        val payload = linkedMapOf<String, Any?>()
+        if (persona != null) {
+            payload["persona"] = personaToBackendName(persona)
+        }
+        if (!subject.isNullOrBlank()) {
+            payload["subject"] = subject.trim()
+        }
+        if (!messageBody.isNullOrBlank()) {
+            payload["messageBody"] = messageBody.trim()
+        }
+        return executeJson(
+            method = "POST",
+            path = NetworkConfig.referralSendEndpoint(referralId.trim()),
+            body = payload
+        ) { parsed ->
+            parseReferralDraft(parsed.asJsonObject("send referral response"))
         }
     }
 
@@ -215,33 +409,141 @@ class RabitarApiClient(
         }
     }
 
+    override suspend fun createApplication(
+        jobId: String,
+        persona: String,
+        sentVia: String
+    ): Result<ApplicationItem> = executeJson(
+        method = "POST",
+        path = NetworkConfig.ENDPOINT_APPLICATIONS,
+        body = linkedMapOf(
+            "jobId" to jobId.trim(),
+            "persona" to persona,
+            "sentVia" to sentVia
+        )
+    ) { parsed ->
+        val obj = parsed.asJsonObject("create application response")
+        parseApplication(obj) ?: throw IllegalStateException("Invalid application payload")
+    }
+
+    override suspend fun patchApplication(
+        applicationId: String,
+        stage: String?,
+        emailSubject: String?,
+        emailDraft: String?,
+        sentVia: String?
+    ): Result<ApplicationItem> {
+        val payload = linkedMapOf<String, Any?>()
+        if (!stage.isNullOrBlank()) payload["stage"] = stage.trim()
+        if (emailSubject != null) payload["emailSubject"] = emailSubject.trim()
+        if (emailDraft != null) payload["emailDraft"] = emailDraft.trim()
+        if (!sentVia.isNullOrBlank()) payload["sentVia"] = sentVia.trim()
+        return executeJson(
+            method = "PATCH",
+            path = NetworkConfig.applicationPatchEndpoint(applicationId.trim()),
+            body = payload
+        ) { parsed ->
+            val obj = parsed.asJsonObject("patch application response")
+            parseApplication(obj) ?: throw IllegalStateException("Invalid updated application payload")
+        }
+    }
+
+    override suspend fun fetchProfile(): Result<ProfileRemoteSnapshot> = executeJson(
+        method = "GET",
+        path = NetworkConfig.ENDPOINT_PROFILE
+    ) { parsed ->
+        parseProfileSnapshot(parsed.asJsonObject("profile response"))
+    }
+
     override suspend fun upsertProfile(profile: UserProfile): Result<UserProfile> = executeJson(
         method = "PUT",
         path = NetworkConfig.ENDPOINT_PROFILE,
         body = serializeProfile(profile)
     ) { parsed ->
-        val obj = parsed.asJsonObject("profile response")
-        UserProfile(
-            name = sanitize(obj.stringOrNull("name"), 160),
-            role = sanitize(obj.stringOrNull("role"), 160).ifBlank { profile.role },
-            phone = sanitize(obj.stringOrNull("phone"), 64),
-            location = sanitize(obj.stringOrNull("location"), 160),
-            email = sanitize(obj.stringOrNull("email"), 160),
-            workType = sanitize(obj.stringOrNull("workType"), 80),
-            field = sanitize(obj.stringOrNull("field"), 160),
-            preferredLocation = sanitize(obj.stringOrNull("preferredLocation"), 160),
-            stage = sanitize(obj.stringOrNull("stage"), 80),
-            preferredCvFormat = sanitize(obj.stringOrNull("preferredCvFormat"), 40)
-                .ifBlank { profile.preferredCvFormat },
-            resumeName = sanitize(obj.stringOrNull("resumeName"), 240)
-                .ifBlank { profile.resumeName },
-            skills = obj.stringList("skills")?.map { sanitize(it, 60) }?.filter { it.isNotEmpty() }
-                ?: profile.skills,
-            experience = obj.stringList("experience")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }
-                ?: profile.experience,
-            education = obj.stringList("education")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }
-                ?: profile.education
-        )
+        parseProfileSnapshot(parsed.asJsonObject("profile response"), fallback = profile).profile
+    }
+
+    override suspend fun upsertProfileWithFlags(
+        profile: UserProfile,
+        flags: ProfileSyncFlags
+    ): Result<ProfileRemoteSnapshot> {
+        val payload = serializeProfile(profile).toMutableMap()
+        flags.isRecruiterVisible?.let { payload["isRecruiterVisible"] = it }
+        flags.showResumeToRecruiters?.let { payload["showResumeToRecruiters"] = it }
+        flags.notifyNewJobs?.let { payload["notifyNewJobs"] = it }
+        flags.notifyAppUpdates?.let { payload["notifyAppUpdates"] = it }
+        flags.notifyWeeklySummary?.let { payload["notifyWeeklySummary"] = it }
+        flags.isWhatsAppConnected?.let { payload["isWhatsAppConnected"] = it }
+        flags.hasCompletedOrSkippedOnboarding?.let { payload["hasCompletedOrSkippedOnboarding"] = it }
+
+        return executeJson(
+            method = "PUT",
+            path = NetworkConfig.ENDPOINT_PROFILE,
+            body = payload
+        ) { parsed ->
+            parseProfileSnapshot(parsed.asJsonObject("profile response"), fallback = profile)
+        }
+    }
+
+    override suspend fun uploadResume(
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray
+    ): Result<ResumeUploadResult> = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
+        try {
+            val boundary = "----RabitarResumeBoundary${System.currentTimeMillis()}"
+            val safeFileName = fileName.replace("\"", "").ifBlank { "resume.pdf" }
+            val safeMime = mimeType.ifBlank { "application/pdf" }
+            val url = buildUrl(NetworkConfig.ENDPOINT_RESUME_UPLOAD)
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                useCaches = false
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                val token = authTokenProvider().trim()
+                if (token.isNotEmpty()) {
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
+            }
+
+            DataOutputStream(conn.outputStream).use { out ->
+                out.writeBytes("--$boundary\r\n")
+                out.writeBytes("Content-Disposition: form-data; name=\"resume\"; filename=\"$safeFileName\"\r\n")
+                out.writeBytes("Content-Type: $safeMime\r\n\r\n")
+                out.write(bytes)
+                out.writeBytes("\r\n--$boundary--\r\n")
+                out.flush()
+            }
+
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val responseText = stream?.use { readUtf8Bounded(it, MAX_RESPONSE_BYTES) }.orEmpty()
+
+            if (code !in 200..299) {
+                return@withContext Result.failure(IOException(extractErrorMessage(code, responseText)))
+            }
+
+            val obj = SimpleJson.parse(responseText).asJsonObject("resume upload response")
+            Result.success(
+                ResumeUploadResult(
+                    resumeName = sanitize(obj.stringOrNull("resumeName"), 240).ifBlank { safeFileName },
+                    resumeUrl = sanitize(obj.stringOrNull("resumeUrl"), 500),
+                    skills = obj.stringList("skills")?.map { sanitize(it, 60) }?.filter { it.isNotEmpty() }.orEmpty(),
+                    experience = obj.stringList("experience")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }.orEmpty(),
+                    education = obj.stringList("education")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }.orEmpty()
+                )
+            )
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            conn?.disconnect()
+        }
     }
 
     private suspend fun <T> executeJson(
@@ -254,11 +556,20 @@ class RabitarApiClient(
         try {
             val url = buildUrl(path)
             conn = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = method
+                try {
+                    requestMethod = method
+                } catch (_: ProtocolException) {
+                    requestMethod = "POST"
+                    setRequestProperty("X-HTTP-Method-Override", method)
+                }
                 connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
                 useCaches = false
                 setRequestProperty("Accept", "application/json")
+                val token = authTokenProvider().trim()
+                if (token.isNotEmpty()) {
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
                 if (body != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=UTF-8")
@@ -307,6 +618,21 @@ class RabitarApiClient(
         return url
     }
 
+    private fun parseAuthSession(obj: Map<String, Any?>): AuthSessionResult {
+        val token = obj.stringOrNull("token")?.trim().orEmpty()
+        if (token.isEmpty()) {
+            throw IllegalStateException("Auth response missing 'token'")
+        }
+        val userObj = obj.objectOrNull("user").orEmpty()
+        return AuthSessionResult(
+            token = token,
+            userId = userObj.stringOrNull("id")?.trim().orEmpty(),
+            email = sanitize(userObj.stringOrNull("email"), 160),
+            name = sanitize(userObj.stringOrNull("name"), 160),
+            hasCompletedOrSkippedOnboarding = userObj.boolOrNull("hasCompletedOrSkippedOnboarding") ?: false
+        )
+    }
+
     private fun parseJob(obj: Map<String, Any?>): Job? {
         val id = obj.stringOrNull("id")?.trim().orEmpty()
         val title = sanitize(obj.stringOrNull("title"), 240)
@@ -332,13 +658,14 @@ class RabitarApiClient(
             isHiddenJob = obj.boolOrNull("isHiddenJob") ?: false,
             isFeatured = obj.boolOrNull("isFeatured") ?: false,
             isSaved = obj.boolOrNull("isSaved") ?: false,
-            totalQuestions = totalQuestions
+            totalQuestions = totalQuestions,
+            sourceUrl = sanitize(obj.stringOrNull("sourceUrl"), 500)
         )
     }
 
     private fun parseApplication(obj: Map<String, Any?>): ApplicationItem? {
         val id = obj.stringOrNull("id")?.trim().orEmpty()
-        val jobTitle = sanitize(obj.stringOrNull("jobTitle"), 240)
+        val jobTitle = sanitize(obj.stringOrNull("jobTitle") ?: obj.stringOrNull("title"), 240)
         if (id.isBlank() || jobTitle.isBlank()) return null
 
         return ApplicationItem(
@@ -351,31 +678,156 @@ class RabitarApiClient(
             filledCount = (obj.intOrNull("filledCount") ?: 0).coerceAtLeast(0),
             totalQuestions = (obj.intOrNull("totalQuestions") ?: 7).coerceAtLeast(1),
             cvVersionTag = sanitize(obj.stringOrNull("cvVersionTag"), 120)
-                .ifBlank { "v1.0 · Master" }
+                .ifBlank { "v1.0 · Master" },
+            emailSubject = sanitize(obj.stringOrNull("emailSubject"), 240),
+            emailDraft = sanitize(obj.stringOrNull("emailDraft"), 4000)
         )
     }
 
-    private fun serializeProfile(profile: UserProfile): Map<String, Any?> = linkedMapOf(
-        "name" to profile.name,
-        "role" to profile.role,
-        "phone" to profile.phone,
-        "location" to profile.location,
-        "email" to profile.email,
-        "workType" to profile.workType,
-        "field" to profile.field,
-        "preferredLocation" to profile.preferredLocation,
-        "stage" to profile.stage,
-        "preferredCvFormat" to profile.preferredCvFormat,
-        "resumeName" to profile.resumeName,
-        "skills" to profile.skills,
-        "experience" to profile.experience,
-        "education" to profile.education
-    )
+    private fun parseReferralDraft(
+        obj: Map<String, Any?>,
+        fallbackId: String = "",
+        fallbackCompany: String = "",
+        fallbackRole: String = ""
+    ): ReferralDraft {
+        val rawMessages = obj.objectOrNull("messagesByPersona")
+        val messages = linkedMapOf<OutreachPersona, String>()
+        if (rawMessages != null) {
+            for ((rawKey, rawValue) in rawMessages) {
+                val persona = parsePersona(rawKey) ?: continue
+                val text = (rawValue as? String)?.trim().orEmpty()
+                if (text.isNotEmpty()) {
+                    messages[persona] = MatchJobUseCase.sanitizeJobText(text, maxLength = 2000)
+                }
+            }
+        }
+        if (messages.isEmpty()) {
+            val singleBody = obj.stringOrNull("messageBody")?.trim().orEmpty()
+            if (singleBody.isNotEmpty()) {
+                val p = obj.stringOrNull("persona")?.let(::parsePersona) ?: OutreachPersona.Recruiter
+                messages[p] = MatchJobUseCase.sanitizeJobText(singleBody, maxLength = 2000)
+            }
+        }
+        if (messages.isEmpty()) {
+            throw IllegalStateException("Outreach response contained no valid persona messages")
+        }
+
+        return ReferralDraft(
+            id = obj.stringOrNull("id")?.takeIf { it.isNotBlank() } ?: fallbackId,
+            company = sanitize(obj.stringOrNull("company"), 240).ifBlank { fallbackCompany },
+            role = sanitize(obj.stringOrNull("role"), 240).ifBlank { fallbackRole },
+            recipientHint = sanitize(obj.stringOrNull("recipientHint"), 240),
+            messagesByPersona = messages,
+            isSent = obj.boolOrNull("isSent") ?: false
+        )
+    }
+
+    private fun parseProfileSnapshot(
+        obj: Map<String, Any?>,
+        fallback: UserProfile = UserProfile()
+    ): ProfileRemoteSnapshot {
+        val openCities = obj.stringList("openCities")?.map { sanitize(it, 80) }?.filter { it.isNotEmpty() }
+            ?: obj.stringList("targetLocations")?.map { sanitize(it, 80) }?.filter { it.isNotEmpty() }
+            ?: fallback.targetLocations
+        val targetRoles = obj.stringList("targetRoles")?.map { sanitize(it, 80) }?.filter { it.isNotEmpty() }
+            ?: fallback.targetRoles
+        val rawWorkType = sanitize(obj.stringOrNull("workType"), 80)
+        val profile = UserProfile(
+            name = sanitize(obj.stringOrNull("name"), 160),
+            role = sanitize(obj.stringOrNull("role"), 160).ifBlank { fallback.role },
+            phone = sanitize(obj.stringOrNull("phone"), 64),
+            location = sanitize(obj.stringOrNull("location"), 160),
+            email = sanitize(obj.stringOrNull("email"), 160),
+            college = sanitize(obj.stringOrNull("college"), 160),
+            workType = rawWorkType.ifBlank { fallback.workType },
+            field = sanitize(obj.stringOrNull("field"), 160),
+            preferredLocation = sanitize(obj.stringOrNull("preferredLocation"), 160)
+                .ifBlank { openCities.joinToString(", ") },
+            stage = sanitize(obj.stringOrNull("stage"), 80),
+            availabilityStatus = sanitize(obj.stringOrNull("availabilityStatus"), 80)
+                .ifBlank { fallback.availabilityStatus },
+            gender = sanitize(obj.stringOrNull("gender"), 40),
+            dateOfBirth = sanitize(obj.stringOrNull("dateOfBirth"), 40),
+            expectedAnnualPay = sanitize(obj.stringOrNull("expectedAnnualPay"), 80),
+            expectedMonthlyStipend = sanitize(obj.stringOrNull("expectedMonthlyStipend"), 80),
+            openToRelocate = sanitize(obj.stringOrNull("openToRelocate"), 20),
+            preferredJobSource = fallback.preferredJobSource,
+            targetRoles = targetRoles.ifEmpty { fallback.targetRoles },
+            targetLocations = openCities.ifEmpty { fallback.targetLocations },
+            preferredCvFormat = sanitize(obj.stringOrNull("preferredCvFormat"), 40)
+                .ifBlank { fallback.preferredCvFormat },
+            resumeName = sanitize(obj.stringOrNull("resumeName"), 240)
+                .ifBlank { fallback.resumeName },
+            skills = obj.stringList("skills")?.map { sanitize(it, 60) }?.filter { it.isNotEmpty() }
+                ?: fallback.skills,
+            experience = obj.stringList("experience")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }
+                ?: fallback.experience,
+            education = obj.stringList("education")?.map { sanitize(it, 500) }?.filter { it.isNotEmpty() }
+                ?: fallback.education
+        )
+        return ProfileRemoteSnapshot(
+            profile = profile,
+            isRecruiterVisible = obj.boolOrNull("isRecruiterVisible") ?: true,
+            showResumeToRecruiters = obj.boolOrNull("showResumeToRecruiters") ?: true,
+            notifyNewJobs = obj.boolOrNull("notifyNewJobs") ?: true,
+            notifyAppUpdates = obj.boolOrNull("notifyAppUpdates") ?: true,
+            notifyWeeklySummary = obj.boolOrNull("notifyWeeklySummary") ?: false,
+            isWhatsAppConnected = obj.boolOrNull("isWhatsAppConnected") ?: false,
+            isGmailConnected = obj.boolOrNull("isGmailConnected") ?: false,
+            hasCompletedOrSkippedOnboarding = obj.boolOrNull("hasCompletedOrSkippedOnboarding") ?: false
+        )
+    }
+
+    private fun normalizeWorkTypeForBackend(raw: String): String = when (raw.trim().lowercase()) {
+        "internship", "internships" -> "Internships"
+        "full time", "full-time", "fulltime" -> "Full time"
+        "both" -> "Both"
+        else -> ""
+    }
+
+    private fun serializeProfile(profile: UserProfile): Map<String, Any?> {
+        val map = linkedMapOf<String, Any?>(
+            "name" to profile.name,
+            "role" to profile.role,
+            "phone" to profile.phone,
+            "location" to profile.location,
+            "workType" to normalizeWorkTypeForBackend(profile.workType),
+            "field" to profile.field,
+            "preferredLocation" to profile.preferredLocation,
+            "openCities" to profile.targetLocations,
+            "targetRoles" to profile.targetRoles,
+            "stage" to profile.stage,
+            "preferredCvFormat" to profile.preferredCvFormat,
+            "resumeName" to profile.resumeName,
+            "skills" to profile.skills,
+            "experience" to profile.experience,
+            "education" to profile.education,
+            "gender" to profile.gender,
+            "dateOfBirth" to profile.dateOfBirth,
+            "expectedAnnualPay" to profile.expectedAnnualPay,
+            "expectedMonthlyStipend" to profile.expectedMonthlyStipend,
+            "openToRelocate" to profile.openToRelocate,
+            "college" to profile.college,
+            "availabilityStatus" to profile.availabilityStatus
+        )
+        val trimmedEmail = profile.email.trim()
+        if (trimmedEmail.contains("@") && trimmedEmail.contains(".")) {
+            map["email"] = trimmedEmail
+        }
+        return map
+    }
+
+    private fun personaToBackendName(persona: OutreachPersona): String = when (persona) {
+        OutreachPersona.Recruiter, OutreachPersona.HR -> "Recruiter"
+        OutreachPersona.HiringManager -> "Hiring Manager"
+        OutreachPersona.Referral -> "Peer"
+    }
 
     private fun parsePersona(rawKey: String): OutreachPersona? {
         OutreachPersona.entries.firstOrNull { it.name.equals(rawKey.trim(), ignoreCase = true) }
             ?.let { return it }
         val normalized = rawKey.lowercase().replace("_", "").replace("-", "").replace(" ", "")
+        if (normalized == "peer") return OutreachPersona.Referral
         return OutreachPersona.entries.firstOrNull {
             it.name.lowercase() == normalized || it.label.lowercase().replace(" ", "") == normalized
         }

@@ -71,6 +71,42 @@ class SessionManager(
             secureStorage.putString(KEY_GMAIL_REFRESH_TOKEN, trimmed.ifEmpty { null })
         }
 
+    var isGmailConnected: Boolean
+        get() = prefs.getBoolean(KEY_GMAIL_CONNECTED, false)
+        set(value) = prefs.edit().putBoolean(KEY_GMAIL_CONNECTED, value).apply()
+
+    var isWhatsAppConnected: Boolean
+        get() = prefs.getBoolean(KEY_WHATSAPP_CONNECTED, false)
+        set(value) = prefs.edit().putBoolean(KEY_WHATSAPP_CONNECTED, value).apply()
+
+    var isRecruiterVisible: Boolean
+        get() = prefs.getBoolean(KEY_RECRUITER_VISIBLE, true)
+        set(value) = prefs.edit().putBoolean(KEY_RECRUITER_VISIBLE, value).apply()
+
+    var showResumeToRecruiters: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_RESUME_TO_RECRUITERS, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_RESUME_TO_RECRUITERS, value).apply()
+
+    var autoApplyViaEmail: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_APPLY_EMAIL, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_APPLY_EMAIL, value).apply()
+
+    var autoApplyViaForms: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_APPLY_FORMS, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_APPLY_FORMS, value).apply()
+
+    var notifyNewJobs: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_NEW_JOBS, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFY_NEW_JOBS, value).apply()
+
+    var notifyUpdates: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_UPDATES, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFY_UPDATES, value).apply()
+
+    var notifyWeeklySummary: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_WEEKLY_SUMMARY, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFY_WEEKLY_SUMMARY, value).apply()
+
     var resumeUploaded: Boolean
         get() = prefs.getBoolean(KEY_RESUME_UPLOADED, false)
         set(value) = prefs.edit().putBoolean(KEY_RESUME_UPLOADED, value).apply()
@@ -371,5 +407,14 @@ class SessionManager(
         private const val KEY_RESUME_VERSIONS_JSON = "resume_versions_json"
         private const val KEY_SKIPPED_JOB_IDS_JSON = "skipped_job_ids_json"
         private const val KEY_MATCHED_JOB_IDS_JSON = "matched_job_ids_json"
+        private const val KEY_GMAIL_CONNECTED = "gmail_connected"
+        private const val KEY_WHATSAPP_CONNECTED = "whatsapp_connected"
+        private const val KEY_RECRUITER_VISIBLE = "recruiter_visible"
+        private const val KEY_SHOW_RESUME_TO_RECRUITERS = "show_resume_to_recruiters"
+        private const val KEY_AUTO_APPLY_EMAIL = "auto_apply_email"
+        private const val KEY_AUTO_APPLY_FORMS = "auto_apply_forms"
+        private const val KEY_NOTIFY_NEW_JOBS = "notify_new_jobs"
+        private const val KEY_NOTIFY_UPDATES = "notify_updates"
+        private const val KEY_NOTIFY_WEEKLY_SUMMARY = "notify_weekly_summary"
     }
 }

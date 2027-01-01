@@ -196,6 +196,11 @@ fun AutoApplySheet(
             shape = CardShape,
             color = colors.surface
         ) {
+            val syncedApp = JobRepository.applications.firstOrNull { it.jobId == job.id }
+            val previewSubject = syncedApp?.emailSubject?.takeIf { it.isNotBlank() }
+                ?: "Application for ${job.title}"
+            val previewBody = syncedApp?.emailDraft?.takeIf { it.isNotBlank() }
+                ?: "Hi Hiring Team,\n\nI came across the ${job.title} role at ${job.company} and would love to be considered. My ${profile.skills.take(3).joinToString(", ")} background aligns closely with this role. Attached is my ${job.countryFormat}-formatted CV."
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -204,12 +209,12 @@ fun AutoApplySheet(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("From", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.width(52.dp))
-                    Text(profile.email, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(profile.email.ifBlank { "vikash@rabitar.app" }, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Subject", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.width(52.dp))
                     Text(
-                        text = "Application for ${job.title}",
+                        text = previewSubject,
                         color = colors.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
@@ -219,7 +224,7 @@ fun AutoApplySheet(
                 }
                 HorizontalDivider(color = colors.outline, thickness = 0.5.dp)
                 Text(
-                    text = "Hi Hiring Team,\n\nI came across the ${job.title} role at ${job.company} and would love to be considered. My ${profile.skills.take(3).joinToString(", ")} background aligns closely with this role. Attached is my ${job.countryFormat}-formatted CV.",
+                    text = previewBody,
                     color = colors.onSurface,
                     fontSize = 13.sp,
                     lineHeight = 19.sp

@@ -24,7 +24,8 @@ data class Job(
     val isHiddenJob: Boolean = false,
     val isFeatured: Boolean = false,
     val isSaved: Boolean = false,
-    val totalQuestions: Int = 7
+    val totalQuestions: Int = 7,
+    val sourceUrl: String = ""
 )
 
 data class ApplicationItem(
@@ -36,7 +37,9 @@ data class ApplicationItem(
     val date: String,
     val filledCount: Int = 0,
     val totalQuestions: Int = 7,
-    val cvVersionTag: String = "v1.0 · Master"
+    val cvVersionTag: String = "v1.0 · Master",
+    val emailSubject: String = "",
+    val emailDraft: String = ""
 )
 
 data class ReferralDraft(

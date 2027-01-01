@@ -28,6 +28,13 @@ export function createApp() {
   );
 
   app.use(express.json({ limit: "2mb" }));
+  app.use((req, _res, next) => {
+    const override = req.header("x-http-method-override")?.toUpperCase();
+    if (req.method === "POST" && override === "PATCH") {
+      req.method = "PATCH";
+    }
+    next();
+  });
   app.use("/api", apiLimiter);
 
   app.get("/health", (_req, res) => {

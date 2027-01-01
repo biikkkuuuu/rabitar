@@ -25,13 +25,22 @@ android {
             localProps.load(localPropsFile.inputStream())
         }
         val geminiKey = localProps.getProperty("GEMINI_API_KEY", "")
+        val apiBaseUrl = localProps.getProperty("RABITAR_API_BASE_URL", "http://10.0.2.2:8000")
+            .trim()
+            .trimEnd('/')
+            .ifEmpty { "http://10.0.2.2:8000" }
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
+        buildConfigField("String", "RABITAR_API_BASE_URL", "\"$apiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
+        }
         release {
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -223,7 +223,7 @@ fun ReferralsScreen(
                     PrimaryButton(
                         text = if (draft.isSent) "Outreach sent" else "Send to ${selectedPersona.label}",
                         enabled = !draft.isSent,
-                        onClick = { JobRepository.markReferralSent(draft.id) }
+                        onClick = { JobRepository.markReferralSent(draft.id, selectedPersona) }
                     )
                 }
             }

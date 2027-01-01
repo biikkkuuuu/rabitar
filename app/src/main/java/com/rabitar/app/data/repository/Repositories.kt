@@ -14,6 +14,7 @@ import com.rabitar.app.data.model.ReferralDraft
 import com.rabitar.app.data.model.ResumeVersion
 import com.rabitar.app.data.model.UserProfile
 import com.rabitar.app.data.remote.AiChatService
+import com.rabitar.app.data.remote.ProfileSyncFlags
 import com.rabitar.app.data.remote.RabitarApiClient
 import com.rabitar.app.data.remote.RabitarRemoteClient
 import com.rabitar.app.domain.usecase.AiRequest
@@ -27,13 +28,18 @@ import com.rabitar.app.domain.usecase.MatchJobUseCase
 import com.rabitar.app.domain.usecase.RemoteModelClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 object JobRepository {
     private var session: SessionManager? = null
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cvCriticUseCase = CvCriticUseCase()
     private val matchJobUseCase = MatchJobUseCase()
-    internal var remoteClient: RabitarRemoteClient = RabitarApiClient()
+    internal var remoteClient: RabitarRemoteClient = RabitarApiClient(
+        authTokenProvider = { session?.authToken.orEmpty() }
+    )
 
     private var _userProfile by mutableStateOf(UserProfile())
     var userProfile: UserProfile
@@ -66,18 +72,89 @@ object JobRepository {
         private set
     var isSyncingJobs by mutableStateOf(false)
         private set
+    var isGeneratingOutreach by mutableStateOf(false)
+        private set
+    var isUploadingResume by mutableStateOf(false)
+        private set
     var lastSyncMessage by mutableStateOf<String?>(null)
         private set
-    var isGmailConnected by mutableStateOf(false)
-    var isRecruiterVisible by mutableStateOf(true)
-    var showResumeToRecruiters by mutableStateOf(true)
-    var isWhatsAppConnected by mutableStateOf(false)
-    var autoApplyViaEmail by mutableStateOf(true)
-    var autoApplyViaForms by mutableStateOf(true)
-    var notifyNewJobs by mutableStateOf(true)
-    var notifyUpdates by mutableStateOf(true)
-    var notifyWeeklySummary by mutableStateOf(false)
+
+    private var _isGmailConnected by mutableStateOf(false)
+    var isGmailConnected: Boolean
+        get() = _isGmailConnected
+        set(value) {
+            _isGmailConnected = value
+            session?.isGmailConnected = value
+        }
+
+    private var _isRecruiterVisible by mutableStateOf(true)
+    var isRecruiterVisible: Boolean
+        get() = _isRecruiterVisible
+        set(value) {
+            _isRecruiterVisible = value
+            session?.isRecruiterVisible = value
+        }
+
+    private var _showResumeToRecruiters by mutableStateOf(true)
+    var showResumeToRecruiters: Boolean
+        get() = _showResumeToRecruiters
+        set(value) {
+            _showResumeToRecruiters = value
+            session?.showResumeToRecruiters = value
+        }
+
+    private var _isWhatsAppConnected by mutableStateOf(false)
+    var isWhatsAppConnected: Boolean
+        get() = _isWhatsAppConnected
+        set(value) {
+            _isWhatsAppConnected = value
+            session?.isWhatsAppConnected = value
+        }
+
+    private var _autoApplyViaEmail by mutableStateOf(true)
+    var autoApplyViaEmail: Boolean
+        get() = _autoApplyViaEmail
+        set(value) {
+            _autoApplyViaEmail = value
+            session?.autoApplyViaEmail = value
+        }
+
+    private var _autoApplyViaForms by mutableStateOf(true)
+    var autoApplyViaForms: Boolean
+        get() = _autoApplyViaForms
+        set(value) {
+            _autoApplyViaForms = value
+            session?.autoApplyViaForms = value
+        }
+
+    private var _notifyNewJobs by mutableStateOf(true)
+    var notifyNewJobs: Boolean
+        get() = _notifyNewJobs
+        set(value) {
+            _notifyNewJobs = value
+            session?.notifyNewJobs = value
+        }
+
+    private var _notifyUpdates by mutableStateOf(true)
+    var notifyUpdates: Boolean
+        get() = _notifyUpdates
+        set(value) {
+            _notifyUpdates = value
+            session?.notifyUpdates = value
+        }
+
+    private var _notifyWeeklySummary by mutableStateOf(false)
+    var notifyWeeklySummary: Boolean
+        get() = _notifyWeeklySummary
+        set(value) {
+            _notifyWeeklySummary = value
+            session?.notifyWeeklySummary = value
+        }
+
     var activeAutoApplyJobId by mutableStateOf<String?>(null)
+
+    private fun isMongoObjectId(id: String): Boolean =
+        id.length == 24 && id.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
 
     fun clearApplicationHistory() {
         applications.clear()
@@ -241,6 +318,15 @@ object JobRepository {
         }
         _isOnboardingDone = sessionManager.hasCompletedOrSkippedOnboarding
         _resumeUploaded = sessionManager.resumeUploaded
+        _isGmailConnected = sessionManager.isGmailConnected
+        _isWhatsAppConnected = sessionManager.isWhatsAppConnected
+        _isRecruiterVisible = sessionManager.isRecruiterVisible
+        _showResumeToRecruiters = sessionManager.showResumeToRecruiters
+        _autoApplyViaEmail = sessionManager.autoApplyViaEmail
+        _autoApplyViaForms = sessionManager.autoApplyViaForms
+        _notifyNewJobs = sessionManager.notifyNewJobs
+        _notifyUpdates = sessionManager.notifyUpdates
+        _notifyWeeklySummary = sessionManager.notifyWeeklySummary
         sessionManager.userProfile?.let { _userProfile = it }
         sessionManager.applications?.let {
             applications.clear()
@@ -265,6 +351,16 @@ object JobRepository {
         session = sessionManager
     }
 
+    private fun currentFlags(): ProfileSyncFlags = ProfileSyncFlags(
+        isRecruiterVisible = _isRecruiterVisible,
+        showResumeToRecruiters = _showResumeToRecruiters,
+        notifyNewJobs = _notifyNewJobs,
+        notifyAppUpdates = _notifyUpdates,
+        notifyWeeklySummary = _notifyWeeklySummary,
+        isWhatsAppConnected = _isWhatsAppConnected,
+        hasCompletedOrSkippedOnboarding = hasCompletedOrSkippedOnboarding
+    )
+
     private fun persistApplications() {
         session?.applications = applications.toList()
     }
@@ -285,11 +381,16 @@ object JobRepository {
     fun markOnboardingDone() {
         _isOnboardingDone = true
         session?.hasCompletedOrSkippedOnboarding = true
+        syncProfileInBackground()
     }
 
     fun skipOnboarding() {
         _isOnboardingDone = true
         session?.hasCompletedOrSkippedOnboarding = true
+        repoScope.launch {
+            ensureDevSession()
+            syncProfileToBackend()
+        }
     }
 
     fun updateDarkMode(enabled: Boolean) {
@@ -305,14 +406,141 @@ object JobRepository {
 
     fun setPreferredCvFormat(format: String) {
         userProfile = userProfile.copy(preferredCvFormat = format)
+        syncProfileInBackground()
     }
 
     fun critiqueCvForJob(job: Job): CvCritiqueReport =
         cvCriticUseCase(CvCritiqueInput(profile = userProfile, job = job))
 
+    suspend fun ensureDevSession(
+        emailOverride: String? = null,
+        nameOverride: String? = null,
+        forceRefresh: Boolean = false
+    ): Boolean {
+        val sess = session ?: return false
+        if (!forceRefresh && sess.authToken.isNotBlank()) {
+            return true
+        }
+        val resolvedEmail = (emailOverride ?: userProfile.email)
+            .trim()
+            .takeIf { it.contains("@") && it.contains(".") }
+            ?: "vikash@rabitar.app"
+        val resolvedName = (nameOverride ?: userProfile.name).trim().ifBlank { "Rabitar User" }
+        val result = remoteClient.devLogin(email = resolvedEmail, name = resolvedName)
+        val auth = result.getOrNull() ?: return false
+        sess.authToken = auth.token
+        return true
+    }
+
+    suspend fun authenticateWithDevAccount(email: String, name: String): Boolean {
+        val sess = session
+        val cleanEmail = email.trim().takeIf { it.contains("@") && it.contains(".") } ?: "vikash@rabitar.app"
+        val cleanName = name.trim().ifBlank { "Rabitar User" }
+        val result = remoteClient.devLogin(email = cleanEmail, name = cleanName)
+        val auth = result.getOrNull() ?: return false
+        sess?.authToken = auth.token
+        isBackendConnected = true
+        syncProfileToBackend()
+        return true
+    }
+
+    suspend fun bootstrapBackendData(
+        isOnline: Boolean = true,
+        region: String? = null,
+        syncRemote: Boolean = false
+    ) {
+        if (!isOnline) {
+            isBackendConnected = false
+            lastSyncMessage = "Offline — showing saved jobs"
+            return
+        }
+        ensureDevSession()
+        syncOrPullProfile()
+        refreshJobs(isOnline = true, syncRemote = syncRemote, region = region, limit = 10)
+        refreshApplications(isOnline = true)
+        refreshReferrals(isOnline = true)
+    }
+
+    private suspend fun syncOrPullProfile() {
+        val remoteSnap = remoteClient.fetchProfile().getOrNull()
+        if (remoteSnap != null) {
+            val local = userProfile
+            val merged = local.copy(
+                name = remoteSnap.profile.name.ifBlank { local.name },
+                email = remoteSnap.profile.email.ifBlank { local.email },
+                phone = remoteSnap.profile.phone.ifBlank { local.phone },
+                location = remoteSnap.profile.location.ifBlank { local.location },
+                college = remoteSnap.profile.college.ifBlank { local.college },
+                workType = remoteSnap.profile.workType.ifBlank { local.workType },
+                field = remoteSnap.profile.field.ifBlank { local.field },
+                preferredLocation = remoteSnap.profile.preferredLocation.ifBlank { local.preferredLocation },
+                stage = remoteSnap.profile.stage.ifBlank { local.stage },
+                availabilityStatus = remoteSnap.profile.availabilityStatus.ifBlank { local.availabilityStatus },
+                gender = remoteSnap.profile.gender.ifBlank { local.gender },
+                dateOfBirth = remoteSnap.profile.dateOfBirth.ifBlank { local.dateOfBirth },
+                expectedAnnualPay = remoteSnap.profile.expectedAnnualPay.ifBlank { local.expectedAnnualPay },
+                expectedMonthlyStipend = remoteSnap.profile.expectedMonthlyStipend.ifBlank { local.expectedMonthlyStipend },
+                openToRelocate = remoteSnap.profile.openToRelocate.ifBlank { local.openToRelocate },
+                targetRoles = remoteSnap.profile.targetRoles.ifEmpty { local.targetRoles },
+                targetLocations = remoteSnap.profile.targetLocations.ifEmpty { local.targetLocations },
+                resumeName = remoteSnap.profile.resumeName.ifBlank { local.resumeName },
+                skills = remoteSnap.profile.skills.ifEmpty { local.skills },
+                experience = remoteSnap.profile.experience.ifEmpty { local.experience },
+                education = remoteSnap.profile.education.ifEmpty { local.education }
+            )
+            _userProfile = merged
+            session?.userProfile = merged
+            _isRecruiterVisible = remoteSnap.isRecruiterVisible
+            _showResumeToRecruiters = remoteSnap.showResumeToRecruiters
+            _notifyNewJobs = remoteSnap.notifyNewJobs
+            _notifyUpdates = remoteSnap.notifyAppUpdates
+            _notifyWeeklySummary = remoteSnap.notifyWeeklySummary
+            _isWhatsAppConnected = remoteSnap.isWhatsAppConnected
+            if (remoteSnap.isGmailConnected) _isGmailConnected = true
+        } else {
+            syncProfileToBackend()
+        }
+    }
+
+    suspend fun syncProfileToBackend(): Boolean {
+        ensureDevSession()
+        return remoteClient.upsertProfileWithFlags(userProfile, currentFlags()).isSuccess
+    }
+
+    fun syncProfileInBackground() {
+        repoScope.launch {
+            syncProfileToBackend()
+        }
+    }
+
+    suspend fun uploadResumeToBackend(
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray
+    ): Boolean {
+        isUploadingResume = true
+        return try {
+            ensureDevSession()
+            val result = remoteClient.uploadResume(fileName, mimeType, bytes).getOrNull() ?: return false
+            val updated = userProfile.copy(
+                resumeName = result.resumeName.ifBlank { fileName },
+                skills = result.skills.ifEmpty { userProfile.skills },
+                experience = result.experience.ifEmpty { userProfile.experience },
+                education = result.education.ifEmpty { userProfile.education }
+            )
+            userProfile = updated
+            resumeUploaded = true
+            true
+        } finally {
+            isUploadingResume = false
+        }
+    }
+
     suspend fun refreshJobs(
         isOnline: Boolean = true,
-        syncRemote: Boolean = false
+        syncRemote: Boolean = false,
+        region: String? = null,
+        limit: Int = 10
     ): Boolean {
         if (!isOnline) {
             isBackendConnected = false
@@ -323,6 +551,9 @@ object JobRepository {
 
         isSyncingJobs = true
         try {
+            if (session != null) {
+                ensureDevSession()
+            }
             if (syncRemote) {
                 try {
                     remoteClient.syncJobs()
@@ -333,7 +564,7 @@ object JobRepository {
                 }
             }
 
-            val fetchResult = remoteClient.fetchJobs(limit = 50)
+            val fetchResult = remoteClient.fetchJobs(region = region, limit = limit)
             if (fetchResult.isFailure) {
                 isBackendConnected = false
                 lastSyncMessage = "Backend unreachable — showing local jobs"
@@ -386,6 +617,56 @@ object JobRepository {
         }
     }
 
+    suspend fun refreshApplications(isOnline: Boolean = true): Boolean {
+        if (!isOnline) return false
+        ensureDevSession()
+        val fetched = remoteClient.fetchApplications().getOrNull() ?: return false
+        applications.clear()
+        applications.addAll(fetched)
+        persistApplications()
+        return true
+    }
+
+    suspend fun refreshReferrals(isOnline: Boolean = true, status: String? = null): Boolean {
+        if (!isOnline) return false
+        ensureDevSession()
+        val fetched = remoteClient.fetchReferrals(status = status).getOrNull() ?: return false
+        referrals.clear()
+        referrals.addAll(fetched)
+        persistReferrals()
+        return true
+    }
+
+    fun generateOutreachForJob(job: Job, scope: CoroutineScope = repoScope, onComplete: ((Boolean) -> Unit)? = null) {
+        if (isGeneratingOutreach) return
+        isGeneratingOutreach = true
+        scope.launch {
+            try {
+                ensureDevSession()
+                val res = if (isMongoObjectId(job.id)) {
+                    remoteClient.generateOutreach(job, userProfile)
+                } else {
+                    remoteClient.generateOutreachForCompany(job.company, job.title)
+                }
+                val draft = res.getOrNull()
+                if (draft != null) {
+                    val idx = referrals.indexOfFirst { it.id == draft.id }
+                    if (idx != -1) {
+                        referrals[idx] = draft
+                    } else {
+                        referrals.add(0, draft)
+                    }
+                    persistReferrals()
+                    onComplete?.invoke(true)
+                } else {
+                    onComplete?.invoke(false)
+                }
+            } finally {
+                isGeneratingOutreach = false
+            }
+        }
+    }
+
     internal fun restoreJobsForTest(snapshot: List<Job>) {
         jobs.clear()
         jobs.addAll(snapshot)
@@ -421,12 +702,14 @@ object JobRepository {
 
         scope.launch {
             try {
-                if (apiKeySnapshot.isBlank() && isOnline && isBackendConnected) {
+                if (isOnline) {
+                    ensureDevSession()
                     val backendReply = remoteClient.chat(clean, userProfile, priorHistory)
                         .getOrNull()
                         ?.trim()
                         .orEmpty()
                     if (backendReply.isNotEmpty()) {
+                        isBackendConnected = true
                         chatMessages.add(ChatMessage("a_${chatMessages.size}", backendReply, isUser = false))
                         return@launch
                     }
@@ -440,8 +723,7 @@ object JobRepository {
                     localFallback = {
                         when {
                             !isOnline -> "You're offline. Saved jobs and CV tools still work."
-                            apiKeySnapshot.isBlank() -> "Add your free Gemini API key in Chat Settings to chat with live AI."
-                            else -> "Couldn't reach AI right now. Try again shortly."
+                            else -> "Couldn't reach Rabitar backend right now. Check your connection and try again."
                         }
                     }
                 )
@@ -456,6 +738,12 @@ object JobRepository {
         if (jobId !in skippedJobIds) {
             skippedJobIds.add(jobId)
             persistDeckState()
+        }
+        if (isMongoObjectId(jobId)) {
+            repoScope.launch {
+                ensureDevSession()
+                remoteClient.swipeJob(jobId, "skip")
+            }
         }
     }
 
@@ -521,6 +809,23 @@ object JobRepository {
         if (deckChanged) persistDeckState()
         if (versionsChanged) persistResumeVersions()
         if (applicationsChanged) persistApplications()
+
+        if (isMongoObjectId(job.id)) {
+            repoScope.launch {
+                ensureDevSession()
+                remoteClient.swipeJob(job.id, "like")
+                val created = remoteClient.createApplication(job.id).getOrNull()
+                if (created != null) {
+                    val idx = applications.indexOfFirst { it.jobId == job.id }
+                    if (idx != -1) {
+                        applications[idx] = created
+                    } else {
+                        applications.add(0, created)
+                    }
+                    persistApplications()
+                }
+            }
+        }
     }
 
     fun updateFillingProgress(jobId: String, filled: Int, total: Int) {
@@ -534,11 +839,18 @@ object JobRepository {
                 stage = nextStage
             )
             persistApplications()
+            if (isMongoObjectId(current.id)) {
+                repoScope.launch {
+                    ensureDevSession()
+                    remoteClient.patchApplication(current.id, stage = nextStage)
+                }
+            }
         }
     }
 
     fun approveAndSubmit(job: Job) {
         val index = applications.indexOfFirst { it.jobId == job.id }
+        val existingApp = if (index != -1) applications[index] else null
         if (index != -1) {
             applications[index] = applications[index].copy(
                 filledCount = job.totalQuestions,
@@ -549,6 +861,31 @@ object JobRepository {
             persistApplications()
         } else {
             applyToJob(job)
+        }
+
+        repoScope.launch {
+            ensureDevSession()
+            val targetId = existingApp?.id
+            if (targetId != null && isMongoObjectId(targetId)) {
+                val updated = remoteClient.patchApplication(targetId, stage = "Applied").getOrNull()
+                if (updated != null) {
+                    val idx = applications.indexOfFirst { it.id == targetId || it.jobId == job.id }
+                    if (idx != -1) {
+                        applications[idx] = updated
+                        persistApplications()
+                    }
+                }
+            } else if (isMongoObjectId(job.id)) {
+                val created = remoteClient.createApplication(job.id).getOrNull()
+                if (created != null) {
+                    val updated = remoteClient.patchApplication(created.id, stage = "Applied").getOrNull() ?: created.copy(stage = "Applied")
+                    val idx = applications.indexOfFirst { it.jobId == job.id }
+                    if (idx != -1) {
+                        applications[idx] = updated
+                        persistApplications()
+                    }
+                }
+            }
         }
     }
 
@@ -571,14 +908,43 @@ object JobRepository {
             )
             persistApplications()
         }
+        if (isMongoObjectId(job.id)) {
+            repoScope.launch {
+                ensureDevSession()
+                val created = remoteClient.createApplication(job.id).getOrNull()
+                if (created != null) {
+                    val updated = remoteClient.patchApplication(created.id, stage = "Applied").getOrNull() ?: created.copy(stage = "Applied")
+                    val idx = applications.indexOfFirst { it.jobId == job.id }
+                    if (idx != -1) {
+                        applications[idx] = updated
+                    } else {
+                        applications.add(0, updated)
+                    }
+                    persistApplications()
+                }
+            }
+        }
     }
 
-    fun markReferralSent(referralId: String) {
+    fun markReferralSent(referralId: String, persona: OutreachPersona? = null) {
         val index = referrals.indexOfFirst { it.id == referralId }
         if (index != -1) {
             val current = referrals[index]
             referrals[index] = current.copy(isSent = true)
             persistReferrals()
+        }
+        if (isMongoObjectId(referralId)) {
+            repoScope.launch {
+                ensureDevSession()
+                val updated = remoteClient.sendReferral(referralId, persona = persona).getOrNull()
+                if (updated != null) {
+                    val idx = referrals.indexOfFirst { it.id == referralId }
+                    if (idx != -1) {
+                        referrals[idx] = updated
+                        persistReferrals()
+                    }
+                }
+            }
         }
     }
 }
